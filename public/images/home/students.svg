@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Student PG illustration</title>
+  <desc id="desc">Books, study desk, backpack, and hostel window illustration.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#44b39a"/>
+      <stop offset="1" stop-color="#253142"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="520" fill="url(#bg)"/>
+  <circle cx="735" cy="110" r="92" fill="#ffffff" opacity=".12"/>
+  <circle cx="118" cy="400" r="132" fill="#ffffff" opacity=".08"/>
+  <rect x="500" y="118" width="250" height="168" rx="24" fill="#eef7ff"/>
+  <rect x="526" y="146" width="198" height="112" rx="14" fill="#7ccbd4"/>
+  <path d="M526 236h198v22H526z" fill="#314054" opacity=".25"/>
+  <rect x="420" y="314" width="380" height="28" rx="14" fill="#ffe0a3"/>
+  <rect x="476" y="342" width="28" height="92" rx="14" fill="#253142"/>
+  <rect x="724" y="342" width="28" height="92" rx="14" fill="#253142"/>
+  <rect x="552" y="240" width="148" height="86" rx="12" fill="#ffffff"/>
+  <rect x="582" y="268" width="88" height="12" rx="6" fill="#ff6b00"/>
+  <rect x="565" y="290" width="122" height="10" rx="5" fill="#94a3b8"/>
+  <path d="M642 390c42 0 74-36 65-82l-10-52c-5-25-27-43-53-43h-36c-25 0-47 18-52 43l-10 52c-9 46 24 82 66 82h30z" fill="#ffcf7a"/>
+  <path d="M594 258c5-26 26-43 52-43h-38c-25 0-47 18-52 43l-10 52c-9 46 24 82 66 82h22c-36-4-60-39-52-82l12-52z" fill="#f59e0b" opacity=".6"/>
+  <rect x="180" y="260" width="150" height="32" rx="8" fill="#f8fafc"/>
+  <rect x="200" y="228" width="150" height="32" rx="8" fill="#ffcf7a"/>
+  <rect x="220" y="196" width="150" height="32" rx="8" fill="#f97316"/>
+  <rect x="150" y="292" width="280" height="30" rx="15" fill="#263345"/>
+</svg>

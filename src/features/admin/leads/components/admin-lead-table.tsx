@@ -1,0 +1,61 @@
+import { formatDate } from "@/lib/format";
+import { adminLeadStatusLabels, leadTypeLabels } from "../admin-lead-status";
+import type { AdminLeadListItem } from "../queries";
+
+type AdminLeadTableProps = {
+  leads: AdminLeadListItem[];
+};
+
+export function AdminLeadTable({ leads }: AdminLeadTableProps) {
+  if (leads.length === 0) {
+    return (
+      <div className="rounded-lg border bg-card p-8 text-center">
+        <h2 className="text-xl font-semibold">No leads found</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Platform inquiries will appear here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-lg border bg-card">
+      <table className="w-full border-collapse text-sm">
+        <thead className="bg-muted text-left">
+          <tr>
+            <th className="px-4 py-3 font-medium">Seeker</th>
+            <th className="px-4 py-3 font-medium">Property</th>
+            <th className="px-4 py-3 font-medium">Owner</th>
+            <th className="px-4 py-3 font-medium">Type</th>
+            <th className="px-4 py-3 font-medium">Status</th>
+            <th className="px-4 py-3 font-medium">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {leads.map((lead) => (
+            <tr key={lead.id} className="border-t">
+              <td className="px-4 py-4">
+                <p className="font-medium">{lead.name}</p>
+                <p className="mt-1 text-muted-foreground">{lead.phone}</p>
+              </td>
+              <td className="px-4 py-4">
+                {lead.property
+                  ? `${lead.property.title}, ${lead.property.locality}`
+                  : "Not linked"}
+              </td>
+              <td className="px-4 py-4">{lead.ownerName}</td>
+              <td className="px-4 py-4">{leadTypeLabels[lead.type] ?? lead.type}</td>
+              <td className="px-4 py-4">
+                <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
+                  {adminLeadStatusLabels[lead.status as keyof typeof adminLeadStatusLabels] ??
+                    lead.status}
+                </span>
+              </td>
+              <td className="px-4 py-4">{formatDate(lead.createdAt)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

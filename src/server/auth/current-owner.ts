@@ -1,0 +1,28 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { readSession } from "@/server/auth/session";
+import { db } from "@/server/db";
+
+export async function getCurrentOwnerProfile() {
+  const session = await readSession();
+
+  if (session?.role === "owner") {
+    return db.ownerProfile.findUnique({
+      where: {
+        id: session.subjectId,
+      },
+    });
+  }
+
+  return null;
+}
+
+export async function requireCurrentOwnerProfile() {
+  const owner = await getCurrentOwnerProfile();
+
+  if (!owner) {
+    redirect("/owner/login");
+  }
+
+  return owner;
+}

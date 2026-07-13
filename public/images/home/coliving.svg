@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Co-living PG illustration</title>
+  <desc id="desc">Shared living lounge with sofa, plant, and room decor illustration.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#f4e7d7"/>
+      <stop offset="1" stop-color="#a7d8c3"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="520" fill="url(#bg)"/>
+  <rect x="118" y="90" width="664" height="320" rx="36" fill="#fffaf0" opacity=".9"/>
+  <rect x="165" y="265" width="360" height="86" rx="36" fill="#0f766e"/>
+  <rect x="190" y="220" width="130" height="92" rx="28" fill="#14b8a6"/>
+  <rect x="360" y="220" width="130" height="92" rx="28" fill="#14b8a6"/>
+  <rect x="192" y="350" width="26" height="62" rx="13" fill="#334155"/>
+  <rect x="474" y="350" width="26" height="62" rx="13" fill="#334155"/>
+  <circle cx="635" cy="225" r="58" fill="#f97316"/>
+  <rect x="610" y="282" width="50" height="100" rx="25" fill="#92400e"/>
+  <path d="M635 168c-38 40-60 75-60 104 38 0 70-26 76-66 22 30 50 45 84 42-20-43-52-70-100-80z" fill="#16a34a"/>
+  <rect x="210" y="124" width="92" height="68" rx="14" fill="#fbbf24"/>
+  <rect x="330" y="124" width="92" height="68" rx="14" fill="#60a5fa"/>
+  <rect x="450" y="124" width="92" height="68" rx="14" fill="#fb7185"/>
+  <rect x="570" y="124" width="92" height="68" rx="14" fill="#a78bfa"/>
+  <circle cx="762" cy="92" r="72" fill="#ffffff" opacity=".45"/>
+</svg>

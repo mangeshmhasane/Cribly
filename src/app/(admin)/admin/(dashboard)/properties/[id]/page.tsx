@@ -1,0 +1,63 @@
+import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/layout/page-header";
+import { AdminPropertyDetailView } from "@/features/admin/properties/components/admin-property-detail";
+import { AdminPropertyReviewActions } from "@/features/admin/properties/components/admin-property-review-actions";
+import { getAdminPropertyDetail } from "@/features/admin/properties/queries";
+import { getCurrentAdminUser } from "@/server/auth/current-admin";
+
+type AdminPropertyReviewPageProps = {
+  params: Promise<{
+    id: string;
+  }>;
+};
+
+export default async function AdminPropertyReviewPage({
+  params,
+}: AdminPropertyReviewPageProps) {
+  const { id } = await params;
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return (
+      <div className="grid gap-6">
+        <PageHeader
+          eyebrow="Admin dashboard"
+          title="Review property"
+          description="Admin access is required to moderate listings."
+        />
+        <div className="rounded-lg border bg-card p-6">
+          <h2 className="text-lg font-semibold">Admin user required</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            No active admin user is available for this session.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const property = await getAdminPropertyDetail(id);
+
+  if (!property) {
+    notFound();
+  }
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader
+        eyebrow="Admin dashboard"
+        title="Review property"
+        description="Inspect listing details and record a moderation decision."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <AdminPropertyDetailView property={property} />
+        <aside className="lg:sticky lg:top-6">
+          <AdminPropertyReviewActions
+            propertyId={property.id}
+            isVerified={property.isVerified}
+          />
+        </aside>
+      </div>
+    </div>
+  );
+}

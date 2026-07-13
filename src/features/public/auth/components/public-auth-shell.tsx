@@ -1,0 +1,94 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { PublicHeader } from "@/components/layout/public-header";
+import { UserAuthPopup } from "@/features/public/auth/components/user-auth-popup";
+
+type PublicAuthShellProps = {
+  isAuthenticated: boolean;
+  accountLabel?: string;
+  children: ReactNode;
+};
+
+const promptDismissedStorageKey = "pg_finder_auth_prompt_dismissed_for_tab";
+
+function subscribeToHydration() {
+  return () => undefined;
+}
+
+function getHydratedSnapshot() {
+  return true;
+}
+
+function getServerHydratedSnapshot() {
+  return false;
+}
+
+function subscribeToPromptDismissed(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("pg-finder-auth-prompt", callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("pg-finder-auth-prompt", callback);
+  };
+}
+
+function getPromptDismissedSnapshot() {
+  return window.sessionStorage.getItem(promptDismissedStorageKey) === "true";
+}
+
+function getServerPromptDismissedSnapshot() {
+  return false;
+}
+
+function publishPromptDismissedChange() {
+  window.dispatchEvent(new Event("pg-finder-auth-prompt"));
+}
+
+export function PublicAuthShell({
+  isAuthenticated,
+  accountLabel,
+  children,
+}: PublicAuthShellProps) {
+  const isHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
+  const hasDismissedPrompt = useSyncExternalStore(
+    subscribeToPromptDismissed,
+    getPromptDismissedSnapshot,
+    getServerPromptDismissedSnapshot,
+  );
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const shouldAutoOpen = isHydrated && !isAuthenticated && !hasDismissedPrompt;
+  const isPopupOpen = !isAuthenticated && (isLoginOpen || shouldAutoOpen);
+
+  function openLogin() {
+    window.sessionStorage.removeItem(promptDismissedStorageKey);
+    publishPromptDismissedChange();
+    setIsLoginOpen(true);
+  }
+
+  function closeLogin() {
+    window.sessionStorage.setItem(promptDismissedStorageKey, "true");
+    publishPromptDismissedChange();
+    setIsLoginOpen(false);
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <PublicHeader
+        accountLabel={accountLabel}
+        isAuthenticated={isAuthenticated}
+        onOpenLogin={openLogin}
+      />
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        {children}
+      </main>
+      <UserAuthPopup isOpen={isPopupOpen} onClose={closeLogin} />
+    </div>
+  );
+}

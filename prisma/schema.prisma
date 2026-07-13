@@ -1,0 +1,506 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SEEKER
+  OWNER
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum UserGender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum OwnerVerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  INACTIVE
+  ARCHIVED
+}
+
+enum PropertyType {
+  PG
+  HOSTEL
+  CO_LIVING
+}
+
+enum GenderAllowed {
+  MALE
+  FEMALE
+  UNISEX
+}
+
+enum SharingType {
+  SINGLE
+  DOUBLE
+  TRIPLE
+  FOUR_SHARING
+  FOUR_PLUS
+}
+
+enum ChargeType {
+  INCLUDED
+  EXTRA_FIXED
+  EXTRA_ACTUAL
+  NOT_AVAILABLE
+}
+
+enum LeadStatus {
+  NEW
+  ASSIGNED
+  CONTACTED
+  VISIT_SCHEDULED
+  BOOKED
+  CONVERTED
+  LOST
+  CLOSED
+  SPAM
+}
+
+enum LeadType {
+  PROPERTY_INQUIRY
+  CALLBACK_REQUEST
+  REQUEST_PG
+  VISIT_REQUEST
+}
+
+enum LeadSourcePage {
+  HOME
+  PG_LISTING
+  PG_DETAIL
+  REQUEST_PG
+  OWNER_DASHBOARD
+  ADMIN_DASHBOARD
+}
+
+enum VisitStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentType {
+  ID_PROOF
+  ADDRESS_PROOF
+  BUSINESS_PROOF
+  PROPERTY_PROOF
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ActorType {
+  USER
+  OWNER
+  ADMIN
+  SYSTEM
+}
+
+model User {
+  id              String          @id @default(cuid())
+  name            String?
+  email           String?         @unique
+  phone           String?         @unique
+  passwordHash    String?
+  role            UserRole        @default(SEEKER)
+  status          AccountStatus   @default(ACTIVE)
+  gender          UserGender?
+  dateOfBirth     DateTime?
+  state           String?
+  city            String?
+  occupation      String?
+  preferredSharingType SharingType?
+  lastLoginAt     DateTime?
+  ownerProfile    OwnerProfile?
+  leads           Lead[]
+  visitBookings   VisitBooking[]
+  savedProperties SavedProperty[]
+  reviews         Review[]
+  leadNotes       LeadNote[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model OwnerProfile {
+  id                 String                  @id @default(cuid())
+  userId             String                  @unique
+  displayName        String?
+  businessName       String?
+  contactName        String?
+  contactPhone       String?
+  contactEmail       String?
+  verificationStatus OwnerVerificationStatus @default(PENDING)
+  verifiedAt         DateTime?
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  properties         Property[]
+  documents          OwnerDocument[]
+  leads              Lead[]
+  leadNotes          LeadNote[]
+  visitBookings      VisitBooking[]
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  @@index([userId])
+  @@index([verificationStatus])
+  @@map("owner_profiles")
+}
+
+model AdminUser {
+  id            String        @id @default(cuid())
+  name          String?
+  email         String        @unique
+  passwordHash  String
+  role          AdminRole     @default(ADMIN)
+  status        AccountStatus @default(ACTIVE)
+  lastLoginAt   DateTime?
+  assignedLeads Lead[]        @relation("LeadAssignedAdmin")
+  leadNotes     LeadNote[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([role])
+  @@index([status])
+  @@map("admin_users")
+}
+
+model Property {
+  id                    String             @id @default(cuid())
+  ownerId               String
+  title                 String
+  slug                  String             @unique
+  description           String?
+  propertyType          PropertyType       @default(PG)
+  genderAllowed         GenderAllowed      @default(UNISEX)
+  status                PropertyStatus     @default(DRAFT)
+  city                  String             @default("Hyderabad")
+  locality              String
+  address               String
+  landmark              String?
+  pincode               String?
+  latitude              Decimal?           @db.Decimal(10, 7)
+  longitude             Decimal?           @db.Decimal(10, 7)
+  minPrice              Decimal?           @db.Decimal(10, 2)
+  maxPrice              Decimal?           @db.Decimal(10, 2)
+  depositAmount         Decimal?           @db.Decimal(10, 2)
+  maintenanceAmount     Decimal?           @db.Decimal(10, 2)
+  electricityChargeType ChargeType         @default(EXTRA_ACTUAL)
+  foodChargeType        ChargeType         @default(INCLUDED)
+  foodChargeAmount      Decimal?           @db.Decimal(10, 2)
+  noticePeriodDays      Int?
+  lockInPeriodDays      Int?
+  totalBeds             Int?
+  availableBeds         Int?
+  contactName           String?
+  contactPhone          String?
+  whatsappPhone         String?
+  isVerified            Boolean            @default(false)
+  isFeatured            Boolean            @default(false)
+  approvedAt            DateTime?
+  rejectedReason        String?
+  owner                 OwnerProfile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  images                PropertyImage[]
+  videos                PropertyVideo[]
+  roomTypes             PropertyRoomType[]
+  amenities             PropertyAmenity[]
+  rules                 PropertyRule[]
+  leads                 Lead[]
+  visitBookings         VisitBooking[]
+  savedByUsers          SavedProperty[]
+  reviews               Review[]
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([city, locality, status])
+  @@index([ownerId])
+  @@index([status])
+  @@index([propertyType])
+  @@index([genderAllowed])
+  @@map("properties")
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String
+  url        String
+  altText    String?
+  sortOrder  Int      @default(0)
+  isPrimary  Boolean  @default(false)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([propertyId])
+  @@map("property_images")
+}
+
+model PropertyVideo {
+  id         String   @id @default(cuid())
+  propertyId String
+  url        String
+  title      String?
+  sortOrder  Int      @default(0)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([propertyId])
+  @@map("property_videos")
+}
+
+model PropertyRoomType {
+  id             String      @id @default(cuid())
+  propertyId     String
+  sharingType    SharingType
+  displayName    String?
+  monthlyRent    Decimal     @db.Decimal(10, 2)
+  depositAmount  Decimal?    @db.Decimal(10, 2)
+  totalBeds      Int?
+  availableBeds  Int?
+  hasAttachedBath Boolean    @default(false)
+  hasAc          Boolean     @default(false)
+  foodIncluded   Boolean     @default(false)
+  property       Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([propertyId])
+  @@index([sharingType])
+  @@map("property_room_types")
+}
+
+model Amenity {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  slug        String            @unique
+  category    String?
+  properties  PropertyAmenity[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@map("amenities")
+}
+
+model PropertyAmenity {
+  propertyId String
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([propertyId, amenityId])
+  @@index([amenityId])
+  @@map("property_amenities")
+}
+
+model PropertyRule {
+  id          String   @id @default(cuid())
+  propertyId  String
+  title       String
+  description String?
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([propertyId])
+  @@map("property_rules")
+}
+
+model OwnerDocument {
+  id              String         @id @default(cuid())
+  ownerId         String
+  documentType    DocumentType
+  status          DocumentStatus @default(PENDING)
+  fileUrl         String
+  fileName        String?
+  rejectionReason String?
+  owner           OwnerProfile   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([ownerId])
+  @@index([status])
+  @@map("owner_documents")
+}
+
+model Lead {
+  id              String        @id @default(cuid())
+  ownerId         String?
+  propertyId      String?
+  seekerId        String?
+  assignedAdminId String?
+  type            LeadType      @default(PROPERTY_INQUIRY)
+  status          LeadStatus    @default(NEW)
+  sourcePage      LeadSourcePage
+  sourcePath      String?
+  name            String
+  phone           String
+  email           String?
+  preferredLocality String?
+  budgetMin       Decimal?      @db.Decimal(10, 2)
+  budgetMax       Decimal?      @db.Decimal(10, 2)
+  gender          GenderAllowed?
+  sharingType     SharingType?
+  moveInDate      DateTime?
+  message         String?
+  inquiryDetails  Json?
+  owner           OwnerProfile? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  property        Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  seeker          User?         @relation(fields: [seekerId], references: [id], onDelete: SetNull)
+  assignedAdmin   AdminUser?    @relation("LeadAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  notes           LeadNote[]
+  visitBookings   VisitBooking[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([ownerId, status])
+  @@index([propertyId, status])
+  @@index([assignedAdminId])
+  @@index([seekerId])
+  @@index([type])
+  @@index([createdAt])
+  @@map("leads")
+}
+
+model LeadNote {
+  id          String        @id @default(cuid())
+  leadId      String
+  authorType  ActorType
+  userId      String?
+  ownerId     String?
+  adminUserId String?
+  note        String
+  lead        Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  owner       OwnerProfile? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  adminUser   AdminUser?    @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([leadId])
+  @@index([authorType])
+  @@map("lead_notes")
+}
+
+model VisitBooking {
+  id            String        @id @default(cuid())
+  leadId        String?
+  propertyId    String
+  ownerId       String
+  seekerId      String?
+  name          String
+  phone         String
+  preferredAt   DateTime?
+  status        VisitStatus   @default(REQUESTED)
+  notes         String?
+  lead          Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  property      Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  owner         OwnerProfile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  seeker        User?         @relation(fields: [seekerId], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([propertyId])
+  @@index([ownerId])
+  @@index([leadId])
+  @@index([seekerId])
+  @@index([status])
+  @@map("visit_bookings")
+}
+
+model SavedProperty {
+  userId     String
+  propertyId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, propertyId])
+  @@index([propertyId])
+  @@map("saved_properties")
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  propertyId  String
+  userId      String?
+  rating      Int
+  title       String?
+  comment     String?
+  status      ReviewStatus @default(PENDING)
+  property    Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([propertyId])
+  @@index([userId])
+  @@index([status])
+  @@map("reviews")
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  actorType   ActorType
+  actorId     String?
+  adminUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  ipAddress   String?
+  userAgent   String?
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+
+  @@index([actorType, actorId])
+  @@index([adminUserId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

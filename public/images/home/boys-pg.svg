@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">Boys PG illustration</title>
+  <desc id="desc">Men-focused PG room with bunk bed, study table, and storage illustration.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#bfdbfe"/>
+      <stop offset="1" stop-color="#1f2937"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="520" fill="url(#bg)"/>
+  <rect x="130" y="92" width="610" height="320" rx="34" fill="#eff6ff" opacity=".9"/>
+  <rect x="190" y="160" width="330" height="72" rx="18" fill="#2563eb"/>
+  <rect x="190" y="300" width="330" height="72" rx="18" fill="#1d4ed8"/>
+  <rect x="168" y="132" width="28" height="280" rx="14" fill="#334155"/>
+  <rect x="514" y="132" width="28" height="280" rx="14" fill="#334155"/>
+  <rect x="190" y="232" width="330" height="26" rx="13" fill="#334155"/>
+  <rect x="580" y="258" width="130" height="30" rx="15" fill="#f97316"/>
+  <rect x="605" y="288" width="24" height="94" rx="12" fill="#334155"/>
+  <rect x="662" y="288" width="24" height="94" rx="12" fill="#334155"/>
+  <rect x="588" y="198" width="104" height="70" rx="10" fill="#111827"/>
+  <rect x="604" y="214" width="72" height="32" rx="6" fill="#38bdf8"/>
+  <circle cx="705" cy="128" r="66" fill="#ffffff" opacity=".38"/>
+  <circle cx="650" cy="352" r="44" fill="#fbbf24"/>
+</svg>

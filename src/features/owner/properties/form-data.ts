@@ -1,0 +1,81 @@
+import { ownerPropertySchema, type OwnerPropertyInput } from "./validation";
+
+const ROOM_TYPE_ROWS = 5;
+const IMAGE_ROWS = 6;
+
+function getText(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function getBoolean(formData: FormData, key: string) {
+  return formData.get(key) === "true";
+}
+
+export function parseOwnerPropertyFormData(formData: FormData) {
+  const roomTypes = Array.from({ length: ROOM_TYPE_ROWS }, (_, index) => ({
+    sharingType: getText(formData, `roomTypes.${index}.sharingType`),
+    monthlyRent: getText(formData, `roomTypes.${index}.monthlyRent`),
+    availableBeds: getText(formData, `roomTypes.${index}.availableBeds`),
+    totalBeds: getText(formData, `roomTypes.${index}.totalBeds`),
+    hasAc: getBoolean(formData, `roomTypes.${index}.hasAc`),
+    hasAttachedBath: getBoolean(formData, `roomTypes.${index}.hasAttachedBath`),
+    foodIncluded: getBoolean(formData, `roomTypes.${index}.foodIncluded`),
+  }));
+
+  const images = Array.from({ length: IMAGE_ROWS }, (_, index) => ({
+    url: getText(formData, `images.${index}.url`),
+    altText: getText(formData, `images.${index}.altText`),
+  }));
+
+  return ownerPropertySchema.safeParse({
+    intent: getText(formData, "intent") || "draft",
+    title: getText(formData, "title"),
+    description: getText(formData, "description"),
+    city: getText(formData, "city"),
+    locality: getText(formData, "locality"),
+    address: getText(formData, "address"),
+    landmark: getText(formData, "landmark"),
+    pincode: getText(formData, "pincode"),
+    propertyType: getText(formData, "propertyType"),
+    genderAllowed: getText(formData, "genderAllowed"),
+    contactName: getText(formData, "contactName"),
+    contactPhone: getText(formData, "contactPhone"),
+    depositAmount: getText(formData, "depositAmount"),
+    maintenanceAmount: getText(formData, "maintenanceAmount"),
+    electricityChargeType: getText(formData, "electricityChargeType"),
+    foodChargeType: getText(formData, "foodChargeType"),
+    noticePeriodDays: getText(formData, "noticePeriodDays"),
+    lockInPeriodDays: getText(formData, "lockInPeriodDays"),
+    amenityIds: formData
+      .getAll("amenityIds")
+      .filter((value): value is string => typeof value === "string"),
+    curfewTime: getText(formData, "curfewTime"),
+    visitorsAllowed: getBoolean(formData, "visitorsAllowed"),
+    guestsAllowed: getBoolean(formData, "guestsAllowed"),
+    smokingAllowed: getBoolean(formData, "smokingAllowed"),
+    drinkingAllowed: getBoolean(formData, "drinkingAllowed"),
+    additionalRules: getText(formData, "additionalRules"),
+    roomTypes,
+    images,
+  });
+}
+
+export function getCleanRoomTypes(input: OwnerPropertyInput) {
+  return input.roomTypes
+    .filter((roomType) => roomType.sharingType !== "" && roomType.monthlyRent !== undefined)
+    .map((roomType) => ({
+      ...roomType,
+      sharingType: roomType.sharingType as Exclude<typeof roomType.sharingType, "">,
+      monthlyRent: roomType.monthlyRent as number,
+    }));
+}
+
+export function getCleanImages(input: OwnerPropertyInput) {
+  return input.images
+    .filter((image) => image.url !== undefined)
+    .map((image) => ({
+      ...image,
+      url: image.url as string,
+    }));
+}
