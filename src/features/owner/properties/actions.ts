@@ -1,5 +1,7 @@
 "use server";
 
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
@@ -9,9 +11,12 @@ import { toSlug } from "@/lib/slug";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
 import {
+  buildOwnerPropertyFormValues,
   getCleanImages,
   getCleanRoomTypes,
+  IMAGE_UPLOAD_LIMIT,
   parseOwnerPropertyFormData,
+  type OwnerPropertyFormValues,
 } from "./form-data";
 import { buildRuleRows } from "./rule-mapping";
 import type { OwnerPropertyInput } from "./validation";
@@ -20,6 +25,7 @@ export type OwnerPropertyActionState = {
   ok: boolean;
   message: string;
   fieldErrors?: Record<string, string | undefined>;
+  submittedValues?: OwnerPropertyFormValues;
 };
 
 const errorState: OwnerPropertyActionState = {
@@ -118,6 +124,78 @@ function getNestedRows(input: OwnerPropertyInput) {
   return { roomTypes, images, ruleRows };
 }
 
+type UploadedImageFile = {
+  file: File;
+  extension: string;
+};
+
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+const imageMimeExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function getUploadedImageFiles(formData: FormData): UploadedImageFile[] {
+  return formData
+    .getAll("imageFiles")
+    .filter((value): value is File => value instanceof File && value.size > 0)
+    .map((file) => ({
+      file,
+      extension: imageMimeExtensions[file.type] ?? "",
+    }));
+}
+
+function validateImageUploads(
+  files: UploadedImageFile[],
+  existingImageCount: number,
+): string | null {
+  if (existingImageCount + files.length > IMAGE_UPLOAD_LIMIT) {
+    return `You can add up to ${IMAGE_UPLOAD_LIMIT} property images.`;
+  }
+
+  for (const upload of files) {
+    if (!upload.extension) {
+      return "Upload JPG, PNG, or WebP images only.";
+    }
+
+    if (upload.file.size > MAX_IMAGE_SIZE_BYTES) {
+      return "Each image must be 5 MB or smaller.";
+    }
+  }
+
+  return null;
+}
+
+async function saveUploadedImages(propertyId: string, files: UploadedImageFile[]) {
+  if (files.length === 0) {
+    return [];
+  }
+
+  const uploadDirectory = path.join(process.cwd(), "public", "uploads", "properties");
+  await mkdir(uploadDirectory, { recursive: true });
+
+  return Promise.all(
+    files.map(async ({ file, extension }, index) => {
+      const safeBaseName = file.name
+        .replace(/\.[^.]+$/, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "")
+        .slice(0, 60);
+      const filename = `${propertyId}-${Date.now()}-${index}-${safeBaseName || "photo"}.${extension}`;
+      const filePath = path.join(uploadDirectory, filename);
+
+      await writeFile(filePath, Buffer.from(await file.arrayBuffer()));
+
+      return {
+        url: `/uploads/properties/${filename}`,
+        altText: safeBaseName ? safeBaseName.replace(/-/g, " ") : "Property photo",
+      };
+    }),
+  );
+}
+
 export async function createOwnerProperty(
   _previousState: OwnerPropertyActionState,
   formData: FormData,
@@ -132,11 +210,13 @@ export async function createOwnerProperty(
   }
 
   const parsed = parseOwnerPropertyFormData(formData);
+  const submittedValues = buildOwnerPropertyFormValues(formData);
 
   if (!parsed.success) {
     return {
       ...errorState,
       fieldErrors: flattenErrors(parsed.error),
+      submittedValues,
     };
   }
 
@@ -144,6 +224,16 @@ export async function createOwnerProperty(
   const status = getPropertyStatus(input);
   const propertyData = getPropertyData(input, status);
   const { roomTypes, images, ruleRows } = getNestedRows(input);
+  const uploadedImageFiles = getUploadedImageFiles(formData);
+  const imageUploadError = validateImageUploads(uploadedImageFiles, images.length);
+
+  if (imageUploadError) {
+    return {
+      ok: false,
+      message: imageUploadError,
+      submittedValues,
+    };
+  }
   const baseSlug = toSlug(`${input.title}-${input.locality}`) || "property";
   const slug = `${baseSlug}-${Date.now().toString(36)}`;
 
@@ -159,7 +249,15 @@ export async function createOwnerProperty(
       },
     });
 
-    await writePropertyRelations(tx, property.id, input, roomTypes, images, ruleRows);
+    const uploadedImages = await saveUploadedImages(property.id, uploadedImageFiles);
+    await writePropertyRelations(
+      tx,
+      property.id,
+      input,
+      roomTypes,
+      [...images, ...uploadedImages],
+      ruleRows,
+    );
   });
 
   revalidatePath("/owner/properties");
@@ -202,11 +300,13 @@ export async function updateOwnerProperty(
   }
 
   const parsed = parseOwnerPropertyFormData(formData);
+  const submittedValues = buildOwnerPropertyFormValues(formData);
 
   if (!parsed.success) {
     return {
       ...errorState,
       fieldErrors: flattenErrors(parsed.error),
+      submittedValues,
     };
   }
 
@@ -214,6 +314,16 @@ export async function updateOwnerProperty(
   const status = getPropertyStatus(input, existingProperty.status);
   const propertyData = getPropertyData(input, status);
   const { roomTypes, images, ruleRows } = getNestedRows(input);
+  const uploadedImageFiles = getUploadedImageFiles(formData);
+  const imageUploadError = validateImageUploads(uploadedImageFiles, images.length);
+
+  if (imageUploadError) {
+    return {
+      ok: false,
+      message: imageUploadError,
+      submittedValues,
+    };
+  }
 
   await db.$transaction(async (tx) => {
     await tx.property.update({
@@ -227,7 +337,15 @@ export async function updateOwnerProperty(
     await tx.propertyRule.deleteMany({ where: { propertyId } });
     await tx.propertyRoomType.deleteMany({ where: { propertyId } });
     await tx.propertyImage.deleteMany({ where: { propertyId } });
-    await writePropertyRelations(tx, propertyId, input, roomTypes, images, ruleRows);
+    const uploadedImages = await saveUploadedImages(propertyId, uploadedImageFiles);
+    await writePropertyRelations(
+      tx,
+      propertyId,
+      input,
+      roomTypes,
+      [...images, ...uploadedImages],
+      ruleRows,
+    );
   });
 
   revalidatePath("/owner/properties");

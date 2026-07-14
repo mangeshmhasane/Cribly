@@ -3,6 +3,7 @@ import { ownerPropertySchema, type OwnerPropertyInput } from "./validation";
 
 const ROOM_TYPE_ROWS = 5;
 const IMAGE_ROWS = 6;
+export const IMAGE_UPLOAD_LIMIT = 6;
 
 function getText(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -13,7 +14,7 @@ function getBoolean(formData: FormData, key: string) {
   return formData.get(key) === "true";
 }
 
-export function parseOwnerPropertyFormData(formData: FormData) {
+export function buildOwnerPropertyFormValues(formData: FormData) {
   const roomTypes = Array.from({ length: ROOM_TYPE_ROWS }, (_, index) => ({
     sharingType: getText(formData, `roomTypes.${index}.sharingType`),
     monthlyRent: getText(formData, `roomTypes.${index}.monthlyRent`),
@@ -29,6 +30,10 @@ export function parseOwnerPropertyFormData(formData: FormData) {
     altText: getText(formData, `images.${index}.altText`),
   }));
 
+  const mealTimes = Object.fromEntries(
+    foodMenuMeals.map((meal) => [meal.key, getText(formData, `foodMenuTimes.${meal.key}`)]),
+  );
+
   const foodMenu = Object.fromEntries(
     foodMenuDays.map((day) => [
       day.key,
@@ -36,7 +41,7 @@ export function parseOwnerPropertyFormData(formData: FormData) {
         foodMenuMeals.map((meal) => [
           meal.key,
           {
-            time: getText(formData, `foodMenu.${day.key}.${meal.key}.time`),
+            time: mealTimes[meal.key],
             items: getText(formData, `foodMenu.${day.key}.${meal.key}.items`),
           },
         ]),
@@ -44,7 +49,7 @@ export function parseOwnerPropertyFormData(formData: FormData) {
     ]),
   );
 
-  return ownerPropertySchema.safeParse({
+  return {
     intent: getText(formData, "intent") || "draft",
     title: getText(formData, "title"),
     description: getText(formData, "description"),
@@ -79,7 +84,13 @@ export function parseOwnerPropertyFormData(formData: FormData) {
     foodMenu,
     roomTypes,
     images,
-  });
+  };
+}
+
+export type OwnerPropertyFormValues = ReturnType<typeof buildOwnerPropertyFormValues>;
+
+export function parseOwnerPropertyFormData(formData: FormData) {
+  return ownerPropertySchema.safeParse(buildOwnerPropertyFormValues(formData));
 }
 
 export function getCleanRoomTypes(input: OwnerPropertyInput) {
