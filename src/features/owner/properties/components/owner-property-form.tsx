@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -42,6 +42,10 @@ const initialState: OwnerPropertyActionState = {
   ok: false,
   message: "",
 };
+
+const imageUploadLimit = 6;
+const maxImageSizeMb = 5;
+const maxImageSizeBytes = maxImageSizeMb * 1024 * 1024;
 
 const serviceAmenitySlugs = new Set([
   "housekeeping",
@@ -121,6 +125,7 @@ export function OwnerPropertyForm({
   action,
 }: OwnerPropertyFormProps) {
   const [state, formAction] = useActionState(action, initialState);
+  const [imageUploadError, setImageUploadError] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
   const submittedValues = state.submittedValues;
   const selectedAmenityIds = new Set(submittedValues?.amenityIds ?? property?.amenityIds ?? []);
@@ -132,6 +137,7 @@ export function OwnerPropertyForm({
     serviceAmenitySlugs.has(amenity.name.toLowerCase().replace(/\s+/g, "-")),
   );
   const isApproved = property?.status === "APPROVED";
+  const savedImageCount = property?.images.length ?? 0;
 
   const getTextValue = (
     key: keyof NonNullable<typeof submittedValues>,
@@ -213,6 +219,30 @@ export function OwnerPropertyForm({
           input.checked = checked;
         });
     }
+  };
+
+  const validateSelectedImages = (files: FileList | null) => {
+    const selectedFiles = Array.from(files ?? []);
+
+    if (savedImageCount + selectedFiles.length > imageUploadLimit) {
+      return `You can keep up to ${imageUploadLimit} images total. Remove URL rows or select fewer files.`;
+    }
+
+    const invalidType = selectedFiles.find(
+      (file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type),
+    );
+
+    if (invalidType) {
+      return "Upload JPG, PNG, or WebP images only.";
+    }
+
+    const oversizedFile = selectedFiles.find((file) => file.size > maxImageSizeBytes);
+
+    if (oversizedFile) {
+      return `Each image must be ${maxImageSizeMb} MB or smaller.`;
+    }
+
+    return "";
   };
 
   return (
@@ -779,11 +809,20 @@ export function OwnerPropertyForm({
             name="imageFiles"
             accept="image/jpeg,image/png,image/webp"
             multiple
+            onChange={(event) => {
+              const error = validateSelectedImages(event.currentTarget.files);
+              setImageUploadError(error);
+
+              if (error) {
+                event.currentTarget.value = "";
+              }
+            }}
             className="text-sm file:mr-4 file:h-9 file:rounded-md file:border-0 file:bg-primary file:px-4 file:text-sm file:font-medium file:text-primary-foreground"
           />
           <span className="text-xs text-muted-foreground">
             Maximum 6 images total. Each image should be 5 MB or smaller.
           </span>
+          <FieldError message={imageUploadError} />
         </label>
         <details className="rounded-md border p-4">
           <summary className="cursor-pointer text-sm font-medium">
