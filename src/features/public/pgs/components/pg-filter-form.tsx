@@ -7,10 +7,24 @@ import {
   acPreferenceOptions,
   budgetRangeLabels,
   budgetRangeOptions,
+  commonAmenityLabels,
+  commonAmenityOptions,
+  foodServiceLabels,
+  foodServiceOptions,
   genderAllowedLabels,
   genderAllowedOptions,
+  noticePeriodLabels,
+  noticePeriodOptions,
+  pgRuleLabels,
+  pgRuleOptions,
   propertyTypeLabels,
   propertyTypeOptions,
+  quickFilterLabels,
+  quickFilterOptions,
+  roomFeatureLabels,
+  roomFeatureOptions,
+  serviceLabels,
+  serviceOptions,
   sharingTypeLabels,
   sharingTypeOptions,
   sortLabels,
@@ -32,8 +46,13 @@ function getSearchText(filters: PgFilters) {
   return filters.locality ?? filters.city ?? "";
 }
 
-function buildSortHref(filters: PgFilters, sort: PgSortOption) {
-  const params = new URLSearchParams();
+function appendValue(params: URLSearchParams, key: string, value: unknown) {
+  if (value !== undefined && value !== null && value !== "") {
+    params.append(key, String(value));
+  }
+}
+
+function appendFilterValues(params: URLSearchParams, filters: PgFilters) {
   const entries = {
     city: filters.city,
     locality: filters.locality,
@@ -42,18 +61,29 @@ function buildSortHref(filters: PgFilters, sort: PgSortOption) {
     budgetRange: filters.budgetRange,
     genderAllowed: filters.genderAllowed,
     propertyType: filters.propertyType,
-    sharingType: filters.sharingType,
     foodAvailable: filters.foodAvailable ? "true" : undefined,
     wifiAvailable: filters.wifiAvailable ? "true" : undefined,
     acPreference: filters.acPreference,
-    sort,
+    noticePeriod: filters.noticePeriod,
   };
 
   for (const [key, value] of Object.entries(entries)) {
-    if (value !== undefined && value !== null && value !== "") {
-      params.set(key, String(value));
-    }
+    appendValue(params, key, value);
   }
+
+  for (const value of filters.quickFilters) appendValue(params, "quickFilter", value);
+  for (const value of filters.sharingTypes) appendValue(params, "sharingType", value);
+  for (const value of filters.roomFeatures) appendValue(params, "roomFeature", value);
+  for (const value of filters.commonAmenities) appendValue(params, "commonAmenity", value);
+  for (const value of filters.foodServices) appendValue(params, "foodService", value);
+  for (const value of filters.services) appendValue(params, "service", value);
+  for (const value of filters.pgRules) appendValue(params, "pgRule", value);
+}
+
+function buildSortHref(filters: PgFilters, sort: PgSortOption) {
+  const params = new URLSearchParams();
+  appendFilterValues(params, filters);
+  params.set("sort", sort);
 
   return `/pgs?${params.toString()}`;
 }
@@ -62,7 +92,50 @@ function submitFilterChange(event: ChangeEvent<HTMLInputElement>) {
   event.currentTarget.form?.requestSubmit();
 }
 
+function HiddenArrayInputs({
+  name,
+  values,
+}: {
+  name: string;
+  values: readonly string[];
+}) {
+  return (
+    <>
+      {values.map((value) => (
+        <input key={`${name}-${value}`} type="hidden" name={name} value={value} />
+      ))}
+    </>
+  );
+}
+
+function FilterCheckbox({
+  name,
+  value,
+  label,
+  checked,
+}: {
+  name: string;
+  value: string;
+  label: string;
+  checked: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input
+        name={name}
+        value={value}
+        type="checkbox"
+        defaultChecked={checked}
+        onChange={submitFilterChange}
+      />
+      {label}
+    </label>
+  );
+}
+
 export function PgTopSearchForm({ filters }: PgFilterFormProps) {
+  const selectedTopSharing = filters.sharingTypes[0] ?? "";
+
   return (
     <form
       action="/pgs"
@@ -75,7 +148,14 @@ export function PgTopSearchForm({ filters }: PgFilterFormProps) {
       <input type="hidden" name="propertyType" value={hiddenValue(filters.propertyType)} />
       <input type="hidden" name="foodAvailable" value={filters.foodAvailable ? "true" : ""} />
       <input type="hidden" name="wifiAvailable" value={filters.wifiAvailable ? "true" : ""} />
+      <input type="hidden" name="noticePeriod" value={hiddenValue(filters.noticePeriod)} />
       <input type="hidden" name="sort" value={filters.sort} />
+      <HiddenArrayInputs name="quickFilter" values={filters.quickFilters} />
+      <HiddenArrayInputs name="roomFeature" values={filters.roomFeatures} />
+      <HiddenArrayInputs name="commonAmenity" values={filters.commonAmenities} />
+      <HiddenArrayInputs name="foodService" values={filters.foodServices} />
+      <HiddenArrayInputs name="service" values={filters.services} />
+      <HiddenArrayInputs name="pgRule" values={filters.pgRules} />
 
       <label className="grid gap-1 text-xs font-semibold uppercase tracking-normal">
         Area, landmark or property name
@@ -92,7 +172,7 @@ export function PgTopSearchForm({ filters }: PgFilterFormProps) {
         Sharing
         <select
           name="sharingType"
-          defaultValue={filters.sharingType ?? ""}
+          defaultValue={selectedTopSharing}
           className="h-11 rounded-md border-0 bg-white px-3 text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-white/60"
         >
           <option value="">Any sharing</option>
@@ -157,8 +237,8 @@ export function PgSortBar({ filters }: PgFilterFormProps) {
 
 export function PgSidebarFilters({ filters }: PgFilterFormProps) {
   return (
-    <form action="/pgs" className="rounded-lg border bg-card">
-      <div className="flex items-center justify-between border-b p-4">
+    <form action="/pgs" className="flex max-h-none flex-col rounded-lg border bg-card lg:max-h-[calc(100vh-2rem)]">
+      <div className="flex shrink-0 items-center justify-between border-b p-4">
         <h2 className="text-sm font-semibold uppercase tracking-normal">Filters</h2>
         <Link href="/pgs" className="text-xs font-medium text-muted-foreground hover:text-foreground">
           Clear
@@ -169,7 +249,20 @@ export function PgSidebarFilters({ filters }: PgFilterFormProps) {
       <input type="hidden" name="locality" value={hiddenValue(filters.locality ?? filters.city)} />
       <input type="hidden" name="sort" value={filters.sort} />
 
-      <div className="grid gap-5 p-4">
+      <div className="grid gap-5 overflow-y-auto p-4 lg:max-h-[calc(100vh-6rem)]" style={{ scrollbarGutter: "stable" }}>
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-semibold">Quick filters</legend>
+          {quickFilterOptions.map((option) => (
+            <FilterCheckbox
+              key={option}
+              name="quickFilter"
+              value={option}
+              label={quickFilterLabels[option]}
+              checked={filters.quickFilters.includes(option)}
+            />
+          ))}
+        </fieldset>
+
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Budget</legend>
           <label className="flex items-center gap-2 text-sm">
@@ -198,27 +291,14 @@ export function PgSidebarFilters({ filters }: PgFilterFormProps) {
 
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Sharing</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              name="sharingType"
-              type="radio"
-              value=""
-              defaultChecked={!filters.sharingType}
-              onChange={submitFilterChange}
-            />
-            Any sharing
-          </label>
           {sharingTypeOptions.map((option) => (
-            <label key={option} className="flex items-center gap-2 text-sm">
-              <input
-                name="sharingType"
-                type="radio"
-                value={option}
-                defaultChecked={filters.sharingType === option}
-                onChange={submitFilterChange}
-              />
-              {sharingTypeLabels[option]}
-            </label>
+            <FilterCheckbox
+              key={option}
+              name="sharingType"
+              value={option}
+              label={sharingTypeLabels[option]}
+              checked={filters.sharingTypes.includes(option)}
+            />
           ))}
         </fieldset>
 
@@ -250,48 +330,54 @@ export function PgSidebarFilters({ filters }: PgFilterFormProps) {
 
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Room features</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              name="acPreference"
-              type="radio"
-              value=""
-              defaultChecked={!filters.acPreference}
-              onChange={submitFilterChange}
+          {roomFeatureOptions.map((option) => (
+            <FilterCheckbox
+              key={option}
+              name="roomFeature"
+              value={option}
+              label={roomFeatureLabels[option]}
+              checked={filters.roomFeatures.includes(option)}
             />
-            Any AC preference
-          </label>
-          {acPreferenceOptions.map((option) => (
-            <label key={option} className="flex items-center gap-2 text-sm">
-              <input
-                name="acPreference"
-                type="radio"
-                value={option}
-                defaultChecked={filters.acPreference === option}
-                onChange={submitFilterChange}
-              />
-              {acPreferenceLabels[option]}
-            </label>
           ))}
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              name="foodAvailable"
-              value="true"
-              type="checkbox"
-              defaultChecked={filters.foodAvailable}
-              onChange={submitFilterChange}
+        </fieldset>
+
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-semibold">Common amenities</legend>
+          {commonAmenityOptions.map((option) => (
+            <FilterCheckbox
+              key={option}
+              name="commonAmenity"
+              value={option}
+              label={commonAmenityLabels[option]}
+              checked={filters.commonAmenities.includes(option)}
             />
-            Food available
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              name="wifiAvailable"
-              value="true"
-              type="checkbox"
-              defaultChecked={filters.wifiAvailable}
-              onChange={submitFilterChange}
+          ))}
+        </fieldset>
+
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-semibold">Food services</legend>
+          {foodServiceOptions.map((option) => (
+            <FilterCheckbox
+              key={option}
+              name="foodService"
+              value={option}
+              label={foodServiceLabels[option]}
+              checked={filters.foodServices.includes(option)}
             />
-            WiFi
-          </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-semibold">Services</legend>
+          {serviceOptions.map((option) => (
+            <FilterCheckbox
+              key={option}
+              name="service"
+              value={option}
+              label={serviceLabels[option]}
+              checked={filters.services.includes(option)}
+            />
+          ))}
         </fieldset>
 
         <fieldset className="grid gap-3">
@@ -319,6 +405,46 @@ export function PgSidebarFilters({ filters }: PgFilterFormProps) {
             </label>
           ))}
         </fieldset>
+
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-semibold">PG rules</legend>
+          {pgRuleOptions.map((option) => (
+            <FilterCheckbox
+              key={option}
+              name="pgRule"
+              value={option}
+              label={pgRuleLabels[option]}
+              checked={filters.pgRules.includes(option)}
+            />
+          ))}
+        </fieldset>
+
+        <fieldset className="grid gap-3">
+          <legend className="text-sm font-semibold">Notice period</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              name="noticePeriod"
+              type="radio"
+              value=""
+              defaultChecked={!filters.noticePeriod}
+              onChange={submitFilterChange}
+            />
+            Any
+          </label>
+          {noticePeriodOptions.map((option) => (
+            <label key={option} className="flex items-center gap-2 text-sm">
+              <input
+                name="noticePeriod"
+                type="radio"
+                value={option}
+                defaultChecked={filters.noticePeriod === option}
+                onChange={submitFilterChange}
+              />
+              {noticePeriodLabels[option]}
+            </label>
+          ))}
+        </fieldset>
+
         <p className="text-xs leading-5 text-muted-foreground">
           Results update automatically when you select a filter.
         </p>

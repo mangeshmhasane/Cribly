@@ -68,8 +68,21 @@ const amenities = [
   ["lift", "Lift", "Building"],
   ["gym", "Gym", "Lifestyle"],
   ["fridge", "Fridge", "Appliances"],
+  ["common-fridge", "Fridge common", "Appliances"],
+  ["fridge-in-room", "Fridge in the room", "Room"],
   ["common-tv", "Common TV", "Lifestyle"],
+  ["tv", "TV", "Room"],
   ["study-table", "Study table", "Room"],
+  ["bed-mattress", "Bed + Mattress", "Room"],
+  ["cupboard", "Cupboard", "Room"],
+  ["dustbin", "Dustbin", "Room"],
+  ["laundry-bag", "Laundry bag", "Room"],
+  ["shoe-rack", "Shoe rack", "Room"],
+  ["water-dispenser", "Water dispenser", "Utilities"],
+  ["laundry", "Laundry", "Services"],
+  ["breakfast", "Breakfast", "Food"],
+  ["lunch", "Lunch", "Food"],
+  ["dinner", "Dinner", "Food"],
   ["hot-water", "Hot water", "Utilities"],
   ["bike-parking", "Bike parking", "Transport"],
 ];
@@ -166,10 +179,10 @@ function imageUrl(index, label) {
 function getAmenitySlugs(index) {
   const common = ["wifi", "power-backup", "housekeeping", "security", "hot-water"];
   const extras = [
-    ["meals", "washing-machine", "cctv"],
-    ["parking", "fridge", "common-tv"],
-    ["gym", "lift", "study-table"],
-    ["bike-parking", "washing-machine", "meals"],
+    ["meals", "breakfast", "dinner", "washing-machine", "laundry", "cctv"],
+    ["parking", "fridge", "common-fridge", "common-tv", "water-dispenser"],
+    ["gym", "lift", "study-table", "bed-mattress", "cupboard"],
+    ["bike-parking", "fridge-in-room", "meals", "shoe-rack", "dustbin", "laundry-bag"],
   ];
 
   return [...new Set([...common, ...extras[index % extras.length]])];
