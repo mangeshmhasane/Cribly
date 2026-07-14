@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import type { ZodError } from "zod";
+import { hasFoodMenuItems, type FoodMenu } from "@/features/properties/food-menu";
 import { toSlug } from "@/lib/slug";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
@@ -67,6 +68,7 @@ function getPropertyStatus(input: OwnerPropertyInput, currentStatus?: string) {
 
 function getPropertyData(input: OwnerPropertyInput, status: "DRAFT" | "PENDING_REVIEW" | "APPROVED") {
   const totals = getCommercialTotals(input);
+  const foodMenu = input.foodMenu as FoodMenu;
 
   return {
     title: input.title,
@@ -78,6 +80,7 @@ function getPropertyData(input: OwnerPropertyInput, status: "DRAFT" | "PENDING_R
     locality: input.locality,
     address: input.address,
     landmark: input.landmark ?? null,
+    nearbyLocationNote: input.nearbyLocationNote ?? null,
     pincode: input.pincode ?? null,
     minPrice: totals.minPrice,
     maxPrice: totals.maxPrice,
@@ -85,6 +88,9 @@ function getPropertyData(input: OwnerPropertyInput, status: "DRAFT" | "PENDING_R
     maintenanceAmount: input.maintenanceAmount ?? null,
     electricityChargeType: input.electricityChargeType,
     foodChargeType: input.foodChargeType,
+    foodMenu: hasFoodMenuItems(foodMenu)
+      ? (foodMenu as Prisma.InputJsonValue)
+      : Prisma.JsonNull,
     noticePeriodDays: input.noticePeriodDays ?? null,
     lockInPeriodDays: input.lockInPeriodDays ?? null,
     totalBeds: totals.totalBeds,
@@ -99,10 +105,13 @@ function getNestedRows(input: OwnerPropertyInput) {
   const images = getCleanImages(input);
   const ruleRows = buildRuleRows({
     curfewTime: input.curfewTime,
+    unmarriedCoupleAllowed: input.unmarriedCoupleAllowed,
     visitorsAllowed: input.visitorsAllowed,
     guestsAllowed: input.guestsAllowed,
     smokingAllowed: input.smokingAllowed,
     drinkingAllowed: input.drinkingAllowed,
+    petsAllowed: input.petsAllowed,
+    outsidersAllowed: input.outsidersAllowed,
     additionalRules: input.additionalRules,
   });
 

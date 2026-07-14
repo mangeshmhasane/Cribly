@@ -1,3 +1,4 @@
+import { foodMenuDays, foodMenuMeals } from "@/features/properties/food-menu";
 import { ownerPropertySchema, type OwnerPropertyInput } from "./validation";
 
 const ROOM_TYPE_ROWS = 5;
@@ -28,6 +29,21 @@ export function parseOwnerPropertyFormData(formData: FormData) {
     altText: getText(formData, `images.${index}.altText`),
   }));
 
+  const foodMenu = Object.fromEntries(
+    foodMenuDays.map((day) => [
+      day.key,
+      Object.fromEntries(
+        foodMenuMeals.map((meal) => [
+          meal.key,
+          {
+            time: getText(formData, `foodMenu.${day.key}.${meal.key}.time`),
+            items: getText(formData, `foodMenu.${day.key}.${meal.key}.items`),
+          },
+        ]),
+      ),
+    ]),
+  );
+
   return ownerPropertySchema.safeParse({
     intent: getText(formData, "intent") || "draft",
     title: getText(formData, "title"),
@@ -36,6 +52,7 @@ export function parseOwnerPropertyFormData(formData: FormData) {
     locality: getText(formData, "locality"),
     address: getText(formData, "address"),
     landmark: getText(formData, "landmark"),
+    nearbyLocationNote: getText(formData, "nearbyLocationNote"),
     pincode: getText(formData, "pincode"),
     propertyType: getText(formData, "propertyType"),
     genderAllowed: getText(formData, "genderAllowed"),
@@ -51,11 +68,15 @@ export function parseOwnerPropertyFormData(formData: FormData) {
       .getAll("amenityIds")
       .filter((value): value is string => typeof value === "string"),
     curfewTime: getText(formData, "curfewTime"),
+    unmarriedCoupleAllowed: getBoolean(formData, "unmarriedCoupleAllowed"),
     visitorsAllowed: getBoolean(formData, "visitorsAllowed"),
     guestsAllowed: getBoolean(formData, "guestsAllowed"),
     smokingAllowed: getBoolean(formData, "smokingAllowed"),
     drinkingAllowed: getBoolean(formData, "drinkingAllowed"),
+    petsAllowed: getBoolean(formData, "petsAllowed"),
+    outsidersAllowed: getBoolean(formData, "outsidersAllowed"),
     additionalRules: getText(formData, "additionalRules"),
+    foodMenu,
     roomTypes,
     images,
   });

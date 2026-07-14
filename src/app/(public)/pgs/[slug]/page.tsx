@@ -1,13 +1,18 @@
 import { notFound } from "next/navigation";
 import { AmenityList } from "@/features/public/pgs/components/detail/amenity-list";
 import { DetailSection } from "@/features/public/pgs/components/detail/detail-section";
+import { FoodMenu } from "@/features/public/pgs/components/detail/food-menu";
 import { InquiryForm } from "@/features/public/pgs/components/detail/inquiry-form";
 import { PricingSummary } from "@/features/public/pgs/components/detail/pricing-summary";
 import { PropertyGallery } from "@/features/public/pgs/components/detail/property-gallery";
 import { PropertyOverview } from "@/features/public/pgs/components/detail/property-overview";
 import { RoomTypeList } from "@/features/public/pgs/components/detail/room-type-list";
 import { RulesList } from "@/features/public/pgs/components/detail/rules-list";
-import { getPublicPropertyBySlug } from "@/features/public/pgs/detail-queries";
+import { PropertyCard } from "@/features/public/pgs/components/property-card";
+import {
+  getPublicPropertyBySlug,
+  getSimilarPublicProperties,
+} from "@/features/public/pgs/detail-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -25,40 +30,113 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
     notFound();
   }
 
+  const similarProperties = await getSimilarPublicProperties(property);
+  const serviceSlugs = new Set([
+    "housekeeping",
+    "laundry",
+    "wifi",
+    "wi-fi",
+    "internet",
+    "meals",
+    "breakfast",
+    "lunch",
+    "dinner",
+    "security",
+    "cctv",
+    "gym",
+    "workspace",
+    "work-space",
+    "study-table-chair",
+    "terrace",
+    "terrace-access",
+    "games",
+    "cafeteria",
+  ]);
+  const selectedServices = property.amenities.filter((amenity) =>
+    serviceSlugs.has(amenity.slug.toLowerCase()),
+  );
+  const selectedAmenities = property.amenities.filter(
+    (amenity) => !serviceSlugs.has(amenity.slug.toLowerCase()),
+  );
+  const exactAddress = [property.address, property.landmark, property.locality, property.city]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div className="grid gap-8">
       <PropertyOverview property={property} />
-      <PropertyGallery images={property.images} title={property.title} />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <PropertyGallery images={property.images} title={property.title} />
+        <aside className="grid gap-4 rounded-lg border bg-card p-5 lg:content-start">
+          <div>
+            <p className="text-sm font-semibold text-primary">About PG</p>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">
+              {property.description || "This PG has not added a full description yet."}
+            </p>
+          </div>
+          <div className="border-t pt-4">
+            <p className="text-sm font-semibold text-primary">Exact address</p>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">{exactAddress}</p>
+          </div>
+        </aside>
+      </div>
+
+      <nav className="sticky top-0 z-20 -mx-4 overflow-x-auto border-y bg-background/95 px-4 py-3 backdrop-blur">
+        <div className="flex min-w-max gap-2">
+          {[
+            ["room-options", "Room options"],
+            ["amenities", "Amenities"],
+            ["services", "Services"],
+            ["food-menu", "Food Menu"],
+            ["property-rules", "Property Rules"],
+          ].map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="rounded-full border px-4 py-2 text-sm font-medium hover:border-primary hover:text-primary"
+            >
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="grid gap-8">
-          <DetailSection title="About this property">
-            {property.description ? (
-              <p className="text-sm leading-7 text-muted-foreground">
-                {property.description}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Property description is not listed yet.
-              </p>
-            )}
-          </DetailSection>
-
           <DetailSection title="Pricing">
             <PricingSummary property={property} />
           </DetailSection>
 
-          <DetailSection title="Room types">
+          <DetailSection id="room-options" title="Room options">
             <RoomTypeList roomTypes={property.roomTypes} />
           </DetailSection>
 
-          <DetailSection title="Amenities">
-            <AmenityList amenities={property.amenities} />
+          <DetailSection id="amenities" title="Amenities">
+            <AmenityList amenities={selectedAmenities} />
           </DetailSection>
 
-          <DetailSection title="House rules">
+          <DetailSection id="services" title="Services">
+            <AmenityList amenities={selectedServices} emptyMessage="Services are not listed yet." />
+          </DetailSection>
+
+          <DetailSection id="food-menu" title="Food Menu">
+            <FoodMenu foodMenu={property.foodMenu} />
+          </DetailSection>
+
+          <DetailSection id="property-rules" title="Property Rules">
             <RulesList rules={property.rules} />
           </DetailSection>
+
+          {similarProperties.length > 0 ? (
+            <DetailSection title="Similar PGs nearby">
+              <div className="grid gap-4 md:grid-cols-3">
+                {similarProperties.map((similarProperty) => (
+                  <PropertyCard key={similarProperty.id} property={similarProperty} />
+                ))}
+              </div>
+            </DetailSection>
+          ) : null}
         </div>
 
         <aside className="lg:sticky lg:top-6">

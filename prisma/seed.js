@@ -83,6 +83,10 @@ const amenities = [
   ["breakfast", "Breakfast", "Food"],
   ["lunch", "Lunch", "Food"],
   ["dinner", "Dinner", "Food"],
+  ["workspace", "Work space", "Services"],
+  ["terrace", "Terrace", "Lifestyle"],
+  ["games", "Games", "Lifestyle"],
+  ["cafeteria", "Cafeteria", "Food"],
   ["hot-water", "Hot water", "Utilities"],
   ["bike-parking", "Bike parking", "Transport"],
 ];
@@ -179,10 +183,10 @@ function imageUrl(index, label) {
 function getAmenitySlugs(index) {
   const common = ["wifi", "power-backup", "housekeeping", "security", "hot-water"];
   const extras = [
-    ["meals", "breakfast", "dinner", "washing-machine", "laundry", "cctv"],
-    ["parking", "fridge", "common-fridge", "common-tv", "water-dispenser"],
-    ["gym", "lift", "study-table", "bed-mattress", "cupboard"],
-    ["bike-parking", "fridge-in-room", "meals", "shoe-rack", "dustbin", "laundry-bag"],
+    ["meals", "breakfast", "dinner", "washing-machine", "laundry", "cctv", "cafeteria"],
+    ["parking", "fridge", "common-fridge", "common-tv", "water-dispenser", "terrace"],
+    ["gym", "lift", "study-table", "bed-mattress", "cupboard", "workspace"],
+    ["bike-parking", "fridge-in-room", "meals", "shoe-rack", "dustbin", "laundry-bag", "games"],
   ];
 
   return [...new Set([...common, ...extras[index % extras.length]])];
@@ -233,26 +237,77 @@ function getRules(index) {
       description: index % 2 === 0 ? "11:00 PM" : "No strict curfew",
     },
     {
+      title: "Unmarried couple allowed",
+      description: index % 3 === 0 ? "Allowed" : "Not allowed",
+    },
+    {
       title: "Visitors allowed",
-      description: index % 3 === 0 ? "No" : "Yes",
+      description: index % 3 === 0 ? "Not allowed" : "Allowed",
     },
     {
       title: "Guests allowed",
-      description: index % 4 === 0 ? "No" : "Yes",
+      description: index % 4 === 0 ? "Not allowed" : "Allowed",
     },
     {
       title: "Smoking allowed",
-      description: "No",
+      description: "Not allowed",
     },
     {
-      title: "Drinking allowed",
-      description: index % 5 === 0 ? "Yes" : "No",
+      title: "Alcohol allowed",
+      description: index % 5 === 0 ? "Allowed" : "Not allowed",
+    },
+    {
+      title: "Pets allowed",
+      description: index % 6 === 0 ? "Allowed" : "Not allowed",
+    },
+    {
+      title: "Outsiders allowed",
+      description: index % 2 === 0 ? "Allowed" : "Not allowed",
     },
     {
       title: "Additional rules",
       description: "Maintain quiet hours after 10 PM and keep common areas clean.",
     },
   ];
+}
+
+function buildFoodMenu(index) {
+  const breakfast = [
+    ["Poha", "Tea", "Banana"],
+    ["Idli", "Sambar", "Coconut chutney"],
+    ["Upma", "Coffee", "Boiled egg"],
+  ];
+  const lunch = [
+    ["Dal tadka", "Rice", "Chapati", "Seasonal sabzi"],
+    ["Rajma", "Rice", "Curd", "Salad"],
+    ["Veg pulao", "Raita", "Papad"],
+  ];
+  const dinner = [
+    ["Paneer masala", "Chapati", "Jeera rice"],
+    ["Egg curry", "Rice", "Green salad"],
+    ["Aloo gobi", "Dal fry", "Chapati"],
+  ];
+  const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+  return Object.fromEntries(
+    days.map((day, dayIndex) => [
+      day,
+      {
+        breakfast: {
+          time: "07:30 - 09:00",
+          items: breakfast[(index + dayIndex) % breakfast.length],
+        },
+        lunch: {
+          time: "12:30 - 14:30",
+          items: lunch[(index + dayIndex) % lunch.length],
+        },
+        dinner: {
+          time: "19:30 - 21:00",
+          items: dinner[(index + dayIndex) % dinner.length],
+        },
+      },
+    ]),
+  );
 }
 
 function buildProperties() {
@@ -283,6 +338,7 @@ function buildProperties() {
       locality,
       address,
       landmark: roads[(index + 1) % roads.length],
+      nearbyLocationNote: `${1 + (index % 4)}.${index % 9} km drive to ${roads[(index + 2) % roads.length]}`,
       pincode: `5000${String(30 + (index % 50)).padStart(2, "0")}`,
       minPrice: Math.min(...rents),
       maxPrice: Math.max(...rents),
@@ -291,6 +347,7 @@ function buildProperties() {
       electricityChargeType: index % 2 === 0 ? "EXTRA_ACTUAL" : "INCLUDED",
       foodChargeType: index % 4 === 0 ? "EXTRA_FIXED" : "INCLUDED",
       foodChargeAmount: index % 4 === 0 ? 3500 : null,
+      foodMenu: buildFoodMenu(index),
       noticePeriodDays: index % 2 === 0 ? 30 : 15,
       lockInPeriodDays: index % 3 === 0 ? 90 : null,
       totalBeds,
@@ -320,6 +377,12 @@ function buildProperties() {
           url: imageUrl(index + 21, "Room"),
           altText: `${name} room`,
           sortOrder: 1,
+          isPrimary: false,
+        },
+        {
+          url: imageUrl(index + 41, "Common area"),
+          altText: `${name} common area`,
+          sortOrder: 2,
           isPrimary: false,
         },
       ],
@@ -439,6 +502,7 @@ async function seedProperties(amenityIdBySlug) {
         locality: property.locality,
         address: property.address,
         landmark: property.landmark,
+        nearbyLocationNote: property.nearbyLocationNote,
         pincode: property.pincode,
         minPrice: property.minPrice,
         maxPrice: property.maxPrice,
@@ -447,6 +511,7 @@ async function seedProperties(amenityIdBySlug) {
         electricityChargeType: property.electricityChargeType,
         foodChargeType: property.foodChargeType,
         foodChargeAmount: property.foodChargeAmount,
+        foodMenu: property.foodMenu,
         noticePeriodDays: property.noticePeriodDays,
         lockInPeriodDays: property.lockInPeriodDays,
         totalBeds: property.totalBeds,

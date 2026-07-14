@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { foodMenuDays, foodMenuMeals } from "@/features/properties/food-menu";
 
 export const propertyTypeOptions = ["PG", "HOSTEL", "CO_LIVING"] as const;
 export const genderAllowedOptions = ["MALE", "FEMALE", "UNISEX"] as const;
@@ -99,6 +100,31 @@ const imageSchema = z.object({
   altText: optionalText(120),
 });
 
+const foodMenuMealSchema = z.object({
+  time: optionalText(40),
+  items: z
+    .string()
+    .trim()
+    .max(1000)
+    .optional()
+    .transform((value) =>
+      value
+        ? value
+            .split(/\r?\n/)
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [],
+    ),
+});
+
+const foodMenuDaySchema = z.object(
+  Object.fromEntries(foodMenuMeals.map((meal) => [meal.key, foodMenuMealSchema])),
+);
+
+const foodMenuSchema = z.object(
+  Object.fromEntries(foodMenuDays.map((day) => [day.key, foodMenuDaySchema])),
+);
+
 export const ownerPropertySchema = z.object({
   intent: z.enum(["draft", "review"]),
   title: z.string().trim().min(3, "Enter a property title").max(140),
@@ -107,6 +133,7 @@ export const ownerPropertySchema = z.object({
   locality: z.string().trim().min(2, "Enter locality").max(100),
   address: z.string().trim().min(5, "Enter address").max(240),
   landmark: optionalText(120),
+  nearbyLocationNote: optionalText(180),
   pincode: z
     .string()
     .trim()
@@ -135,11 +162,15 @@ export const ownerPropertySchema = z.object({
   lockInPeriodDays: optionalInteger,
   amenityIds: z.array(z.string()).default([]),
   curfewTime: optionalText(40),
+  unmarriedCoupleAllowed: z.boolean(),
   visitorsAllowed: z.boolean(),
   guestsAllowed: z.boolean(),
   smokingAllowed: z.boolean(),
   drinkingAllowed: z.boolean(),
+  petsAllowed: z.boolean(),
+  outsidersAllowed: z.boolean(),
   additionalRules: optionalText(1000),
+  foodMenu: foodMenuSchema,
   roomTypes: z.array(roomTypeSchema).default([]),
   images: z.array(imageSchema).default([]),
 });

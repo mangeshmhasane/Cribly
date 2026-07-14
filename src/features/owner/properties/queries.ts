@@ -1,4 +1,5 @@
 import "server-only";
+import { parseFoodMenu } from "@/features/properties/food-menu";
 import { db } from "@/server/db";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { propertyRuleTitles, type PropertyRuleValues } from "./rule-mapping";
@@ -43,14 +44,20 @@ function mapRulesToValues(
 ): PropertyRuleValues {
   const findDescription = (title: string) =>
     rules.find((rule) => rule.title === title)?.description ?? undefined;
-  const isYes = (title: string) => findDescription(title) === "Yes";
+  const isAllowed = (title: string) => {
+    const description = findDescription(title);
+    return description === "Allowed" || description === "Yes";
+  };
 
   return {
     curfewTime: findDescription(propertyRuleTitles.curfewTime),
-    visitorsAllowed: isYes(propertyRuleTitles.visitorsAllowed),
-    guestsAllowed: isYes(propertyRuleTitles.guestsAllowed),
-    smokingAllowed: isYes(propertyRuleTitles.smokingAllowed),
-    drinkingAllowed: isYes(propertyRuleTitles.drinkingAllowed),
+    unmarriedCoupleAllowed: isAllowed(propertyRuleTitles.unmarriedCoupleAllowed),
+    visitorsAllowed: isAllowed(propertyRuleTitles.visitorsAllowed),
+    guestsAllowed: isAllowed(propertyRuleTitles.guestsAllowed),
+    smokingAllowed: isAllowed(propertyRuleTitles.smokingAllowed),
+    drinkingAllowed: isAllowed(propertyRuleTitles.drinkingAllowed),
+    petsAllowed: isAllowed(propertyRuleTitles.petsAllowed),
+    outsidersAllowed: isAllowed(propertyRuleTitles.outsidersAllowed),
     additionalRules: findDescription(propertyRuleTitles.additionalRules),
   };
 }
@@ -129,6 +136,7 @@ export async function getOwnerPropertyForEdit(propertyId: string) {
       locality: true,
       address: true,
       landmark: true,
+      nearbyLocationNote: true,
       pincode: true,
       propertyType: true,
       genderAllowed: true,
@@ -137,6 +145,7 @@ export async function getOwnerPropertyForEdit(propertyId: string) {
       maintenanceAmount: true,
       electricityChargeType: true,
       foodChargeType: true,
+      foodMenu: true,
       noticePeriodDays: true,
       lockInPeriodDays: true,
       contactName: true,
@@ -190,6 +199,7 @@ export async function getOwnerPropertyForEdit(propertyId: string) {
     maintenanceAmountNumber: decimalToNumber(property.maintenanceAmount),
     amenityIds: property.amenities.map((amenity) => amenity.amenityId),
     ruleValues: mapRulesToValues(property.rules),
+    foodMenu: parseFoodMenu(property.foodMenu),
     roomTypes: property.roomTypes.map((roomType) => ({
       ...roomType,
       monthlyRentNumber: decimalToNumber(roomType.monthlyRent),

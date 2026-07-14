@@ -16,6 +16,8 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
   }
 
   const [coverImage, ...secondaryImages] = images;
+  const visibleSecondaryImages = secondaryImages.slice(0, 2);
+  const hiddenImageCount = Math.max(images.length - 3, 0);
 
   return (
     <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
@@ -30,7 +32,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
         />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
-        {secondaryImages.slice(0, 2).map((image) => (
+        {visibleSecondaryImages.map((image, index) => (
           <div key={image.id} className="relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted">
             <Image
               src={image.url}
@@ -39,6 +41,13 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
               sizes="(min-width: 1024px) 33vw, 50vw"
               className="object-cover"
             />
+            {index === visibleSecondaryImages.length - 1 && hiddenImageCount > 0 ? (
+              <div className="absolute inset-0 flex items-end justify-end bg-foreground/35 p-3">
+                <span className="rounded-full bg-background px-3 py-1 text-sm font-semibold text-foreground shadow-sm">
+                  +{hiddenImageCount} more photos
+                </span>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>

@@ -1,5 +1,9 @@
 import "server-only";
+import { parseFoodMenu } from "@/features/properties/food-menu";
 import { db } from "@/server/db";
+import type { PublicPropertyCardData } from "./queries";
+
+const WIFI_AMENITY_SLUGS = ["wifi", "wi-fi", "internet", "high-speed-wifi"];
 
 type DecimalLike = {
   toNumber?: () => number;
@@ -46,10 +50,12 @@ export async function getPublicPropertyBySlug(slug: string) {
       description: true,
       propertyType: true,
       genderAllowed: true,
+      status: true,
       city: true,
       locality: true,
       address: true,
       landmark: true,
+      nearbyLocationNote: true,
       minPrice: true,
       maxPrice: true,
       depositAmount: true,
@@ -57,6 +63,7 @@ export async function getPublicPropertyBySlug(slug: string) {
       electricityChargeType: true,
       foodChargeType: true,
       foodChargeAmount: true,
+      foodMenu: true,
       availableBeds: true,
       isVerified: true,
       images: {
@@ -144,5 +151,138 @@ export async function getPublicPropertyBySlug(slug: string) {
       depositAmountNumber: decimalToNumber(roomType.depositAmount),
     })),
     amenities: property.amenities.map(({ amenity }) => amenity),
+    foodMenu: parseFoodMenu(property.foodMenu),
   };
+}
+
+type SimilarPropertyRaw = Awaited<ReturnType<typeof getSimilarPropertiesRaw>>[number];
+
+function mapPublicPropertyCard(property: SimilarPropertyRaw): PublicPropertyCardData {
+  const roomPrices = property.roomTypes
+    .map((roomType) => decimalToNumber(roomType.monthlyRent))
+    .filter((price): price is number => price !== null);
+  const minRoomPrice = roomPrices.length > 0 ? Math.min(...roomPrices) : null;
+  const propertyMinPrice = decimalToNumber(property.minPrice);
+  const startingPrice =
+    propertyMinPrice !== null && minRoomPrice !== null
+      ? Math.min(propertyMinPrice, minRoomPrice)
+      : propertyMinPrice ?? minRoomPrice;
+  const coverImage = property.images[0] ?? null;
+  const amenitySlugs = property.amenities.map(({ amenity }) => amenity.slug.toLowerCase());
+
+  return {
+    id: property.id,
+    slug: property.slug,
+    title: property.title,
+    locality: property.locality,
+    city: property.city,
+    coverImageUrl: coverImage?.url ?? null,
+    coverImageAlt: coverImage?.altText ?? property.title,
+    startingPrice,
+    genderAllowed: property.genderAllowed,
+    propertyType: property.propertyType,
+    sharingTypes: Array.from(new Set(property.roomTypes.map((roomType) => roomType.sharingType))),
+    hasFood: property.foodChargeType !== "NOT_AVAILABLE",
+    hasWifi: WIFI_AMENITY_SLUGS.some((slug) => amenitySlugs.includes(slug)),
+    hasAcRoom: property.roomTypes.some((roomType) => roomType.hasAc),
+    isVerified: property.status === "APPROVED",
+    availableBeds: property.availableBeds,
+    totalBeds: property.totalBeds,
+  };
+}
+
+async function getSimilarPropertiesRaw(property: {
+  id: string;
+  city: string;
+  locality: string;
+}) {
+  return db.property.findMany({
+    where: {
+      id: {
+        not: property.id,
+      },
+      status: "APPROVED",
+      OR: [
+        {
+          locality: {
+            equals: property.locality,
+            mode: "insensitive",
+          },
+        },
+        {
+          city: {
+            equals: property.city,
+            mode: "insensitive",
+          },
+        },
+      ],
+    },
+    orderBy: [
+      {
+        locality: "asc",
+      },
+      {
+        isFeatured: "desc",
+      },
+      {
+        createdAt: "desc",
+      },
+    ],
+    take: 3,
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      locality: true,
+      city: true,
+      minPrice: true,
+      genderAllowed: true,
+      propertyType: true,
+      foodChargeType: true,
+      status: true,
+      availableBeds: true,
+      totalBeds: true,
+      images: {
+        orderBy: [
+          {
+            isPrimary: "desc",
+          },
+          {
+            sortOrder: "asc",
+          },
+        ],
+        take: 1,
+        select: {
+          url: true,
+          altText: true,
+        },
+      },
+      amenities: {
+        select: {
+          amenity: {
+            select: {
+              slug: true,
+            },
+          },
+        },
+      },
+      roomTypes: {
+        select: {
+          sharingType: true,
+          monthlyRent: true,
+          hasAc: true,
+        },
+      },
+    },
+  });
+}
+
+export async function getSimilarPublicProperties(property: {
+  id: string;
+  city: string;
+  locality: string;
+}) {
+  const similarProperties = await getSimilarPropertiesRaw(property);
+
+  return similarProperties.map(mapPublicPropertyCard);
 }

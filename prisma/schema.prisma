@@ -222,6 +222,7 @@ model Property {
   locality              String
   address               String
   landmark              String?
+  nearbyLocationNote    String?
   pincode               String?
   latitude              Decimal?           @db.Decimal(10, 7)
   longitude             Decimal?           @db.Decimal(10, 7)
@@ -232,6 +233,7 @@ model Property {
   electricityChargeType ChargeType         @default(EXTRA_ACTUAL)
   foodChargeType        ChargeType         @default(INCLUDED)
   foodChargeAmount      Decimal?           @db.Decimal(10, 2)
+  foodMenu              Json?
   noticePeriodDays      Int?
   lockInPeriodDays      Int?
   totalBeds             Int?

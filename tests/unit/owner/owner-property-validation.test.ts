@@ -9,6 +9,7 @@ const validProperty = {
   locality: "Gachibowli",
   address: "DLF Road, Gachibowli",
   landmark: "DLF Cyber City",
+  nearbyLocationNote: "1.1 km drive to Mindspace IT Park",
   pincode: "500032",
   propertyType: "PG",
   genderAllowed: "UNISEX",
@@ -22,11 +23,51 @@ const validProperty = {
   lockInPeriodDays: "",
   amenityIds: ["amenity_wifi"],
   curfewTime: "11:00 PM",
+  unmarriedCoupleAllowed: false,
   visitorsAllowed: true,
   guestsAllowed: false,
   smokingAllowed: false,
   drinkingAllowed: false,
+  petsAllowed: false,
+  outsidersAllowed: false,
   additionalRules: "",
+  foodMenu: {
+    monday: {
+      breakfast: { time: "07:30 - 09:00", items: "Poha\nTea" },
+      lunch: { time: "12:30 - 14:30", items: "Dal\nRice" },
+      dinner: { time: "19:30 - 21:00", items: "Paneer\nChapati" },
+    },
+    tuesday: {
+      breakfast: { time: "", items: "" },
+      lunch: { time: "", items: "" },
+      dinner: { time: "", items: "" },
+    },
+    wednesday: {
+      breakfast: { time: "", items: "" },
+      lunch: { time: "", items: "" },
+      dinner: { time: "", items: "" },
+    },
+    thursday: {
+      breakfast: { time: "", items: "" },
+      lunch: { time: "", items: "" },
+      dinner: { time: "", items: "" },
+    },
+    friday: {
+      breakfast: { time: "", items: "" },
+      lunch: { time: "", items: "" },
+      dinner: { time: "", items: "" },
+    },
+    saturday: {
+      breakfast: { time: "", items: "" },
+      lunch: { time: "", items: "" },
+      dinner: { time: "", items: "" },
+    },
+    sunday: {
+      breakfast: { time: "", items: "" },
+      lunch: { time: "", items: "" },
+      dinner: { time: "", items: "" },
+    },
+  },
   roomTypes: [
     {
       sharingType: "DOUBLE",
@@ -54,6 +95,7 @@ describe("ownerPropertySchema", () => {
     if (parsed.success) {
       expect(parsed.data.depositAmount).toBe(12000);
       expect(parsed.data.roomTypes[0]?.monthlyRent).toBe(12000);
+      expect(parsed.data.foodMenu.monday.breakfast.items).toEqual(["Poha", "Tea"]);
     }
   });
 

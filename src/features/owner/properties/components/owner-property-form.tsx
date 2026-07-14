@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { createEmptyFoodMenu, foodMenuDays, foodMenuMeals } from "@/features/properties/food-menu";
 import type { OwnerPropertyActionState } from "../actions";
 import type { OwnerPropertyFormData } from "../queries";
 import {
@@ -95,6 +96,7 @@ export function OwnerPropertyForm({
   const [state, formAction] = useActionState(action, initialState);
   const selectedAmenityIds = new Set(property?.amenityIds ?? []);
   const ruleValues = property?.ruleValues;
+  const foodMenu = property?.foodMenu ?? createEmptyFoodMenu();
   const isApproved = property?.status === "APPROVED";
 
   return (
@@ -156,6 +158,16 @@ export function OwnerPropertyForm({
             <input
               name="landmark"
               defaultValue={property?.landmark ?? ""}
+              className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+            />
+          </label>
+
+          <label className="grid gap-2 text-sm">
+            <span className="font-medium">Nearby famous location</span>
+            <input
+              name="nearbyLocationNote"
+              defaultValue={property?.nearbyLocationNote ?? ""}
+              placeholder="Example: 1.1 km drive to Mindspace IT Park"
               className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
             />
           </label>
@@ -294,6 +306,48 @@ export function OwnerPropertyForm({
         </div>
       </FormSection>
 
+      <FormSection title="Food menu">
+        <p className="text-sm text-muted-foreground">
+          Add meal timing and menu items one per line. Empty meals will not be shown on the public page.
+        </p>
+        <div className="grid gap-4">
+          {foodMenuDays.map((day) => (
+            <div key={day.key} className="grid gap-3 rounded-md border p-3">
+              <h3 className="text-sm font-semibold">{day.label}</h3>
+              <div className="grid gap-3 lg:grid-cols-3">
+                {foodMenuMeals.map((meal) => {
+                  const menuMeal = foodMenu[day.key]?.[meal.key];
+
+                  return (
+                    <div key={meal.key} className="grid gap-2 rounded-md bg-muted/40 p-3 text-sm">
+                      <label className="grid gap-1">
+                        <span className="font-medium">{meal.label} time</span>
+                        <input
+                          name={`foodMenu.${day.key}.${meal.key}.time`}
+                          defaultValue={menuMeal?.time ?? ""}
+                          placeholder={meal.defaultTime}
+                          className="h-9 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+                        />
+                      </label>
+                      <label className="grid gap-1">
+                        <span className="font-medium">Items</span>
+                        <textarea
+                          name={`foodMenu.${day.key}.${meal.key}.items`}
+                          rows={4}
+                          defaultValue={menuMeal?.items.join("\n") ?? ""}
+                          placeholder={"Poha\nTea\nFruit"}
+                          className="rounded-md border bg-background px-3 py-2 outline-none focus:ring-2 focus:ring-ring"
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </FormSection>
+
       <FormSection title="Amenities">
         {amenities.length > 0 ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -330,10 +384,17 @@ export function OwnerPropertyForm({
           </label>
           <div className="grid gap-3 text-sm md:col-span-2">
             {[
+              [
+                "unmarriedCoupleAllowed",
+                "Unmarried couple allowed",
+                ruleValues?.unmarriedCoupleAllowed,
+              ],
               ["visitorsAllowed", "Visitors allowed", ruleValues?.visitorsAllowed],
               ["guestsAllowed", "Guests allowed", ruleValues?.guestsAllowed],
               ["smokingAllowed", "Smoking allowed", ruleValues?.smokingAllowed],
-              ["drinkingAllowed", "Drinking allowed", ruleValues?.drinkingAllowed],
+              ["drinkingAllowed", "Alcohol allowed", ruleValues?.drinkingAllowed],
+              ["petsAllowed", "Pets allowed", ruleValues?.petsAllowed],
+              ["outsidersAllowed", "Outsiders allowed", ruleValues?.outsidersAllowed],
             ].map(([name, label, checked]) => (
               <label key={String(name)} className="flex items-center gap-2">
                 <input
