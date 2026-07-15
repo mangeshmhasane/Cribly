@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
+import { Building2, MapPin, ShieldCheck } from "lucide-react";
 import { formatInr } from "@/lib/format";
 import type { PublicPropertyCardData } from "../queries";
 import {
@@ -27,25 +31,54 @@ function getSharingLabel(value: string) {
   return sharingTypeLabels[value as SharingTypeFilter] ?? value;
 }
 
+function PropertyImage({
+  src,
+  alt,
+  sizes,
+}: {
+  src: string | null;
+  alt: string;
+  sizes: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-violet-50 via-orange-50 to-sky-50 px-4 text-center">
+        <div className="grid justify-items-center gap-2 text-muted-foreground">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-background text-primary shadow-sm">
+            <Building2 className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="text-sm font-medium">Photo coming soon</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes={sizes}
+      className="object-cover transition duration-300 group-hover:scale-[1.03]"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export function PropertyCard({ property }: PropertyCardProps) {
   return (
-    <article className="overflow-hidden rounded-lg border bg-card">
-      <div className="relative aspect-[4/3] bg-muted">
-        {property.coverImageUrl ? (
-          <Image
-            src={property.coverImageUrl}
-            alt={property.coverImageAlt ?? property.title}
-            fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
-            Photo coming soon
-          </div>
-        )}
+    <article className="overflow-hidden rounded-lg border bg-card shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+      <div className="group relative aspect-[4/3] bg-muted">
+        <PropertyImage
+          src={property.coverImageUrl}
+          alt={property.coverImageAlt ?? property.title}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+        />
         {property.isVerified ? (
-          <span className="absolute left-3 top-3 rounded-md bg-background px-2 py-1 text-xs font-medium text-foreground shadow-sm">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Verified
           </span>
         ) : null}
@@ -57,7 +90,8 @@ export function PropertyCard({ property }: PropertyCardProps) {
             {getPropertyTypeLabel(property.propertyType)}
           </p>
           <h2 className="line-clamp-2 text-lg font-semibold">{property.title}</h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             {property.locality}, {property.city}
           </p>
         </div>
@@ -90,7 +124,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
 
         <Link
           href={`/pgs/${property.slug}`}
-          className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+          className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-semibold transition hover:border-primary hover:text-primary"
         >
           View details
         </Link>
@@ -111,22 +145,18 @@ export function PropertyListCard({ property }: PropertyCardProps) {
 
   return (
     <article className="grid overflow-hidden rounded-lg border bg-card shadow-sm transition hover:border-primary/50 md:grid-cols-[220px_minmax(0,1fr)_190px]">
-      <Link href={`/pgs/${property.slug}`} className="relative block min-h-56 bg-muted md:min-h-full">
-        {property.coverImageUrl ? (
-          <Image
-            src={property.coverImageUrl}
-            alt={property.coverImageAlt ?? property.title}
-            fill
-            sizes="(min-width: 1024px) 220px, 100vw"
-            className="object-cover"
-          />
-        ) : (
-          <span className="flex h-full min-h-56 items-center justify-center px-4 text-center text-sm text-muted-foreground">
-            Photo coming soon
-          </span>
-        )}
+      <Link
+        href={`/pgs/${property.slug}`}
+        className="group relative block min-h-56 bg-muted md:min-h-full"
+      >
+        <PropertyImage
+          src={property.coverImageUrl}
+          alt={property.coverImageAlt ?? property.title}
+          sizes="(min-width: 1024px) 220px, 100vw"
+        />
         {property.isVerified ? (
-          <span className="absolute left-3 top-3 rounded-md bg-background px-2 py-1 text-xs font-medium text-foreground shadow-sm">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Verified
           </span>
         ) : null}

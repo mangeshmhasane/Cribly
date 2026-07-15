@@ -80,36 +80,36 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
     <div className="grid gap-8">
       <PropertyOverview property={property} />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <PropertyGallery images={property.images} title={property.title} />
-        <aside className="grid gap-4 rounded-lg border bg-card p-5 lg:content-start">
-          <div>
-            <p className="text-sm font-semibold text-primary">About PG</p>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">
-              {property.description || "This PG has not added a full description yet."}
-            </p>
-          </div>
-          <div className="border-t pt-4">
-            <p className="text-sm font-semibold text-primary">Exact address</p>
-            <a
-              href={mapUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 flex items-start gap-2 text-sm leading-7 text-muted-foreground transition hover:text-primary"
-            >
-              <span className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span>{exactAddress}</span>
-            </a>
-            <PropertyActionButtons
-              propertyId={property.id}
-              mapUrl={mapUrl}
-              canRequestCallback={Boolean(currentUser?.phone)}
-            />
-          </div>
+      <PropertyGallery images={property.images} title={property.title} />
+
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="rounded-lg border bg-card p-5 shadow-sm">
+          <p className="text-sm font-semibold text-primary">About PG</p>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">
+            {property.description || "This PG has not added a full description yet."}
+          </p>
+        </div>
+
+        <aside className="rounded-lg border bg-card p-5 shadow-sm lg:content-start">
+          <p className="text-sm font-semibold text-primary">Exact address</p>
+          <a
+            href={mapUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 flex items-start gap-2 text-sm leading-7 text-muted-foreground transition hover:text-primary"
+          >
+            <span className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span>{exactAddress}</span>
+          </a>
+          <PropertyActionButtons
+            propertyId={property.id}
+            mapUrl={mapUrl}
+            canRequestCallback={Boolean(currentUser?.phone)}
+          />
         </aside>
-      </div>
+      </section>
 
       <nav className="sticky top-0 z-20 -mx-4 overflow-x-auto border-y bg-background/95 px-4 py-3 backdrop-blur">
         <div className="flex min-w-max gap-2">

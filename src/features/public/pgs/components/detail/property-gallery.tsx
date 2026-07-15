@@ -69,11 +69,11 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
 
   return (
     <>
-      <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(280px,0.85fr)]">
         <button
           type="button"
           onClick={() => openImage(0)}
-          className="group relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted text-left"
+          className="group relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted text-left shadow-sm lg:aspect-[16/8.5]"
         >
           <Image
             src={coverImage.url}
@@ -88,13 +88,13 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
             View photos
           </span>
         </button>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:grid-rows-2">
           {visibleSecondaryImages.map((image, index) => (
             <button
               key={image.id}
               type="button"
               onClick={() => openImage(index + 1)}
-              className="group relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted text-left"
+              className="group relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted text-left shadow-sm lg:aspect-auto lg:min-h-0"
             >
               <Image
                 src={image.url}
