@@ -7,6 +7,10 @@ function formatLabel(value: string) {
 
 export default async function OwnerProfilePage() {
   const owner = await requireCurrentOwnerProfile();
+  const plan = owner.plan ?? "FREE";
+  const propertyLimit = owner.propertyLimit ?? 1;
+  const whatsappLeadAccess = owner.whatsappLeadAccess ?? false;
+  const leadExportAccess = owner.leadExportAccess ?? false;
 
   return (
     <div className="grid gap-6">
@@ -47,15 +51,15 @@ export default async function OwnerProfilePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm text-muted-foreground">Current package</p>
-            <h2 className="mt-1 text-2xl font-semibold">{formatLabel(owner.plan)}</h2>
+            <h2 className="mt-1 text-2xl font-semibold">{formatLabel(plan)}</h2>
           </div>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-            {owner.propertyLimit} property limit
+            {propertyLimit} property limit
           </span>
         </div>
         <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-          <p>WhatsApp lead access: {owner.whatsappLeadAccess ? "Enabled" : "Not enabled"}</p>
-          <p>Lead export access: {owner.leadExportAccess ? "Enabled" : "Not enabled"}</p>
+          <p>WhatsApp lead access: {whatsappLeadAccess ? "Enabled" : "Not enabled"}</p>
+          <p>Lead export access: {leadExportAccess ? "Enabled" : "Not enabled"}</p>
         </div>
       </section>
     </div>

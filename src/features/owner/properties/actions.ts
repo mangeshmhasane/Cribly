@@ -218,11 +218,13 @@ export async function createOwnerProperty(
     },
   });
 
-  if (existingPropertyCount >= owner.propertyLimit) {
+  const propertyLimit = owner.propertyLimit ?? 1;
+
+  if (existingPropertyCount >= propertyLimit) {
     return {
       ok: false,
-      message: `Your current plan allows ${owner.propertyLimit} property listing${
-        owner.propertyLimit === 1 ? "" : "s"
+      message: `Your current plan allows ${propertyLimit} property listing${
+        propertyLimit === 1 ? "" : "s"
       }. Please upgrade your package to add more properties.`,
     };
   }
