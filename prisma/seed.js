@@ -9,13 +9,15 @@ function hashPassword(password) {
   return crypto.createHash("sha256").update(`${PASSWORD_SALT}:${password}`).digest("hex");
 }
 
-const passwordHash = hashPassword("password123");
+const adminPasswordHash = hashPassword("empire@123");
+const ownerPasswordHash = hashPassword("owner1@123");
+const seekerPasswordHash = hashPassword("password123");
 
 const adminUser = {
   id: "seed_admin_1",
   name: "Asha Admin",
-  email: "admin@pgfinder.local",
-  passwordHash,
+  email: "admin@cribly.in",
+  passwordHash: adminPasswordHash,
   role: "SUPER_ADMIN",
   status: "ACTIVE",
 };
@@ -25,7 +27,7 @@ const ownerSeeds = [
     userId: "seed_owner_user_1",
     ownerId: "seed_owner_profile_1",
     name: "Ravi Kumar",
-    email: "ravi.owner@pgfinder.local",
+    email: "owner1@cribly.in",
     phone: "9000001001",
     businessName: "Sri Sai Living Spaces",
     displayName: "Sri Sai PGs",
@@ -441,7 +443,7 @@ async function seedUsers() {
         name: owner.name,
         email: owner.email,
         phone: owner.phone,
-        passwordHash,
+        passwordHash: ownerPasswordHash,
         role: "OWNER",
         status: "ACTIVE",
         ownerProfile: {
@@ -464,7 +466,7 @@ async function seedUsers() {
     await prisma.user.create({
       data: {
         ...seeker,
-        passwordHash,
+        passwordHash: seekerPasswordHash,
         role: "SEEKER",
         status: "ACTIVE",
       },

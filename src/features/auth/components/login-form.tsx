@@ -9,12 +9,19 @@ type LoginFormProps = {
   title: string;
   description: string;
   emailHint: string;
+  passwordHint: string;
   action: (previousState: AuthFormState, formData: FormData) => Promise<AuthFormState>;
 };
 
 const initialState: AuthFormState = {};
 
-export function LoginForm({ title, description, emailHint, action }: LoginFormProps) {
+export function LoginForm({
+  title,
+  description,
+  emailHint,
+  passwordHint,
+  action,
+}: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
@@ -43,7 +50,7 @@ export function LoginForm({ title, description, emailHint, action }: LoginFormPr
             <input
               name="password"
               type="password"
-              placeholder="password123"
+              placeholder={passwordHint}
               className="rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-foreground"
               required
             />
@@ -61,7 +68,7 @@ export function LoginForm({ title, description, emailHint, action }: LoginFormPr
         </form>
 
         <p className="mt-4 text-xs text-muted-foreground">
-          Seed password for local testing: password123
+          Seed login for local testing: {emailHint} / {passwordHint}
         </p>
       </div>
     </main>

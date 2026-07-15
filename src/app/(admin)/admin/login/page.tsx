@@ -6,7 +6,8 @@ export default function AdminLoginPage() {
     <LoginForm
       title="Admin login"
       description="Sign in to review properties and monitor leads."
-      emailHint="admin@pgfinder.local"
+      emailHint="admin@cribly.in"
+      passwordHint="empire@123"
       action={loginAdminAction}
     />
   );

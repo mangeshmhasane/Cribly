@@ -6,7 +6,8 @@ export default function OwnerLoginPage() {
     <LoginForm
       title="Owner login"
       description="Sign in to manage PG listings and leads."
-      emailHint="ravi.owner@pgfinder.local"
+      emailHint="owner1@cribly.in"
+      passwordHint="owner1@123"
       action={loginOwnerAction}
     />
   );
