@@ -81,6 +81,7 @@ export async function updateOwnerLeadStatus(
   });
 
   revalidatePath("/owner/leads");
+  revalidatePath(`/owner/leads/${lead.id}`);
 
   return {
     ok: true,

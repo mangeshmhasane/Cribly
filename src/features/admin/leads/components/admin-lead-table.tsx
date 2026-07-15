@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { adminLeadStatusLabels, leadTypeLabels } from "../admin-lead-status";
 import type { AdminLeadListItem } from "../queries";
@@ -29,6 +30,7 @@ export function AdminLeadTable({ leads }: AdminLeadTableProps) {
             <th className="px-4 py-3 font-medium">Type</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">Created</th>
+            <th className="px-4 py-3 text-right font-medium">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -52,6 +54,14 @@ export function AdminLeadTable({ leads }: AdminLeadTableProps) {
                 </span>
               </td>
               <td className="px-4 py-4">{formatDate(lead.createdAt)}</td>
+              <td className="px-4 py-4 text-right">
+                <Link
+                  href={`/admin/leads/${lead.id}`}
+                  className="font-medium hover:underline"
+                >
+                  Open
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>

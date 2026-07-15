@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import type { OwnerLeadListItem } from "../queries";
 import {
@@ -99,6 +100,14 @@ export function OwnerLeadList({ leads }: OwnerLeadListProps) {
               </div>
 
               <OwnerLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
+            </div>
+            <div>
+              <Link
+                href={`/owner/leads/${lead.id}`}
+                className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"
+              >
+                Open details
+              </Link>
             </div>
           </article>
         );
