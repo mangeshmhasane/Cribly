@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
+import { MessageCircle, PhoneCall, Send } from "lucide-react";
 import {
   createPropertyInquiry,
   type InquiryActionState,
@@ -17,16 +19,32 @@ const initialState: InquiryActionState = {
   message: "",
 };
 
-function SubmitButton() {
+type ContactIntent = "INQUIRY" | "CALLBACK" | "WHATSAPP";
+
+function SubmitButton({
+  intent,
+  children,
+  variant = "primary",
+}: {
+  intent: ContactIntent;
+  children: ReactNode;
+  variant?: "primary" | "secondary";
+}) {
   const { pending } = useFormStatus();
+  const buttonClass =
+    variant === "primary"
+      ? "bg-primary text-primary-foreground hover:bg-primary/90"
+      : "border bg-background hover:border-primary hover:text-primary";
 
   return (
     <button
       type="submit"
+      name="intent"
+      value={intent}
       disabled={pending}
-      className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${buttonClass}`}
     >
-      {pending ? "Sending..." : "Submit inquiry"}
+      {pending ? "Sending..." : children}
     </button>
   );
 }
@@ -54,9 +72,10 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
       <input type="hidden" name="propertyId" value={propertyId} />
 
       <div className="grid gap-1">
-        <h2 className="text-xl font-semibold">Send inquiry</h2>
+        <h2 className="text-xl font-semibold">Contact through CRIBLY</h2>
         <p className="text-sm text-muted-foreground">
-          Share your contact details and the owner team will follow up.
+          Owner numbers are not shown publicly. Share your details and CRIBLY will coordinate the
+          next step.
         </p>
       </div>
 
@@ -74,7 +93,10 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
         <span className="font-medium">Phone</span>
         <input
           name="phone"
-          inputMode="tel"
+          type="tel"
+          inputMode="numeric"
+          maxLength={10}
+          pattern="[6-9][0-9]{9}"
           className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           placeholder="10-digit mobile number"
         />
@@ -125,7 +147,22 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
         </p>
       ) : null}
 
-      <SubmitButton />
+      <div className="grid gap-2">
+        <SubmitButton intent="INQUIRY">
+          <Send className="h-4 w-4" aria-hidden="true" />
+          Submit inquiry
+        </SubmitButton>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <SubmitButton intent="CALLBACK" variant="secondary">
+            <PhoneCall className="h-4 w-4" aria-hidden="true" />
+            Request callback
+          </SubmitButton>
+          <SubmitButton intent="WHATSAPP" variant="secondary">
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            WhatsApp request
+          </SubmitButton>
+        </div>
+      </div>
     </form>
   );
 }

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ExternalLink, MapPin, MapPinned } from "lucide-react";
 import { AmenityList } from "@/features/public/pgs/components/detail/amenity-list";
 import { DetailSection } from "@/features/public/pgs/components/detail/detail-section";
 import { FoodMenu } from "@/features/public/pgs/components/detail/food-menu";
@@ -13,6 +14,7 @@ import {
   getPublicPropertyBySlug,
   getSimilarPublicProperties,
 } from "@/features/public/pgs/detail-queries";
+import { buildGoogleMapsUrl } from "@/features/public/pgs/map-links";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,15 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
   const exactAddress = [property.address, property.landmark, property.locality, property.city]
     .filter(Boolean)
     .join(", ");
+  const mapUrl = buildGoogleMapsUrl({
+    title: property.title,
+    address: property.address,
+    landmark: property.landmark,
+    locality: property.locality,
+    city: property.city,
+    latitude: property.latitudeNumber,
+    longitude: property.longitudeNumber,
+  });
 
   return (
     <div className="grid gap-8">
@@ -77,7 +88,25 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
           </div>
           <div className="border-t pt-4">
             <p className="text-sm font-semibold text-primary">Exact address</p>
-            <p className="mt-2 text-sm leading-7 text-muted-foreground">{exactAddress}</p>
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 flex items-start gap-2 text-sm leading-7 text-muted-foreground transition hover:text-primary"
+            >
+              <MapPin className="mt-1.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span>{exactAddress}</span>
+            </a>
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition hover:border-primary hover:text-primary"
+            >
+              <MapPinned className="h-4 w-4" aria-hidden="true" />
+              Open map
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
           </div>
         </aside>
       </div>

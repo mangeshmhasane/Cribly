@@ -56,6 +56,8 @@ export async function getPublicPropertyBySlug(slug: string) {
       address: true,
       landmark: true,
       nearbyLocationNote: true,
+      latitude: true,
+      longitude: true,
       minPrice: true,
       maxPrice: true,
       depositAmount: true,
@@ -145,6 +147,8 @@ export async function getPublicPropertyBySlug(slug: string) {
     depositAmountNumber: decimalToNumber(property.depositAmount),
     maintenanceAmountNumber: decimalToNumber(property.maintenanceAmount),
     foodChargeAmountNumber: decimalToNumber(property.foodChargeAmount),
+    latitudeNumber: decimalToNumber(property.latitude),
+    longitudeNumber: decimalToNumber(property.longitude),
     roomTypes: property.roomTypes.map((roomType) => ({
       ...roomType,
       monthlyRentNumber: decimalToNumber(roomType.monthlyRent),

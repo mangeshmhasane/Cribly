@@ -29,6 +29,7 @@ export async function createPropertyInquiry(
 
   const parsed = propertyInquirySchema.safeParse({
     propertyId: getText("propertyId"),
+    intent: getText("intent") || "INQUIRY",
     name: getText("name"),
     phone: getText("phone"),
     moveInDate: getText("moveInDate"),
@@ -72,13 +73,33 @@ export async function createPropertyInquiry(
   }
 
   const user = await getCurrentUser();
+  const intentMessages = {
+    INQUIRY: {
+      leadType: "PROPERTY_INQUIRY" as const,
+      success:
+        "Thanks. We have received your inquiry and will contact you shortly. Logged-in users can track it from Account > My Requests.",
+      note: "User submitted a property inquiry.",
+    },
+    CALLBACK: {
+      leadType: "CALLBACK_REQUEST" as const,
+      success:
+        "Callback request received. CRIBLY will coordinate the call without showing the owner's number publicly.",
+      note: "User requested a callback through CRIBLY.",
+    },
+    WHATSAPP: {
+      leadType: "CALLBACK_REQUEST" as const,
+      success:
+        "WhatsApp request received. CRIBLY will coordinate the next step without showing the owner's number publicly.",
+      note: "User requested WhatsApp follow-up through CRIBLY.",
+    },
+  }[parsed.data.intent];
 
   await db.lead.create({
     data: {
       ownerId: property.ownerId,
       propertyId: property.id,
       seekerId: user?.id,
-      type: "PROPERTY_INQUIRY",
+      type: intentMessages.leadType,
       status: "NEW",
       sourcePage: "PG_DETAIL",
       sourcePath: `/pgs/${property.slug}`,
@@ -86,9 +107,11 @@ export async function createPropertyInquiry(
       phone: parsed.data.phone,
       moveInDate: parsed.data.moveInDate,
       sharingType: parsed.data.sharingType,
-      message: parsed.data.message,
+      message: parsed.data.message ?? intentMessages.note,
       inquiryDetails: {
         propertyTitle: property.title,
+        contactIntent: parsed.data.intent,
+        contactIntentNote: intentMessages.note,
       },
     },
   });
@@ -98,7 +121,6 @@ export async function createPropertyInquiry(
 
   return {
     ok: true,
-    message:
-      "Thanks. We have received your inquiry and will contact you shortly. Logged-in users can track it from Account > My Requests.",
+    message: intentMessages.success,
   };
 }

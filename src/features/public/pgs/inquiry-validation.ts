@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { sharingTypeOptions } from "./search-params";
 
+export const propertyInquiryIntentOptions = ["INQUIRY", "CALLBACK", "WHATSAPP"] as const;
+
 const optionalText = (maxLength: number) =>
   z
     .string()
@@ -11,6 +13,7 @@ const optionalText = (maxLength: number) =>
 
 export const propertyInquirySchema = z.object({
   propertyId: z.string().min(1),
+  intent: z.enum(propertyInquiryIntentOptions).default("INQUIRY"),
   name: z.string().trim().min(2, "Enter your name").max(80),
   phone: z
     .string()

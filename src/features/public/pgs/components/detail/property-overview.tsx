@@ -1,4 +1,6 @@
 import type { PropertyDetailData } from "../../detail-queries";
+import { buildGoogleMapsUrl } from "../../map-links";
+import { ExternalLink, MapPin, ShieldCheck } from "lucide-react";
 import {
   genderAllowedLabels,
   propertyTypeLabels,
@@ -22,6 +24,15 @@ export function PropertyOverview({ property }: PropertyOverviewProps) {
   const locationSummary = [property.locality, property.city].filter(Boolean).join(", ");
   const nearbySummary = property.nearbyLocationNote ?? property.landmark;
   const isVerified = property.status === "APPROVED";
+  const mapUrl = buildGoogleMapsUrl({
+    title: property.title,
+    address: property.address,
+    landmark: property.landmark,
+    locality: property.locality,
+    city: property.city,
+    latitude: property.latitudeNumber,
+    longitude: property.longitudeNumber,
+  });
 
   return (
     <div className="grid gap-4">
@@ -33,7 +44,8 @@ export function PropertyOverview({ property }: PropertyOverviewProps) {
           {getGenderLabel(property.genderAllowed)}
         </span>
         {isVerified ? (
-          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Verified by CRIBLY
           </span>
         ) : null}
@@ -41,10 +53,19 @@ export function PropertyOverview({ property }: PropertyOverviewProps) {
 
       <div className="grid gap-2">
         <h1 className="text-4xl font-semibold tracking-normal">{property.title}</h1>
-        <p className="text-base text-muted-foreground">
-          {locationSummary}
-          {nearbySummary ? ` | ${nearbySummary}` : ""}
-        </p>
+        <a
+          href={mapUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex w-fit max-w-full items-start gap-2 text-base text-muted-foreground transition hover:text-primary"
+        >
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span>
+            {locationSummary}
+            {nearbySummary ? ` | ${nearbySummary}` : ""}
+          </span>
+          <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        </a>
       </div>
     </div>
   );
