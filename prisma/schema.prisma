@@ -38,6 +38,13 @@ enum OwnerVerificationStatus {
   SUSPENDED
 }
 
+enum OwnerPlan {
+  FREE
+  STARTER
+  GROWTH
+  PREMIUM
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -175,6 +182,12 @@ model OwnerProfile {
   contactPhone       String?
   contactEmail       String?
   verificationStatus OwnerVerificationStatus @default(PENDING)
+  plan               OwnerPlan               @default(FREE)
+  propertyLimit      Int                     @default(1)
+  whatsappLeadAccess Boolean                 @default(false)
+  leadExportAccess   Boolean                 @default(false)
+  planStartedAt      DateTime?
+  planExpiresAt      DateTime?
   verifiedAt         DateTime?
   user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   properties         Property[]

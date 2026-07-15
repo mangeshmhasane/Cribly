@@ -1,0 +1,9 @@
+CREATE TYPE "OwnerPlan" AS ENUM ('FREE', 'STARTER', 'GROWTH', 'PREMIUM');
+
+ALTER TABLE "owner_profiles"
+ADD COLUMN "plan" "OwnerPlan" NOT NULL DEFAULT 'FREE',
+ADD COLUMN "propertyLimit" INTEGER NOT NULL DEFAULT 1,
+ADD COLUMN "whatsappLeadAccess" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "leadExportAccess" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "planStartedAt" TIMESTAMP(3),
+ADD COLUMN "planExpiresAt" TIMESTAMP(3);

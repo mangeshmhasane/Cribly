@@ -8,6 +8,10 @@ export default function OwnerLoginPage() {
       description="Sign in to manage PG listings and leads."
       emailHint="owner1@cribly.in"
       passwordHint="owner1@123"
+      secondaryLink={{
+        href: "/owner/signup",
+        label: "Create a new owner account",
+      }}
       action={loginOwnerAction}
     />
   );

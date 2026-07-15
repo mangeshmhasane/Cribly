@@ -209,6 +209,24 @@ export async function createOwnerProperty(
     };
   }
 
+  const existingPropertyCount = await db.property.count({
+    where: {
+      ownerId: owner.id,
+      status: {
+        notIn: ["ARCHIVED"],
+      },
+    },
+  });
+
+  if (existingPropertyCount >= owner.propertyLimit) {
+    return {
+      ok: false,
+      message: `Your current plan allows ${owner.propertyLimit} property listing${
+        owner.propertyLimit === 1 ? "" : "s"
+      }. Please upgrade your package to add more properties.`,
+    };
+  }
+
   const parsed = parseOwnerPropertyFormData(formData);
   const submittedValues = buildOwnerPropertyFormValues(formData);
 

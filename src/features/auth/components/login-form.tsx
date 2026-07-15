@@ -10,6 +10,10 @@ type LoginFormProps = {
   description: string;
   emailHint: string;
   passwordHint: string;
+  secondaryLink?: {
+    href: string;
+    label: string;
+  };
   action: (previousState: AuthFormState, formData: FormData) => Promise<AuthFormState>;
 };
 
@@ -20,6 +24,7 @@ export function LoginForm({
   description,
   emailHint,
   passwordHint,
+  secondaryLink,
   action,
 }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -70,6 +75,13 @@ export function LoginForm({
         <p className="mt-4 text-xs text-muted-foreground">
           Seed login for local testing: {emailHint} / {passwordHint}
         </p>
+        {secondaryLink ? (
+          <p className="mt-4 text-sm">
+            <a href={secondaryLink.href} className="font-medium hover:underline">
+              {secondaryLink.label}
+            </a>
+          </p>
+        ) : null}
       </div>
     </main>
   );
