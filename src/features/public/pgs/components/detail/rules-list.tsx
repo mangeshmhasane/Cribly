@@ -41,6 +41,16 @@ function isRuleAllowed(rule: PropertyDetailData["rules"][number]) {
   return value.includes("allowed") || value.includes("yes");
 }
 
+function shouldShowDescription(description: string | null) {
+  if (!description) {
+    return false;
+  }
+
+  const normalized = description.trim().toLowerCase();
+
+  return !["allowed", "not allowed", "yes", "no"].includes(normalized);
+}
+
 export function RulesList({ rules }: RulesListProps) {
   if (rules.length === 0) {
     return (
@@ -57,10 +67,10 @@ export function RulesList({ rules }: RulesListProps) {
         const allowed = isRuleAllowed(rule);
 
         return (
-          <div key={rule.id} className="rounded-lg border bg-card p-4 shadow-sm">
-            <div className="flex items-start gap-3">
+          <div key={rule.id} className="rounded-lg border bg-card p-4">
+            <div className="flex items-center gap-3">
               <span
-                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                   allowed ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
                 }`}
               >
@@ -70,10 +80,10 @@ export function RulesList({ rules }: RulesListProps) {
                   <X className="h-5 w-5" aria-hidden="true" />
                 )}
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <h3 className="font-semibold">{rule.title}</h3>
                 <span
-                  className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
                     allowed
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-rose-50 text-rose-700"
@@ -81,7 +91,7 @@ export function RulesList({ rules }: RulesListProps) {
                 >
                   {allowed ? "Allowed" : "Not allowed"}
                 </span>
-                {rule.description ? (
+                {shouldShowDescription(rule.description) ? (
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {rule.description}
                   </p>
