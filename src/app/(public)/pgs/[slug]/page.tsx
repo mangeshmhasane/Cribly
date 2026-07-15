@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import { ExternalLink, MapPin, MapPinned } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { AmenityList } from "@/features/public/pgs/components/detail/amenity-list";
 import { DetailSection } from "@/features/public/pgs/components/detail/detail-section";
 import { FoodMenu } from "@/features/public/pgs/components/detail/food-menu";
 import { InquiryForm } from "@/features/public/pgs/components/detail/inquiry-form";
 import { PricingSummary } from "@/features/public/pgs/components/detail/pricing-summary";
+import { PropertyActionButtons } from "@/features/public/pgs/components/detail/property-action-buttons";
 import { PropertyGallery } from "@/features/public/pgs/components/detail/property-gallery";
 import { PropertyOverview } from "@/features/public/pgs/components/detail/property-overview";
 import { RoomTypeList } from "@/features/public/pgs/components/detail/room-type-list";
@@ -15,6 +16,7 @@ import {
   getSimilarPublicProperties,
 } from "@/features/public/pgs/detail-queries";
 import { buildGoogleMapsUrl } from "@/features/public/pgs/map-links";
+import { getCurrentUser } from "@/server/auth/current-user";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,7 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
   }
 
   const similarProperties = await getSimilarPublicProperties(property);
+  const currentUser = await getCurrentUser();
   const serviceSlugs = new Set([
     "housekeeping",
     "laundry",
@@ -94,19 +97,16 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
               rel="noreferrer"
               className="mt-2 flex items-start gap-2 text-sm leading-7 text-muted-foreground transition hover:text-primary"
             >
-              <MapPin className="mt-1.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span className="mt-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+                <MapPin className="h-4 w-4" aria-hidden="true" />
+              </span>
               <span>{exactAddress}</span>
             </a>
-            <a
-              href={mapUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-md border px-4 text-sm font-semibold transition hover:border-primary hover:text-primary"
-            >
-              <MapPinned className="h-4 w-4" aria-hidden="true" />
-              Open map
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
+            <PropertyActionButtons
+              propertyId={property.id}
+              mapUrl={mapUrl}
+              canRequestCallback={Boolean(currentUser?.phone)}
+            />
           </div>
         </aside>
       </div>
@@ -168,7 +168,7 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
           ) : null}
         </div>
 
-        <aside className="lg:sticky lg:top-6">
+        <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-1">
           <InquiryForm propertyId={property.id} />
         </aside>
       </div>

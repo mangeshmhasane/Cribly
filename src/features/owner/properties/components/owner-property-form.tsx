@@ -43,7 +43,7 @@ const initialState: OwnerPropertyActionState = {
   message: "",
 };
 
-const imageUploadLimit = 6;
+const imageUploadLimit = 10;
 const maxImageSizeMb = 5;
 const maxImageSizeBytes = maxImageSizeMb * 1024 * 1024;
 
@@ -800,7 +800,7 @@ export function OwnerPropertyForm({
 
       <FormSection title="Images">
         <p className="text-sm text-muted-foreground">
-          Upload up to 6 JPG, PNG, or WebP images. The first saved image becomes the cover photo.
+          Upload up to 10 JPG, PNG, or WebP images. The first saved image becomes the cover photo.
         </p>
         <label className="grid gap-2 rounded-md border border-dashed p-4 text-sm">
           <span className="font-medium">Upload property photos</span>
@@ -820,7 +820,7 @@ export function OwnerPropertyForm({
             className="text-sm file:mr-4 file:h-9 file:rounded-md file:border-0 file:bg-primary file:px-4 file:text-sm file:font-medium file:text-primary-foreground"
           />
           <span className="text-xs text-muted-foreground">
-            Maximum 6 images total. Each image should be 5 MB or smaller.
+            Maximum 10 images total. Each image should be 5 MB or smaller.
           </span>
           <FieldError message={imageUploadError} />
         </label>

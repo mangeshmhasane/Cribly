@@ -2,8 +2,8 @@ import { foodMenuDays, foodMenuMeals } from "@/features/properties/food-menu";
 import { ownerPropertySchema, type OwnerPropertyInput } from "./validation";
 
 const ROOM_TYPE_ROWS = 5;
-const IMAGE_ROWS = 6;
-export const IMAGE_UPLOAD_LIMIT = 6;
+export const IMAGE_UPLOAD_LIMIT = 10;
+const IMAGE_ROWS = IMAGE_UPLOAD_LIMIT;
 
 function getText(formData: FormData, key: string) {
   const value = formData.get(key);

@@ -124,3 +124,74 @@ export async function createPropertyInquiry(
     message: intentMessages.success,
   };
 }
+
+export async function createLoggedInCallbackRequest(
+  _previousState: InquiryActionState,
+  formData: FormData,
+): Promise<InquiryActionState> {
+  const propertyId = formData.get("propertyId");
+
+  if (typeof propertyId !== "string" || propertyId.length === 0) {
+    return {
+      ok: false,
+      message: "Unable to create callback request for this property.",
+    };
+  }
+
+  const user = await getCurrentUser();
+
+  if (!user?.phone) {
+    return {
+      ok: false,
+      message: "Please login with your mobile number to request a call-back.",
+    };
+  }
+
+  const property = await db.property.findFirst({
+    where: {
+      id: propertyId,
+      status: "APPROVED",
+    },
+    select: {
+      id: true,
+      ownerId: true,
+      slug: true,
+      title: true,
+    },
+  });
+
+  if (!property) {
+    return {
+      ok: false,
+      message: "This property is no longer available for callback requests.",
+    };
+  }
+
+  await db.lead.create({
+    data: {
+      ownerId: property.ownerId,
+      propertyId: property.id,
+      seekerId: user.id,
+      type: "CALLBACK_REQUEST",
+      status: "NEW",
+      sourcePage: "PG_DETAIL",
+      sourcePath: `/pgs/${property.slug}`,
+      name: user.name?.trim() || `User ${user.phone.slice(-4)}`,
+      phone: user.phone,
+      message: "User requested a call-back through CRIBLY.",
+      inquiryDetails: {
+        propertyTitle: property.title,
+        contactIntent: "CALLBACK",
+        contactIntentNote: "Logged-in user requested a call-back through CRIBLY.",
+      },
+    },
+  });
+
+  revalidatePath(`/pgs/${property.slug}`);
+  revalidatePath("/account/requests");
+
+  return {
+    ok: true,
+    message: "Call-back request generated. CRIBLY will coordinate the next step.",
+  };
+}

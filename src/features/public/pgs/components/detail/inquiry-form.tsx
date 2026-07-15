@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
-import { MessageCircle, PhoneCall, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import {
   createPropertyInquiry,
   type InquiryActionState,
@@ -72,10 +72,9 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
       <input type="hidden" name="propertyId" value={propertyId} />
 
       <div className="grid gap-1">
-        <h2 className="text-xl font-semibold">Contact through CRIBLY</h2>
+        <h2 className="text-xl font-semibold">Send inquiry</h2>
         <p className="text-sm text-muted-foreground">
-          Owner numbers are not shown publicly. Share your details and CRIBLY will coordinate the
-          next step.
+          Share your contact details and the owner team will follow up.
         </p>
       </div>
 
@@ -152,16 +151,6 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
           <Send className="h-4 w-4" aria-hidden="true" />
           Submit inquiry
         </SubmitButton>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <SubmitButton intent="CALLBACK" variant="secondary">
-            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-            Request callback
-          </SubmitButton>
-          <SubmitButton intent="WHATSAPP" variant="secondary">
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            WhatsApp request
-          </SubmitButton>
-        </div>
       </div>
     </form>
   );

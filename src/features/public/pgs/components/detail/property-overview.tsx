@@ -59,7 +59,9 @@ export function PropertyOverview({ property }: PropertyOverviewProps) {
           rel="noreferrer"
           className="inline-flex w-fit max-w-full items-start gap-2 text-base text-muted-foreground transition hover:text-primary"
         >
-          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
+            <MapPin className="h-4 w-4" aria-hidden="true" />
+          </span>
           <span>
             {locationSummary}
             {nearbySummary ? ` | ${nearbySummary}` : ""}
