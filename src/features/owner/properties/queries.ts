@@ -193,16 +193,25 @@ export async function getOwnerPropertyForEdit(propertyId: string) {
     return null;
   }
 
+  const {
+    depositAmount,
+    maintenanceAmount,
+    amenities,
+    rules,
+    roomTypes,
+    ...propertyFields
+  } = property;
+
   return {
-    ...property,
-    depositAmountNumber: decimalToNumber(property.depositAmount),
-    maintenanceAmountNumber: decimalToNumber(property.maintenanceAmount),
-    amenityIds: property.amenities.map((amenity) => amenity.amenityId),
-    ruleValues: mapRulesToValues(property.rules),
+    ...propertyFields,
+    depositAmountNumber: decimalToNumber(depositAmount),
+    maintenanceAmountNumber: decimalToNumber(maintenanceAmount),
+    amenityIds: amenities.map((amenity) => amenity.amenityId),
+    ruleValues: mapRulesToValues(rules),
     foodMenu: parseFoodMenu(property.foodMenu),
-    roomTypes: property.roomTypes.map((roomType) => ({
+    roomTypes: roomTypes.map(({ monthlyRent, ...roomType }) => ({
       ...roomType,
-      monthlyRentNumber: decimalToNumber(roomType.monthlyRent),
+      monthlyRentNumber: decimalToNumber(monthlyRent),
     })),
   };
 }
