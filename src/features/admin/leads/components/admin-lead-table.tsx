@@ -39,21 +39,37 @@ export function AdminLeadTable({ leads }: AdminLeadTableProps) {
               <td className="px-4 py-4">
                 <p className="font-medium">{lead.name}</p>
                 <p className="mt-1 text-muted-foreground">{lead.phone}</p>
+                {lead.email ? <p className="text-muted-foreground">{lead.email}</p> : null}
               </td>
               <td className="px-4 py-4">
-                {lead.property
-                  ? `${lead.property.title}, ${lead.property.locality}`
-                  : "Not linked"}
+                <p>
+                  {lead.property
+                    ? `${lead.property.title}, ${lead.property.locality}`
+                    : "Not linked"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {lead.property?.city ?? lead.preferredLocality ?? "Area not specified"}
+                </p>
               </td>
               <td className="px-4 py-4">{lead.ownerName}</td>
-              <td className="px-4 py-4">{leadTypeLabels[lead.type] ?? lead.type}</td>
+              <td className="px-4 py-4">
+                <p>{leadTypeLabels[lead.type] ?? lead.type}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {lead.sourcePage.replace(/_/g, " ").toLowerCase()}
+                </p>
+              </td>
               <td className="px-4 py-4">
                 <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
                   {adminLeadStatusLabels[lead.status as keyof typeof adminLeadStatusLabels] ??
                     lead.status}
                 </span>
               </td>
-              <td className="px-4 py-4">{formatDate(lead.createdAt)}</td>
+              <td className="px-4 py-4">
+                <p>{formatDate(lead.createdAt)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {lead.assignedAdmin?.name ?? "Unassigned"}
+                </p>
+              </td>
               <td className="px-4 py-4 text-right">
                 <Link
                   href={`/admin/leads/${lead.id}`}

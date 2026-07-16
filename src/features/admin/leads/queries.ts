@@ -34,11 +34,107 @@ function decimalToNumber(value: DecimalLike | number | string | null | undefined
 }
 
 function buildAdminLeadWhere(filters: AdminLeadFilters): Prisma.LeadWhereInput {
-  return filters.status
-    ? {
-        status: filters.status,
-      }
-    : {};
+  const conditions: Prisma.LeadWhereInput[] = [];
+
+  if (filters.q) {
+    conditions.push({
+      OR: [
+        {
+          name: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          phone: {
+            contains: filters.q,
+          },
+        },
+        {
+          email: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          preferredLocality: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          property: {
+            OR: [
+              {
+                title: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                locality: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                city: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+            ],
+          },
+        },
+        {
+          owner: {
+            OR: [
+              {
+                businessName: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                displayName: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                contactName: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                user: {
+                  name: {
+                    contains: filters.q,
+                    mode: "insensitive",
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+  }
+
+  if (filters.status) {
+    conditions.push({
+      status: filters.status,
+    });
+  }
+
+  if (filters.type) {
+    conditions.push({
+      type: filters.type,
+    });
+  }
+
+  return conditions.length > 0 ? { AND: conditions } : {};
 }
 
 export async function getAdminLeads(filters: AdminLeadFilters) {
@@ -51,13 +147,23 @@ export async function getAdminLeads(filters: AdminLeadFilters) {
       id: true,
       name: true,
       phone: true,
+      email: true,
       status: true,
       type: true,
+      preferredLocality: true,
+      sourcePage: true,
       createdAt: true,
       property: {
         select: {
           title: true,
           locality: true,
+          city: true,
+        },
+      },
+      assignedAdmin: {
+        select: {
+          name: true,
+          email: true,
         },
       },
       owner: {

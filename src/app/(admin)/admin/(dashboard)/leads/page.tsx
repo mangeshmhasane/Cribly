@@ -27,7 +27,7 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
 
       {admin ? (
         <>
-          <AdminLeadFilters filters={filters} />
+          <AdminLeadFilters filters={filters} resultCount={leads.length} />
           <AdminLeadTable leads={leads} />
         </>
       ) : (
