@@ -42,10 +42,6 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
     "wifi",
     "wi-fi",
     "internet",
-    "meals",
-    "breakfast",
-    "lunch",
-    "dinner",
     "security",
     "cctv",
     "gym",
@@ -57,11 +53,27 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
     "games",
     "cafeteria",
   ]);
-  const selectedServices = property.amenities.filter((amenity) =>
-    serviceSlugs.has(amenity.slug.toLowerCase()),
-  );
+  const foodServiceSlugs = new Set(["meals", "meal", "food", "breakfast", "lunch", "dinner"]);
+  const hasFoodService =
+    property.foodChargeType !== "NOT_AVAILABLE" ||
+    property.amenities.some((amenity) => foodServiceSlugs.has(amenity.slug.toLowerCase()));
+  const selectedServices = [
+    ...property.amenities.filter((amenity) => serviceSlugs.has(amenity.slug.toLowerCase())),
+    ...(hasFoodService
+      ? [
+          {
+            id: "food-service",
+            name: "Food",
+            slug: "food",
+            category: "SERVICE",
+          },
+        ]
+      : []),
+  ];
   const selectedAmenities = property.amenities.filter(
-    (amenity) => !serviceSlugs.has(amenity.slug.toLowerCase()),
+    (amenity) =>
+      !serviceSlugs.has(amenity.slug.toLowerCase()) &&
+      !foodServiceSlugs.has(amenity.slug.toLowerCase()),
   );
   const exactAddress = [property.address, property.landmark, property.locality, property.city]
     .filter(Boolean)
