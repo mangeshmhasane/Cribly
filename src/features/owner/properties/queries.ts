@@ -1,8 +1,10 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { parseFoodMenu } from "@/features/properties/food-menu";
 import { db } from "@/server/db";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { propertyRuleTitles, type PropertyRuleValues } from "./rule-mapping";
+import type { OwnerPropertyFilters } from "./search-params";
 
 type DecimalLike = {
   toNumber?: () => number;
@@ -62,7 +64,68 @@ function mapRulesToValues(
   };
 }
 
-export async function getOwnerProperties() {
+function buildOwnerPropertyWhere(
+  ownerId: string,
+  filters: OwnerPropertyFilters,
+): Prisma.PropertyWhereInput {
+  const conditions: Prisma.PropertyWhereInput[] = [];
+
+  if (filters.q) {
+    conditions.push({
+      OR: [
+        {
+          title: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          city: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          locality: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          address: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          landmark: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+      ],
+    });
+  }
+
+  if (filters.status) {
+    conditions.push({
+      status: filters.status,
+    });
+  }
+
+  if (filters.propertyType) {
+    conditions.push({
+      propertyType: filters.propertyType,
+    });
+  }
+
+  return {
+    ownerId,
+    ...(conditions.length > 0 ? { AND: conditions } : {}),
+  };
+}
+
+export async function getOwnerProperties(filters: OwnerPropertyFilters = {}) {
   const owner = await getCurrentOwnerProfile();
 
   if (!owner) {
@@ -70,21 +133,34 @@ export async function getOwnerProperties() {
   }
 
   const properties = await db.property.findMany({
-    where: {
-      ownerId: owner.id,
-    },
+    where: buildOwnerPropertyWhere(owner.id, filters),
     orderBy: {
       updatedAt: "desc",
     },
     select: {
       id: true,
+      slug: true,
       title: true,
       city: true,
       locality: true,
       status: true,
+      propertyType: true,
+      isVerified: true,
+      rejectedReason: true,
       minPrice: true,
       availableBeds: true,
+      totalBeds: true,
       updatedAt: true,
+      _count: {
+        select: {
+          leads: true,
+        },
+      },
+      leads: {
+        select: {
+          status: true,
+        },
+      },
     },
   });
 
@@ -92,7 +168,40 @@ export async function getOwnerProperties() {
     ...property,
     minPriceNumber: decimalToNumber(property.minPrice),
     canEdit: ["DRAFT", "REJECTED", "APPROVED"].includes(property.status),
+    leadCounts: {
+      total: property._count.leads,
+      new: property.leads.filter((lead) => lead.status === "NEW").length,
+      contacted: property.leads.filter((lead) => lead.status === "CONTACTED").length,
+      visitScheduled: property.leads.filter((lead) => lead.status === "VISIT_SCHEDULED").length,
+      booked: property.leads.filter((lead) => lead.status === "BOOKED").length,
+      converted: property.leads.filter((lead) => lead.status === "CONVERTED").length,
+      lost: property.leads.filter((lead) => lead.status === "LOST").length,
+    },
   }));
+}
+
+export async function getOwnerPropertyUsage() {
+  const owner = await getCurrentOwnerProfile();
+
+  if (!owner) {
+    return null;
+  }
+
+  const totalProperties = await db.property.count({
+    where: {
+      ownerId: owner.id,
+      status: {
+        notIn: ["ARCHIVED"],
+      },
+    },
+  });
+
+  return {
+    totalProperties,
+    propertyLimit: owner.propertyLimit ?? 1,
+    whatsappLeadAccess: owner.whatsappLeadAccess,
+    leadExportAccess: owner.leadExportAccess,
+  };
 }
 
 export async function getAmenitiesForOwnerForm() {

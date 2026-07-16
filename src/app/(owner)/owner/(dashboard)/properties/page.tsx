@@ -1,12 +1,27 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
+import { OwnerPropertyFilters } from "@/features/owner/properties/components/owner-property-filters";
 import { OwnerPropertyTable } from "@/features/owner/properties/components/owner-property-table";
-import { getOwnerProperties } from "@/features/owner/properties/queries";
+import {
+  getOwnerProperties,
+  getOwnerPropertyUsage,
+} from "@/features/owner/properties/queries";
+import {
+  parseOwnerPropertyFilters,
+  type OwnerPropertySearchParamsInput,
+} from "@/features/owner/properties/search-params";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 
-export default async function OwnerPropertiesPage() {
+type OwnerPropertiesPageProps = {
+  searchParams?: Promise<OwnerPropertySearchParamsInput>;
+};
+
+export default async function OwnerPropertiesPage({ searchParams }: OwnerPropertiesPageProps) {
   const owner = await getCurrentOwnerProfile();
-  const properties = owner ? await getOwnerProperties() : [];
+  const filters = parseOwnerPropertyFilters((await searchParams) ?? {});
+  const [properties, usage] = owner
+    ? await Promise.all([getOwnerProperties(filters), getOwnerPropertyUsage()])
+    : [[], null];
 
   return (
     <div className="grid gap-6">
@@ -27,7 +42,17 @@ export default async function OwnerPropertiesPage() {
       </div>
 
       {owner ? (
-        <OwnerPropertyTable properties={properties} />
+        <>
+          <OwnerPropertyFilters
+            filters={filters}
+            resultCount={properties.length}
+            totalProperties={usage?.totalProperties ?? properties.length}
+            propertyLimit={usage?.propertyLimit ?? 1}
+            whatsappLeadAccess={usage?.whatsappLeadAccess ?? false}
+            leadExportAccess={usage?.leadExportAccess ?? false}
+          />
+          <OwnerPropertyTable properties={properties} />
+        </>
       ) : (
         <div className="rounded-lg border bg-card p-6">
           <h2 className="text-lg font-semibold">Owner profile required</h2>
