@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatDate, formatInr } from "@/lib/format";
-import { adminPropertyStatusLabels } from "../admin-property-labels";
+import { adminPropertyStatusLabels, propertyTypeLabels } from "../admin-property-labels";
 import type { AdminPropertyListItem } from "../queries";
 
 type AdminPropertyTableProps = {
@@ -26,6 +26,7 @@ export function AdminPropertyTable({ properties }: AdminPropertyTableProps) {
           <tr>
             <th className="px-4 py-3 font-medium">Property</th>
             <th className="px-4 py-3 font-medium">Owner</th>
+            <th className="px-4 py-3 font-medium">Type</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">Flags</th>
             <th className="px-4 py-3 font-medium">Min price</th>
@@ -43,6 +44,9 @@ export function AdminPropertyTable({ properties }: AdminPropertyTableProps) {
                 </p>
               </td>
               <td className="px-4 py-4">{property.ownerName}</td>
+              <td className="px-4 py-4">
+                {propertyTypeLabels[property.propertyType] ?? property.propertyType}
+              </td>
               <td className="px-4 py-4">
                 <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
                   {adminPropertyStatusLabels[property.status] ?? property.status}

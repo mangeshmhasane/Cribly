@@ -1,5 +1,7 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import type { AdminPropertyFilters } from "./search-params";
 
 type DecimalLike = {
   toNumber?: () => number;
@@ -33,8 +35,103 @@ function decimalToNumber(value: DecimalLike | number | string | null | undefined
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export async function getAdminProperties() {
+function buildAdminPropertyWhere(filters: AdminPropertyFilters): Prisma.PropertyWhereInput {
+  const conditions: Prisma.PropertyWhereInput[] = [];
+
+  if (filters.q) {
+    conditions.push({
+      OR: [
+        {
+          title: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          city: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          locality: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          owner: {
+            OR: [
+              {
+                businessName: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                displayName: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                contactName: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                user: {
+                  name: {
+                    contains: filters.q,
+                    mode: "insensitive",
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+  }
+
+  if (filters.status) {
+    conditions.push({
+      status: filters.status,
+    });
+  }
+
+  if (filters.propertyType) {
+    conditions.push({
+      propertyType: filters.propertyType,
+    });
+  }
+
+  if (filters.flag === "VERIFIED") {
+    conditions.push({
+      isVerified: true,
+    });
+  }
+
+  if (filters.flag === "FEATURED") {
+    conditions.push({
+      isFeatured: true,
+    });
+  }
+
+  if (filters.flag === "UNFLAGGED") {
+    conditions.push({
+      isVerified: false,
+      isFeatured: false,
+    });
+  }
+
+  return conditions.length > 0 ? { AND: conditions } : {};
+}
+
+export async function getAdminProperties(filters: AdminPropertyFilters = {}) {
   const properties = await db.property.findMany({
+    where: buildAdminPropertyWhere(filters),
     orderBy: [
       {
         status: "asc",
@@ -49,6 +146,7 @@ export async function getAdminProperties() {
       city: true,
       locality: true,
       status: true,
+      propertyType: true,
       isVerified: true,
       isFeatured: true,
       minPrice: true,
