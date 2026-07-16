@@ -9,9 +9,33 @@ import { ownerLeadTypeOptions, type OwnerLeadFilters } from "../search-params";
 type OwnerLeadFiltersProps = {
   filters: OwnerLeadFilters;
   resultCount: number;
+  leadExportAccess: boolean;
 };
 
-export function OwnerLeadFilters({ filters, resultCount }: OwnerLeadFiltersProps) {
+function buildExportHref(filters: OwnerLeadFilters) {
+  const params = new URLSearchParams();
+
+  if (filters.q) {
+    params.set("q", filters.q);
+  }
+
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
+
+  if (filters.type) {
+    params.set("type", filters.type);
+  }
+
+  const query = params.toString();
+  return query ? `/owner/leads/export?${query}` : "/owner/leads/export";
+}
+
+export function OwnerLeadFilters({
+  filters,
+  resultCount,
+  leadExportAccess,
+}: OwnerLeadFiltersProps) {
   return (
     <form action="/owner/leads" className="grid gap-4 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -21,9 +45,21 @@ export function OwnerLeadFilters({ filters, resultCount }: OwnerLeadFiltersProps
             {resultCount} lead{resultCount === 1 ? "" : "s"} found
           </p>
         </div>
-        <Link href="/owner/leads" className="text-sm font-medium hover:underline">
-          Clear filters
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          {leadExportAccess ? (
+            <Link
+              href={buildExportHref(filters)}
+              className="text-sm font-medium hover:underline"
+            >
+              Export CSV
+            </Link>
+          ) : (
+            <span className="text-sm text-muted-foreground">Export disabled</span>
+          )}
+          <Link href="/owner/leads" className="text-sm font-medium hover:underline">
+            Clear filters
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_190px_190px_auto]">

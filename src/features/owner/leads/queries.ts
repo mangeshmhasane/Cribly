@@ -154,6 +154,51 @@ export async function getOwnerLeads(filters: OwnerLeadFilters) {
   });
 }
 
+export async function getOwnerLeadsForExport(filters: OwnerLeadFilters) {
+  const owner = await getCurrentOwnerProfile();
+
+  if (!owner || !owner.leadExportAccess) {
+    return null;
+  }
+
+  const leads = await db.lead.findMany({
+    where: buildOwnerLeadWhere(owner.id, filters),
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      preferredLocality: true,
+      budgetMin: true,
+      budgetMax: true,
+      gender: true,
+      sharingType: true,
+      type: true,
+      status: true,
+      moveInDate: true,
+      message: true,
+      createdAt: true,
+      updatedAt: true,
+      property: {
+        select: {
+          title: true,
+          locality: true,
+          city: true,
+        },
+      },
+    },
+  });
+
+  return leads.map((lead) => ({
+    ...lead,
+    budgetMinNumber: decimalToNumber(lead.budgetMin),
+    budgetMaxNumber: decimalToNumber(lead.budgetMax),
+  }));
+}
+
 export async function getOwnerLeadById(leadId: string) {
   const owner = await getCurrentOwnerProfile();
 
