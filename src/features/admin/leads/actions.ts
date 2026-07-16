@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { db } from "@/server/db";
-import { adminLeadStatusUpdateSchema } from "./validation";
+import {
+  adminLeadIdSchema,
+  adminLeadNoteSchema,
+  adminLeadStatusUpdateSchema,
+} from "./validation";
 
 export type AdminLeadActionState = {
   ok: boolean;
@@ -78,6 +82,21 @@ export async function updateAdminLeadStatus(
         },
       });
     }
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "LEAD_STATUS_UPDATED",
+        entityType: "Lead",
+        entityId: lead.id,
+        metadata: {
+          status: parsed.data.status,
+          noteAdded: Boolean(parsed.data.note),
+        },
+      },
+    });
   });
 
   revalidatePath("/admin/leads");
@@ -86,5 +105,167 @@ export async function updateAdminLeadStatus(
   return {
     ok: true,
     message: "Lead updated.",
+  };
+}
+
+export async function assignAdminLeadToMe(
+  _previousState: AdminLeadActionState,
+  formData: FormData,
+): Promise<AdminLeadActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminLeadIdSchema.safeParse({
+    leadId: getText(formData, "leadId"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Lead is required.",
+    };
+  }
+
+  const lead = await db.lead.findUnique({
+    where: {
+      id: parsed.data.leadId,
+    },
+    select: {
+      id: true,
+      status: true,
+      assignedAdminId: true,
+    },
+  });
+
+  if (!lead) {
+    return {
+      ok: false,
+      message: "This lead is not available.",
+    };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.lead.update({
+      where: {
+        id: lead.id,
+      },
+      data: {
+        assignedAdminId: admin.id,
+        status: lead.status === "NEW" ? "ASSIGNED" : lead.status,
+      },
+    });
+
+    await tx.leadNote.create({
+      data: {
+        leadId: lead.id,
+        adminUserId: admin.id,
+        authorType: "ADMIN",
+        note: "Lead assigned to admin for follow-up.",
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "LEAD_ASSIGNED_TO_ADMIN",
+        entityType: "Lead",
+        entityId: lead.id,
+        metadata: {
+          previousAssignedAdminId: lead.assignedAdminId,
+          nextAssignedAdminId: admin.id,
+        },
+      },
+    });
+  });
+
+  revalidatePath("/admin/leads");
+  revalidatePath(`/admin/leads/${lead.id}`);
+
+  return {
+    ok: true,
+    message: "Lead assigned to you.",
+  };
+}
+
+export async function addAdminLeadNote(
+  _previousState: AdminLeadActionState,
+  formData: FormData,
+): Promise<AdminLeadActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminLeadNoteSchema.safeParse({
+    leadId: getText(formData, "leadId"),
+    note: getText(formData, "note"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().formErrors[0] ?? "Please check the note.",
+    };
+  }
+
+  const lead = await db.lead.findUnique({
+    where: {
+      id: parsed.data.leadId,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!lead) {
+    return {
+      ok: false,
+      message: "This lead is not available.",
+    };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.leadNote.create({
+      data: {
+        leadId: lead.id,
+        adminUserId: admin.id,
+        authorType: "ADMIN",
+        note: parsed.data.note,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "LEAD_NOTE_ADDED",
+        entityType: "Lead",
+        entityId: lead.id,
+        metadata: {
+          noteLength: parsed.data.note.length,
+        },
+      },
+    });
+  });
+
+  revalidatePath("/admin/leads");
+  revalidatePath(`/admin/leads/${lead.id}`);
+
+  return {
+    ok: true,
+    message: "Note added.",
   };
 }

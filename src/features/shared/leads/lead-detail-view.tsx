@@ -21,6 +21,10 @@ type LeadDetailViewProps = {
     inquiryDetails: unknown;
     createdAt: Date;
     updatedAt: Date;
+    assignedAdmin?: {
+      name: string | null;
+      email: string;
+    } | null;
     property: {
       title: string;
       slug: string;
@@ -192,6 +196,10 @@ export function LeadDetailView({
                   <span className="font-medium text-foreground">Owner:</span> {ownerName}
                 </p>
               ) : null}
+              <p>
+                <span className="font-medium text-foreground">Assigned admin:</span>{" "}
+                {lead.assignedAdmin?.name ?? lead.assignedAdmin?.email ?? "Unassigned"}
+              </p>
             </div>
             {lead.message ? (
               <p className="rounded-md bg-muted p-3 text-sm leading-6 text-muted-foreground">

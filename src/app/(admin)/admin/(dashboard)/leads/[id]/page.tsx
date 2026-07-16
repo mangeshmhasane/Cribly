@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { AdminLeadCommandPanel } from "@/features/admin/leads/components/admin-lead-command-panel";
 import { AdminLeadStatusForm } from "@/features/admin/leads/components/admin-lead-status-form";
 import {
   adminLeadStatusLabels,
@@ -39,7 +40,10 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
         </Link>
       </div>
 
-      <AdminLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <AdminLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
+        <AdminLeadCommandPanel lead={lead} />
+      </section>
 
       <LeadDetailView
         lead={lead}
