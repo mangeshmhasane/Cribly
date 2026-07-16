@@ -2,10 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { AdminOwnerControlsForm } from "@/features/admin/owners/components/admin-owner-controls-form";
+import { AdminOwnerDocumentReviewForm } from "@/features/admin/owners/components/admin-owner-document-review-form";
 import {
   ownerPlanLabels,
   ownerVerificationStatusLabels,
 } from "@/features/admin/owners/owner-labels";
+import {
+  ownerDocumentStatusLabels,
+  ownerDocumentTypeLabels,
+} from "@/features/owner/profile/document-labels";
 import { getAdminOwnerDetail } from "@/features/admin/owners/queries";
 import { adminLeadStatusLabels, leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
 import { formatDate } from "@/lib/format";
@@ -90,6 +95,59 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
             leadExportAccess: owner.leadExportAccess,
           }}
         />
+      </section>
+
+      <section className="grid gap-4 rounded-lg border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">KYC documents</h2>
+            <p className="text-sm text-muted-foreground">
+              Review owner uploaded documents and update their verification status.
+            </p>
+          </div>
+          <span className="rounded-md bg-secondary px-2 py-1 text-xs font-semibold">
+            {owner.documents.length}
+          </span>
+        </div>
+        {owner.documents.length > 0 ? (
+          <div className="grid gap-3">
+            {owner.documents.map((document) => (
+              <article key={document.id} className="grid gap-4 rounded-md border p-4 lg:grid-cols-[1fr_340px]">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-semibold">
+                      {ownerDocumentTypeLabels[document.documentType] ?? document.documentType}
+                    </h3>
+                    <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
+                      {ownerDocumentStatusLabels[document.status] ?? document.status}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {document.fileName ?? "Uploaded document"} - {formatDate(document.createdAt)}
+                  </p>
+                  {document.rejectionReason ? (
+                    <p className="mt-2 text-sm text-destructive">
+                      {document.rejectionReason}
+                    </p>
+                  ) : null}
+                  <a
+                    href={document.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"
+                  >
+                    Open document
+                  </a>
+                </div>
+                <AdminOwnerDocumentReviewForm document={document} />
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+            This owner has not uploaded KYC documents yet.
+          </p>
+        )}
       </section>
 
       <section className="grid gap-4 rounded-lg border bg-card p-5">

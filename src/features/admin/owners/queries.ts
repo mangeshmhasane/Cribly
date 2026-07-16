@@ -106,6 +106,21 @@ export async function getAdminOwnerDetail(ownerId: string) {
           updatedAt: true,
         },
       },
+      documents: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        select: {
+          id: true,
+          documentType: true,
+          status: true,
+          fileUrl: true,
+          fileName: true,
+          rejectionReason: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      },
       leads: {
         orderBy: {
           createdAt: "desc",

@@ -38,3 +38,14 @@ export const createAdminOwnerSchema = z
     message: "Passwords do not match.",
     path: ["confirmPassword"],
   });
+
+export const adminOwnerDocumentReviewSchema = z.object({
+  documentId: z.string().min(1),
+  status: z.enum(["PENDING", "APPROVED", "REJECTED"]),
+  rejectionReason: z
+    .string()
+    .trim()
+    .max(300, "Rejection reason should be 300 characters or less.")
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
+});

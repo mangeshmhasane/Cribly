@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { hashPassword } from "@/server/auth/password";
 import { db } from "@/server/db";
-import { adminOwnerControlsSchema, createAdminOwnerSchema } from "./validation";
+import {
+  adminOwnerControlsSchema,
+  adminOwnerDocumentReviewSchema,
+  createAdminOwnerSchema,
+} from "./validation";
 
 export type AdminOwnerActionState = {
   ok: boolean;
@@ -244,5 +248,97 @@ export async function createAdminOwner(
   return {
     ok: true,
     message: `${createdOwner.businessName ?? createdOwner.displayName ?? "Owner"} created.`,
+  };
+}
+
+export async function reviewAdminOwnerDocument(
+  _previousState: AdminOwnerActionState,
+  formData: FormData,
+): Promise<AdminOwnerActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminOwnerDocumentReviewSchema.safeParse({
+    documentId: getText(formData, "documentId"),
+    status: getText(formData, "status"),
+    rejectionReason: getText(formData, "rejectionReason"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().formErrors[0] ?? "Please check document review.",
+    };
+  }
+
+  const document = await db.ownerDocument.findUnique({
+    where: {
+      id: parsed.data.documentId,
+    },
+    select: {
+      id: true,
+      ownerId: true,
+      status: true,
+      documentType: true,
+    },
+  });
+
+  if (!document) {
+    return {
+      ok: false,
+      message: "Document not found.",
+    };
+  }
+
+  if (parsed.data.status === "REJECTED" && !parsed.data.rejectionReason) {
+    return {
+      ok: false,
+      message: "Add a rejection reason before rejecting a document.",
+    };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.ownerDocument.update({
+      where: {
+        id: document.id,
+      },
+      data: {
+        status: parsed.data.status,
+        rejectionReason:
+          parsed.data.status === "REJECTED" ? parsed.data.rejectionReason : null,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "OWNER_DOCUMENT_REVIEWED",
+        entityType: "OwnerDocument",
+        entityId: document.id,
+        metadata: {
+          ownerId: document.ownerId,
+          documentType: document.documentType,
+          previousStatus: document.status,
+          nextStatus: parsed.data.status,
+        },
+      },
+    });
+  });
+
+  revalidatePath("/admin/owners");
+  revalidatePath(`/admin/owners/${document.ownerId}`);
+  revalidatePath("/owner/profile");
+
+  return {
+    ok: true,
+    message: "Document review saved.",
   };
 }

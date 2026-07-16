@@ -1,4 +1,7 @@
 import { PageHeader } from "@/components/layout/page-header";
+import { OwnerDocumentList } from "@/features/owner/profile/components/owner-document-list";
+import { OwnerDocumentUploadForm } from "@/features/owner/profile/components/owner-document-upload-form";
+import { getOwnerDocuments } from "@/features/owner/profile/queries";
 import { requireCurrentOwnerProfile } from "@/server/auth/current-owner";
 
 function formatLabel(value: string) {
@@ -6,7 +9,10 @@ function formatLabel(value: string) {
 }
 
 export default async function OwnerProfilePage() {
-  const owner = await requireCurrentOwnerProfile();
+  const [owner, documents] = await Promise.all([
+    requireCurrentOwnerProfile(),
+    getOwnerDocuments(),
+  ]);
   const plan = owner.plan ?? "FREE";
   const propertyLimit = owner.propertyLimit ?? 1;
   const whatsappLeadAccess = owner.whatsappLeadAccess ?? false;
@@ -62,6 +68,9 @@ export default async function OwnerProfilePage() {
           <p>Lead export access: {leadExportAccess ? "Enabled" : "Not enabled"}</p>
         </div>
       </section>
+
+      <OwnerDocumentUploadForm />
+      <OwnerDocumentList documents={documents} />
     </div>
   );
 }
