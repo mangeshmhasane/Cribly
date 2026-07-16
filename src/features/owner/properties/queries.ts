@@ -111,6 +111,12 @@ function buildOwnerPropertyWhere(
     conditions.push({
       status: filters.status,
     });
+  } else {
+    conditions.push({
+      status: {
+        not: "ARCHIVED",
+      },
+    });
   }
 
   if (filters.propertyType) {

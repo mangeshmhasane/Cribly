@@ -3,6 +3,7 @@ import { formatDate, formatInr } from "@/lib/format";
 import type { OwnerPropertyListItem } from "../queries";
 import { ownerPropertyStatusLabels } from "../search-params";
 import { propertyTypeLabels } from "../validation";
+import { OwnerPropertyDeleteForm } from "./owner-property-delete-form";
 
 type OwnerPropertyTableProps = {
   properties: OwnerPropertyListItem[];
@@ -120,15 +121,16 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
                     </Link>
                   ) : null}
                   {property.canEdit ? (
-                  <Link
-                    href={`/owner/properties/${property.id}/edit`}
-                    className="font-medium text-foreground hover:underline"
-                  >
-                    Edit
-                  </Link>
+                    <Link
+                      href={`/owner/properties/${property.id}/edit`}
+                      className="font-medium text-foreground hover:underline"
+                    >
+                      Edit
+                    </Link>
                   ) : (
                     <span className="text-muted-foreground">Under review</span>
                   )}
+                  <OwnerPropertyDeleteForm propertyId={property.id} />
                 </div>
               </td>
             </tr>

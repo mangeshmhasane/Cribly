@@ -125,6 +125,11 @@ function getNestedRows(input: OwnerPropertyInput) {
   return { roomTypes, images, ruleRows };
 }
 
+function getFormText(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
 type UploadedImageFile = {
   file: File;
   extension: string;
@@ -487,6 +492,72 @@ export async function updateOwnerProperty(
   revalidatePath("/owner/properties");
   revalidatePath(`/owner/properties/${propertyId}/edit`);
   redirect("/owner/properties");
+}
+
+export async function deleteOwnerProperty(
+  _previousState: OwnerPropertyActionState,
+  formData: FormData,
+): Promise<OwnerPropertyActionState> {
+  const owner = await getCurrentOwnerProfile();
+
+  if (!owner) {
+    return {
+      ok: false,
+      message: "No owner profile is available for this session.",
+    };
+  }
+
+  const propertyId = getFormText(formData, "propertyId");
+  const confirmation = getFormText(formData, "confirmation");
+
+  if (!propertyId || confirmation !== "DELETE") {
+    return {
+      ok: false,
+      message: "Confirm deletion before deleting this property.",
+    };
+  }
+
+  const property = await db.property.findFirst({
+    where: {
+      id: propertyId,
+      ownerId: owner.id,
+      status: {
+        not: "ARCHIVED",
+      },
+    },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+    },
+  });
+
+  if (!property) {
+    return {
+      ok: false,
+      message: "This property is not available for deletion.",
+    };
+  }
+
+  await db.property.update({
+    where: {
+      id: property.id,
+    },
+    data: {
+      status: "ARCHIVED",
+      isFeatured: false,
+    },
+  });
+
+  revalidatePath("/owner/dashboard");
+  revalidatePath("/owner/properties");
+  revalidatePath(`/owner/properties/${property.id}/edit`);
+  revalidatePath("/pgs");
+
+  return {
+    ok: true,
+    message: `${property.title} deleted from active listings.`,
+  };
 }
 
 async function writePropertyRelations(
