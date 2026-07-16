@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/page-header";
+import { AdminCreateOwnerForm } from "@/features/admin/owners/components/admin-create-owner-form";
 import { AdminOwnerTable } from "@/features/admin/owners/components/admin-owner-table";
 import { getAdminOwners } from "@/features/admin/owners/queries";
 
@@ -31,6 +32,8 @@ export default async function AdminOwnersPage() {
           <p className="mt-2 text-3xl font-semibold">{verifiedOwners}</p>
         </div>
       </section>
+
+      <AdminCreateOwnerForm />
 
       <AdminOwnerTable owners={owners} />
     </div>
