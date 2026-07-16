@@ -39,6 +39,12 @@ type OwnerPropertyFormProps = {
   ) => Promise<OwnerPropertyActionState>;
 };
 
+type ManagedImage = {
+  key: string;
+  url: string;
+  altText: string;
+};
+
 const initialState: OwnerPropertyActionState = {
   ok: false,
   message: "",
@@ -128,8 +134,21 @@ export function OwnerPropertyForm({
 }: OwnerPropertyFormProps) {
   const [state, formAction] = useActionState(action, initialState);
   const [imageUploadError, setImageUploadError] = useState("");
+  const [selectedImageFileNames, setSelectedImageFileNames] = useState<string[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const submittedValues = state.submittedValues;
+  const [managedImages, setManagedImages] = useState<ManagedImage[]>(() => {
+    const sourceImages = submittedValues?.images ?? property?.images ?? [];
+
+    return sourceImages
+      .map((image, index) => ({
+        key: `${image.url || "image"}-${index}`,
+        url: image.url ?? "",
+        altText: image.altText ?? "",
+      }))
+      .filter((image) => image.url.trim().length > 0)
+      .slice(0, imageUploadLimit);
+  });
   const selectedAmenityIds = new Set(submittedValues?.amenityIds ?? property?.amenityIds ?? []);
   const ruleValues = property?.ruleValues;
   const normalAmenities = amenities.filter(
@@ -139,7 +158,8 @@ export function OwnerPropertyForm({
     serviceAmenitySlugs.has(amenity.name.toLowerCase().replace(/\s+/g, "-")),
   );
   const isApproved = property?.status === "APPROVED";
-  const savedImageCount = property?.images.length ?? 0;
+  const savedImageCount = managedImages.filter((image) => image.url.trim().length > 0).length;
+  const imageSlotsLeft = Math.max(0, imageUploadLimit - savedImageCount);
 
   const getTextValue = (
     key: keyof NonNullable<typeof submittedValues>,
@@ -240,6 +260,77 @@ export function OwnerPropertyForm({
     }
 
     return "";
+  };
+
+  const updateManagedImage = (
+    key: string,
+    field: "url" | "altText",
+    value: string,
+  ) => {
+    setManagedImages((images) =>
+      images.map((image) =>
+        image.key === key
+          ? {
+              ...image,
+              [field]: value,
+            }
+          : image,
+      ),
+    );
+  };
+
+  const removeManagedImage = (key: string) => {
+    setManagedImages((images) => images.filter((image) => image.key !== key));
+  };
+
+  const moveManagedImage = (index: number, direction: -1 | 1) => {
+    setManagedImages((images) => {
+      const nextIndex = index + direction;
+
+      if (nextIndex < 0 || nextIndex >= images.length) {
+        return images;
+      }
+
+      const updatedImages = [...images];
+      const [image] = updatedImages.splice(index, 1);
+
+      if (!image) {
+        return images;
+      }
+
+      updatedImages.splice(nextIndex, 0, image);
+      return updatedImages;
+    });
+  };
+
+  const makeCoverImage = (index: number) => {
+    if (index === 0) {
+      return;
+    }
+
+    setManagedImages((images) => {
+      const updatedImages = [...images];
+      const [image] = updatedImages.splice(index, 1);
+
+      return image ? [image, ...updatedImages] : images;
+    });
+  };
+
+  const addImageUrlRow = () => {
+    setManagedImages((images) => {
+      if (images.length >= imageUploadLimit) {
+        return images;
+      }
+
+      return [
+        ...images,
+        {
+          key: `manual-${Date.now()}-${images.length}`,
+          url: "",
+          altText: "",
+        },
+      ];
+    });
   };
 
   return (
@@ -767,9 +858,36 @@ export function OwnerPropertyForm({
       </FormSection>
 
       <FormSection title="Images">
-        <p className="text-sm text-muted-foreground">
-          Upload up to 10 JPG, PNG, or WebP images. The first saved image becomes the cover photo.
-        </p>
+        {Array.from({ length: imageUploadLimit }, (_, index) => {
+          const image = managedImages[index];
+
+          return (
+            <div key={`image-fields-${index}`} className="hidden">
+              <input
+                type="hidden"
+                name={`images.${index}.url`}
+                value={image?.url ?? ""}
+                readOnly
+              />
+              <input
+                type="hidden"
+                name={`images.${index}.altText`}
+                value={image?.altText ?? ""}
+                readOnly
+              />
+            </div>
+          );
+        })}
+
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Upload or paste up to 10 property photos. The first image below is used as the cover photo.
+          </p>
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            {savedImageCount} saved / {imageUploadLimit} total
+          </span>
+        </div>
+
         <label className="grid gap-2 rounded-md border border-dashed p-4 text-sm">
           <span className="font-medium">Upload property photos</span>
           <input
@@ -778,50 +896,137 @@ export function OwnerPropertyForm({
             accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={(event) => {
+              const selectedFiles = Array.from(event.currentTarget.files ?? []);
               const error = validateSelectedImages(event.currentTarget.files);
               setImageUploadError(error);
 
               if (error) {
                 event.currentTarget.value = "";
+                setSelectedImageFileNames([]);
+                return;
               }
+
+              setSelectedImageFileNames(selectedFiles.map((file) => file.name));
             }}
             className="text-sm file:mr-4 file:h-9 file:rounded-md file:border-0 file:bg-primary file:px-4 file:text-sm file:font-medium file:text-primary-foreground"
           />
           <span className="text-xs text-muted-foreground">
-            Maximum 10 images total. Each image should be 5 MB or smaller.
+            {imageSlotsLeft} upload slots left. Each image should be {maxImageSizeMb} MB or smaller.
           </span>
           <FieldError message={imageUploadError} />
         </label>
-        <details className="rounded-md border p-4">
-          <summary className="cursor-pointer text-sm font-medium">
-            Existing image URLs / advanced option
-          </summary>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Uploaded images will appear here after saving. You can also paste image URLs if needed.
-          </p>
-        <div className="grid gap-3">
-          {Array.from({ length: 6 }, (_, index) => {
-            const image = submittedValues?.images[index] ?? property?.images[index];
 
-            return (
-              <div key={index} className="grid gap-3 md:grid-cols-[1fr_220px]">
-                <input
-                  name={`images.${index}.url`}
-                  defaultValue={image?.url ?? ""}
-                  placeholder="Image URL"
-                  className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-                />
-                <input
-                  name={`images.${index}.altText`}
-                  defaultValue={image?.altText ?? ""}
-                  placeholder="Alt text"
-                  className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-                />
-              </div>
-            );
-          })}
+        {selectedImageFileNames.length > 0 ? (
+          <div className="rounded-md border bg-muted/30 p-3 text-sm">
+            <p className="font-medium">Selected for upload after saving</p>
+            <ul className="mt-2 grid gap-1 text-muted-foreground">
+              {selectedImageFileNames.map((fileName) => (
+                <li key={fileName}>{fileName}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">Saved image order</h3>
+            <button
+              type="button"
+              onClick={addImageUrlRow}
+              disabled={managedImages.length >= imageUploadLimit}
+              className="h-9 rounded-md border px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Add image URL
+            </button>
+          </div>
+
+          {managedImages.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {managedImages.map((image, index) => {
+                const hasPreview = image.url.trim().length > 0;
+
+                return (
+                  <div key={image.key} className="grid gap-3 rounded-lg border bg-background p-3">
+                    <div className="relative overflow-hidden rounded-md border bg-muted">
+                      {hasPreview ? (
+                        <div
+                          className="h-40 bg-cover bg-center"
+                          style={{ backgroundImage: `url(${image.url})` }}
+                        />
+                      ) : (
+                        <div className="grid h-40 place-items-center text-sm text-muted-foreground">
+                          Paste an image URL to preview it
+                        </div>
+                      )}
+                      {index === 0 ? (
+                        <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-sm">
+                          Cover
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="grid gap-2">
+                      <input
+                        value={image.url}
+                        onChange={(event) =>
+                          updateManagedImage(image.key, "url", event.currentTarget.value)
+                        }
+                        placeholder="Image URL"
+                        className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                      />
+                      <input
+                        value={image.altText}
+                        onChange={(event) =>
+                          updateManagedImage(image.key, "altText", event.currentTarget.value)
+                        }
+                        placeholder="Alt text"
+                        className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => makeCoverImage(index)}
+                        disabled={index === 0}
+                        className="h-9 rounded-md border px-3 text-xs font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Make cover
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveManagedImage(index, -1)}
+                        disabled={index === 0}
+                        className="h-9 rounded-md border px-3 text-xs font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Move up
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveManagedImage(index, 1)}
+                        disabled={index === managedImages.length - 1}
+                        className="h-9 rounded-md border px-3 text-xs font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Move down
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeManagedImage(image.key)}
+                        className="h-9 rounded-md border border-destructive/30 px-3 text-xs font-medium text-destructive hover:bg-destructive/10"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-md border bg-muted/20 p-4 text-sm text-muted-foreground">
+              No saved images yet. Upload photos or add image URLs.
+            </div>
+          )}
         </div>
-        </details>
       </FormSection>
 
       {state.message ? (

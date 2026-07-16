@@ -113,4 +113,13 @@ describe("ownerPropertySchema", () => {
 
     expect(parsed.success).toBe(false);
   });
+
+  it("accepts uploaded local image paths", () => {
+    const parsed = ownerPropertySchema.safeParse({
+      ...validProperty,
+      images: [{ url: "/uploads/properties/sample-room.webp", altText: "Room photo" }],
+    });
+
+    expect(parsed.success).toBe(true);
+  });
 });

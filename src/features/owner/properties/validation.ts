@@ -80,6 +80,19 @@ const optionalInteger = z
   })
   .pipe(z.number().int().nonnegative().optional());
 
+const imageUrl = z.string().refine((value) => {
+  if (value.startsWith("/uploads/") || value.startsWith("/images/")) {
+    return true;
+  }
+
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}, "Enter a valid image URL or uploaded image path");
+
 const roomTypeSchema = z.object({
   sharingType: z.enum(sharingTypeOptions).or(z.literal("")),
   monthlyRent: optionalNumber,
@@ -91,7 +104,7 @@ const imageSchema = z.object({
     .trim()
     .optional()
     .transform((value) => (value && value.length > 0 ? value : undefined))
-    .pipe(z.string().url().optional()),
+    .pipe(imageUrl.optional()),
   altText: optionalText(120),
 });
 
