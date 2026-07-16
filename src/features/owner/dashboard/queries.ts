@@ -48,6 +48,10 @@ export async function getOwnerDashboardData() {
     newLeads,
     contactedLeads,
     visitScheduledLeads,
+    leadStatusCounts,
+    leadTypeCounts,
+    propertyLeadStatusCounts,
+    leadPivotProperties,
     recentLeads,
     actionNeededProperties,
     recentProperties,
@@ -61,6 +65,51 @@ export async function getOwnerDashboardData() {
     db.lead.count({ where: { ownerId: owner.id, status: "NEW" } }),
     db.lead.count({ where: { ownerId: owner.id, status: "CONTACTED" } }),
     db.lead.count({ where: { ownerId: owner.id, status: "VISIT_SCHEDULED" } }),
+    db.lead.groupBy({
+      by: ["status"],
+      where: {
+        ownerId: owner.id,
+      },
+      _count: {
+        _all: true,
+      },
+    }),
+    db.lead.groupBy({
+      by: ["type"],
+      where: {
+        ownerId: owner.id,
+      },
+      _count: {
+        _all: true,
+      },
+    }),
+    db.lead.groupBy({
+      by: ["propertyId", "status"],
+      where: {
+        ownerId: owner.id,
+        propertyId: {
+          not: null,
+        },
+      },
+      _count: {
+        _all: true,
+      },
+    }),
+    db.property.findMany({
+      where: {
+        ownerId: owner.id,
+      },
+      orderBy: {
+        updatedAt: "desc",
+      },
+      take: 8,
+      select: {
+        id: true,
+        title: true,
+        locality: true,
+        status: true,
+      },
+    }),
     db.lead.findMany({
       where: {
         ownerId: owner.id,
@@ -139,6 +188,23 @@ export async function getOwnerDashboardData() {
       contactedLeads,
       visitScheduledLeads,
     },
+    leadStatusCounts: leadStatusCounts.map((row) => ({
+      status: row.status,
+      count: row._count._all,
+    })),
+    leadTypeCounts: leadTypeCounts.map((row) => ({
+      type: row.type,
+      count: row._count._all,
+    })),
+    propertyLeadPivot: leadPivotProperties.map((property) => ({
+      ...property,
+      statusCounts: propertyLeadStatusCounts
+        .filter((row) => row.propertyId === property.id)
+        .map((row) => ({
+          status: row.status,
+          count: row._count._all,
+        })),
+    })),
     recentLeads,
     actionNeededProperties,
     recentProperties: recentProperties.map((property) => ({

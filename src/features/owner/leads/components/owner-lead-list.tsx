@@ -28,6 +28,16 @@ function getSharingTypeLabel(type: string | null) {
   return sharingTypeLabels[type] ?? type;
 }
 
+function getWhatsAppNumber(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+
+  return digits;
+}
+
 export function OwnerLeadList({ leads }: OwnerLeadListProps) {
   if (leads.length === 0) {
     return (
@@ -61,11 +71,21 @@ export function OwnerLeadList({ leads }: OwnerLeadListProps) {
                     <span className="font-medium text-foreground">Phone:</span>{" "}
                     {lead.phone}
                   </p>
+                  {lead.email ? (
+                    <p>
+                      <span className="font-medium text-foreground">Email:</span>{" "}
+                      {lead.email}
+                    </p>
+                  ) : null}
                   <p>
                     <span className="font-medium text-foreground">Property:</span>{" "}
                     {lead.property
                       ? `${lead.property.title}, ${lead.property.locality}`
                       : "Not linked"}
+                  </p>
+                  <p>
+                    <span className="font-medium text-foreground">Area:</span>{" "}
+                    {lead.property?.city ?? lead.preferredLocality ?? "Not specified"}
                   </p>
                   <p>
                     <span className="font-medium text-foreground">Move-in:</span>{" "}
@@ -101,7 +121,21 @@ export function OwnerLeadList({ leads }: OwnerLeadListProps) {
 
               <OwnerLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
             </div>
-            <div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`tel:${lead.phone}`}
+                className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Call
+              </a>
+              <a
+                href={`https://wa.me/${getWhatsAppNumber(lead.phone)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"
+              >
+                WhatsApp
+              </a>
               <Link
                 href={`/owner/leads/${lead.id}`}
                 className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"

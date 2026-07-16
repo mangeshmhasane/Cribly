@@ -27,7 +27,7 @@ export default async function OwnerLeadsPage({ searchParams }: OwnerLeadsPagePro
 
       {owner ? (
         <>
-          <OwnerLeadFilters filters={filters} />
+          <OwnerLeadFilters filters={filters} resultCount={leads.length} />
           <OwnerLeadList leads={leads} />
         </>
       ) : (

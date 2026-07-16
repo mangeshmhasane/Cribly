@@ -35,13 +35,77 @@ function decimalToNumber(value: DecimalLike | number | string | null | undefined
 }
 
 function buildOwnerLeadWhere(ownerId: string, filters: OwnerLeadFilters): Prisma.LeadWhereInput {
+  const conditions: Prisma.LeadWhereInput[] = [];
+
+  if (filters.q) {
+    conditions.push({
+      OR: [
+        {
+          name: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          phone: {
+            contains: filters.q,
+          },
+        },
+        {
+          email: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          preferredLocality: {
+            contains: filters.q,
+            mode: "insensitive",
+          },
+        },
+        {
+          property: {
+            OR: [
+              {
+                title: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                locality: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+              {
+                city: {
+                  contains: filters.q,
+                  mode: "insensitive",
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+  }
+
+  if (filters.status) {
+    conditions.push({
+      status: filters.status,
+    });
+  }
+
+  if (filters.type) {
+    conditions.push({
+      type: filters.type,
+    });
+  }
+
   return {
     ownerId,
-    ...(filters.status
-      ? {
-          status: filters.status,
-        }
-      : {}),
+    ...(conditions.length > 0 ? { AND: conditions } : {}),
   };
 }
 
@@ -61,6 +125,8 @@ export async function getOwnerLeads(filters: OwnerLeadFilters) {
       id: true,
       name: true,
       phone: true,
+      email: true,
+      preferredLocality: true,
       moveInDate: true,
       sharingType: true,
       type: true,
@@ -71,6 +137,7 @@ export async function getOwnerLeads(filters: OwnerLeadFilters) {
         select: {
           title: true,
           locality: true,
+          city: true,
         },
       },
       notes: {

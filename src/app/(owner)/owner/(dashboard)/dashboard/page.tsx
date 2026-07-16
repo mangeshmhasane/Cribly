@@ -27,6 +27,57 @@ function getStatusLabel(status: string) {
   return status.replaceAll("_", " ");
 }
 
+function getOwnerLeadStatusLabel(status: string) {
+  return (
+    ownerLeadStatusLabels[status as keyof typeof ownerLeadStatusLabels] ??
+    getStatusLabel(status)
+  );
+}
+
+type CountRow = {
+  count: number;
+};
+
+function getPercent(count: number, total: number) {
+  if (total <= 0) {
+    return 0;
+  }
+
+  return Math.round((count / total) * 100);
+}
+
+function BarMetric({
+  label,
+  count,
+  total,
+  tone = "bg-primary",
+}: {
+  label: string;
+  count: number;
+  total: number;
+  tone?: string;
+}) {
+  const percent = getPercent(count, total);
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground">
+          {count} ({percent}%)
+        </span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted">
+        <div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function getTotal(rows: CountRow[]) {
+  return rows.reduce((total, row) => total + row.count, 0);
+}
+
 export default async function OwnerDashboardPage() {
   const dashboard = await getOwnerDashboardData();
 
@@ -41,6 +92,9 @@ export default async function OwnerDashboardPage() {
   }
 
   const { stats } = dashboard;
+  const statusTotal = getTotal(dashboard.leadStatusCounts);
+  const typeTotal = getTotal(dashboard.leadTypeCounts);
+  const pivotStatuses = ["NEW", "CONTACTED", "VISIT_SCHEDULED", "BOOKED", "CONVERTED", "LOST"];
 
   return (
     <div className="grid gap-6">
@@ -87,6 +141,117 @@ export default async function OwnerDashboardPage() {
           value={stats.visitScheduledLeads}
           helper={`${stats.contactedLeads} contacted leads`}
         />
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+        <div className="grid gap-4 rounded-lg border bg-card p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Lead pipeline</h2>
+            <p className="text-sm text-muted-foreground">
+              Visual status split for all leads received by your properties.
+            </p>
+          </div>
+          {dashboard.leadStatusCounts.length > 0 ? (
+            <div className="grid gap-4">
+              {dashboard.leadStatusCounts.map((row, index) => (
+                <BarMetric
+                  key={row.status}
+                  label={getOwnerLeadStatusLabel(row.status)}
+                  count={row.count}
+                  total={statusTotal}
+                  tone={index % 2 === 0 ? "bg-primary" : "bg-orange-500"}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+              Lead pipeline will appear after inquiries start coming in.
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-4 rounded-lg border bg-card p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Lead source mix</h2>
+            <p className="text-sm text-muted-foreground">
+              Type-wise split of inquiries, callbacks, requests, and visits.
+            </p>
+          </div>
+          {dashboard.leadTypeCounts.length > 0 ? (
+            <div className="grid gap-4">
+              {dashboard.leadTypeCounts.map((row, index) => (
+                <BarMetric
+                  key={row.type}
+                  label={leadTypeLabels[row.type] ?? row.type}
+                  count={row.count}
+                  total={typeTotal}
+                  tone={index % 2 === 0 ? "bg-emerald-500" : "bg-violet-500"}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+              Lead source chart will appear once leads are created.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="grid gap-4 rounded-lg border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Property lead pivot</h2>
+            <p className="text-sm text-muted-foreground">
+              Property-wise lead distribution across important pipeline stages.
+            </p>
+          </div>
+          <Link href="/owner/leads" className="text-sm font-medium hover:underline">
+            Work leads
+          </Link>
+        </div>
+        {dashboard.propertyLeadPivot.length > 0 ? (
+          <div className="overflow-hidden rounded-md border">
+            <table className="w-full border-collapse text-sm">
+              <thead className="bg-muted text-left">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Property</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  {pivotStatuses.map((status) => (
+                    <th key={status} className="px-4 py-3 font-medium">
+                      {getOwnerLeadStatusLabel(status)}
+                    </th>
+                  ))}
+                  <th className="px-4 py-3 font-medium">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.propertyLeadPivot.map((property) => {
+                  const total = getTotal(property.statusCounts);
+
+                  return (
+                    <tr key={property.id} className="border-t">
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{property.title}</p>
+                        <p className="text-muted-foreground">{property.locality}</p>
+                      </td>
+                      <td className="px-4 py-3">{getStatusLabel(property.status)}</td>
+                      {pivotStatuses.map((status) => (
+                        <td key={status} className="px-4 py-3">
+                          {property.statusCounts.find((row) => row.status === status)?.count ?? 0}
+                        </td>
+                      ))}
+                      <td className="px-4 py-3 font-semibold">{total}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+            Property pivot will appear after leads are linked to your listings.
+          </p>
+        )}
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
