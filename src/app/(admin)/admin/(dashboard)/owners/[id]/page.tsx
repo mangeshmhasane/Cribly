@@ -159,7 +159,7 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
                 <tr>
                   <th className="px-4 py-3 font-medium">Property</th>
                   <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Beds</th>
+                  <th className="px-4 py-3 font-medium">Availability</th>
                   <th className="px-4 py-3 font-medium">Flags</th>
                   <th className="px-4 py-3 text-right font-medium">Action</th>
                 </tr>
@@ -174,7 +174,11 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
                       </p>
                     </td>
                     <td className="px-4 py-3">{formatStatus(property.status)}</td>
-                    <td className="px-4 py-3">{property.availableBeds ?? "Not listed"}</td>
+                    <td className="px-4 py-3">
+                      {property.availableBeds !== null
+                        ? `${property.availableBeds} rooms / slots`
+                        : "Not listed"}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="grid gap-1 text-xs text-muted-foreground">
                         <span>Verified: {property.isVerified ? "Yes" : "No"}</span>

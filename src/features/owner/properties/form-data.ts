@@ -18,11 +18,6 @@ export function buildOwnerPropertyFormValues(formData: FormData) {
   const roomTypes = Array.from({ length: ROOM_TYPE_ROWS }, (_, index) => ({
     sharingType: getText(formData, `roomTypes.${index}.sharingType`),
     monthlyRent: getText(formData, `roomTypes.${index}.monthlyRent`),
-    availableBeds: getText(formData, `roomTypes.${index}.availableBeds`),
-    totalBeds: getText(formData, `roomTypes.${index}.totalBeds`),
-    hasAc: getBoolean(formData, `roomTypes.${index}.hasAc`),
-    hasAttachedBath: getBoolean(formData, `roomTypes.${index}.hasAttachedBath`),
-    foodIncluded: getBoolean(formData, `roomTypes.${index}.foodIncluded`),
   }));
 
   const images = Array.from({ length: IMAGE_ROWS }, (_, index) => ({
@@ -65,6 +60,7 @@ export function buildOwnerPropertyFormValues(formData: FormData) {
     contactPhone: getText(formData, "contactPhone"),
     depositAmount: getText(formData, "depositAmount"),
     maintenanceAmount: getText(formData, "maintenanceAmount"),
+    availableRooms: getText(formData, "availableRooms"),
     electricityChargeType: getText(formData, "electricityChargeType"),
     foodChargeType: getText(formData, "foodChargeType"),
     noticePeriodDays: getText(formData, "noticePeriodDays"),

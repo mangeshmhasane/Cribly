@@ -27,7 +27,12 @@ export function AdminPropertyDetailView({ property }: AdminPropertyDetailViewPro
     ["Maintenance", formatMoney(property.maintenanceAmountNumber)],
     ["Electricity", chargeTypeLabels[property.electricityChargeType] ?? property.electricityChargeType],
     ["Food", chargeTypeLabels[property.foodChargeType] ?? property.foodChargeType],
-    ["Beds", `${property.availableBeds ?? "Not listed"} available / ${property.totalBeds ?? "not listed"} total`],
+    [
+      "Availability",
+      property.availableBeds !== null
+        ? `${property.availableBeds} rooms / slots available`
+        : "Not listed",
+    ],
     ["Updated", formatDate(property.updatedAt)],
   ];
 
@@ -95,19 +100,7 @@ export function AdminPropertyDetailView({ property }: AdminPropertyDetailViewPro
                   {sharingTypeLabels[roomType.sharingType] ?? roomType.sharingType} -{" "}
                   {formatMoney(roomType.monthlyRentNumber)}
                 </p>
-                <p className="mt-1 text-muted-foreground">
-                  {roomType.availableBeds ?? "Not listed"} available /{" "}
-                  {roomType.totalBeds ?? "not listed"} total beds
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  {[
-                    roomType.hasAc ? "AC" : null,
-                    roomType.hasAttachedBath ? "Attached bath" : null,
-                    roomType.foodIncluded ? "Food included" : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ") || "No room options listed"}
-                </p>
+                <p className="mt-1 text-muted-foreground">Room type pricing</p>
               </div>
             ))}
           </div>

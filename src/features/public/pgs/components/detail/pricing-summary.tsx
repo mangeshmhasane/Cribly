@@ -72,7 +72,7 @@ export function PricingSummary({ property }: PricingSummaryProps) {
       tone: "bg-rose-50 text-rose-600 border-rose-100",
     },
     {
-      label: "Available beds",
+      label: "Availability",
       value: property.availableBeds !== null ? String(property.availableBeds) : "Not listed",
       Icon: BedDouble,
       tone: "bg-violet-50 text-violet-600 border-violet-100",

@@ -258,6 +258,8 @@ export async function getOwnerPropertyForEdit(propertyId: string) {
       status: true,
       depositAmount: true,
       maintenanceAmount: true,
+      availableBeds: true,
+      totalBeds: true,
       electricityChargeType: true,
       foodChargeType: true,
       foodMenu: true,

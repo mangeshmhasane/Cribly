@@ -17,6 +17,7 @@ const validProperty = {
   contactPhone: "9876543210",
   depositAmount: "12000",
   maintenanceAmount: "500",
+  availableRooms: "4",
   electricityChargeType: "EXTRA_ACTUAL",
   foodChargeType: "INCLUDED",
   noticePeriodDays: "30",
@@ -72,11 +73,6 @@ const validProperty = {
     {
       sharingType: "DOUBLE",
       monthlyRent: "12000",
-      availableBeds: "3",
-      totalBeds: "10",
-      hasAc: true,
-      hasAttachedBath: true,
-      foodIncluded: true,
     },
   ],
   images: [

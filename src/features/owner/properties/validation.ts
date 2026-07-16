@@ -83,11 +83,6 @@ const optionalInteger = z
 const roomTypeSchema = z.object({
   sharingType: z.enum(sharingTypeOptions).or(z.literal("")),
   monthlyRent: optionalNumber,
-  availableBeds: optionalInteger,
-  totalBeds: optionalInteger,
-  hasAc: z.boolean(),
-  hasAttachedBath: z.boolean(),
-  foodIncluded: z.boolean(),
 });
 
 const imageSchema = z.object({
@@ -156,6 +151,7 @@ export const ownerPropertySchema = z.object({
     ),
   depositAmount: optionalNumber,
   maintenanceAmount: optionalNumber,
+  availableRooms: optionalInteger,
   electricityChargeType: z.enum(chargeTypeOptions),
   foodChargeType: z.enum(chargeTypeOptions),
   noticePeriodDays: optionalInteger,

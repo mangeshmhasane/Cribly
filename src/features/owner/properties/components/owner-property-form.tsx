@@ -166,7 +166,7 @@ export function OwnerPropertyForm({
     fallback: boolean | undefined,
   ) => submittedValues?.[key] ?? Boolean(fallback);
 
-  const getRoomTypeValue = (index: number, key: "sharingType" | "monthlyRent" | "availableBeds" | "totalBeds") => {
+  const getRoomTypeValue = (index: number, key: "sharingType" | "monthlyRent") => {
     const submittedRoomType = submittedValues?.roomTypes[index];
     const savedRoomType = property?.roomTypes[index];
 
@@ -180,11 +180,6 @@ export function OwnerPropertyForm({
 
     return savedRoomType?.[key] ?? "";
   };
-
-  const getRoomTypeChecked = (
-    index: number,
-    key: "hasAc" | "hasAttachedBath" | "foodIncluded",
-  ) => submittedValues?.roomTypes[index]?.[key] ?? property?.roomTypes[index]?.[key] ?? false;
 
   const getFoodMenuItems = (dayKey: FoodMenuDayKey, mealKey: FoodMenuMealKey) => {
     const submittedItems = submittedValues?.foodMenu[dayKey]?.[mealKey]?.items;
@@ -441,6 +436,20 @@ export function OwnerPropertyForm({
                 </option>
               ))}
             </select>
+          </label>
+          <label className="grid gap-2 text-sm">
+            <span className="font-medium">Available rooms / slots</span>
+            <input
+              name="availableRooms"
+              type="number"
+              min="0"
+              defaultValue={getTextValue("availableRooms", property?.availableBeds)}
+              placeholder="Example: 4"
+              className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+            />
+            <span className="text-xs text-muted-foreground">
+              Update this whenever rooms become available or get booked.
+            </span>
           </label>
           <label className="grid gap-2 text-sm">
             <span className="font-medium">Notice period before leaving</span>
@@ -714,87 +723,42 @@ export function OwnerPropertyForm({
         <div className="grid gap-4">
           {Array.from({ length: 5 }, (_, index) => {
             return (
-              <div key={index} className="grid gap-3 rounded-md border p-3 lg:grid-cols-6">
-                <label className="grid gap-2 text-sm">
-                  <span className="font-medium">Sharing</span>
-                  <select
-                    name={`roomTypes.${index}.sharingType`}
-                    defaultValue={getRoomTypeValue(index, "sharingType")}
-                    className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    <option value="">Select</option>
-                    {sharingTypeOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {sharingTypeLabels[option]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="grid gap-2 text-sm">
-                  <span className="font-medium">Monthly rent</span>
-                  <input
-                    name={`roomTypes.${index}.monthlyRent`}
-                    type="number"
-                    min="0"
-                    defaultValue={getRoomTypeValue(index, "monthlyRent")}
-                    className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-2 text-sm">
-                  <span className="font-medium">Available beds</span>
-                  <input
-                    name={`roomTypes.${index}.availableBeds`}
-                    type="number"
-                    min="0"
-                    max={Number(getRoomTypeValue(index, "totalBeds")) || undefined}
-                    defaultValue={getRoomTypeValue(index, "availableBeds")}
-                    className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </label>
-                <label className="grid gap-2 text-sm">
-                  <span className="font-medium">Total beds in this room type</span>
-                  <input
-                    name={`roomTypes.${index}.totalBeds`}
-                    type="number"
-                    min="0"
-                    defaultValue={getRoomTypeValue(index, "totalBeds")}
-                    className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    Example: if five double-sharing rooms exist, total beds are 10.
-                  </span>
-                </label>
-                <div className="grid gap-2 text-sm lg:col-span-2">
-                  <span className="font-medium">Room options</span>
-                  <div className="flex flex-wrap gap-3">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name={`roomTypes.${index}.hasAc`}
-                        value="true"
-                        defaultChecked={getRoomTypeChecked(index, "hasAc")}
-                      />
-                      <span>AC</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name={`roomTypes.${index}.hasAttachedBath`}
-                        value="true"
-                        defaultChecked={getRoomTypeChecked(index, "hasAttachedBath")}
-                      />
-                      <span>Attached bath</span>
-                    </label>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name={`roomTypes.${index}.foodIncluded`}
-                        value="true"
-                        defaultChecked={getRoomTypeChecked(index, "foodIncluded")}
-                      />
-                      <span>Food included</span>
-                    </label>
-                  </div>
+              <div key={index} className="grid gap-4 rounded-lg border bg-background p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-semibold">Room type {index + 1}</h3>
+                  {index === 0 ? (
+                    <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+                      Add at least one
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="grid min-w-0 gap-2 text-sm">
+                    <span className="font-medium">Sharing</span>
+                    <select
+                      name={`roomTypes.${index}.sharingType`}
+                      defaultValue={getRoomTypeValue(index, "sharingType")}
+                      className="h-10 w-full rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+                    >
+                      <option value="">Select</option>
+                      {sharingTypeOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {sharingTypeLabels[option]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="grid min-w-0 gap-2 text-sm">
+                    <span className="font-medium">Monthly rent</span>
+                    <input
+                      name={`roomTypes.${index}.monthlyRent`}
+                      type="number"
+                      min="0"
+                      defaultValue={getRoomTypeValue(index, "monthlyRent")}
+                      className="h-10 w-full rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+                    />
+                  </label>
                 </div>
               </div>
             );

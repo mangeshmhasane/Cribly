@@ -351,5 +351,5 @@ export const sortLabels: Record<PgSortOption, string> = {
   price_asc: "Price - Low to high",
   price_desc: "Price - High to low",
   verified: "Verified first",
-  available_beds: "Available beds first",
+  available_beds: "Availability first",
 };

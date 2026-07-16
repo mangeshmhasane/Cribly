@@ -52,7 +52,7 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">Type</th>
             <th className="px-4 py-3 font-medium">Min price</th>
-            <th className="px-4 py-3 font-medium">Beds</th>
+            <th className="px-4 py-3 font-medium">Availability</th>
             <th className="px-4 py-3 font-medium">Performance</th>
             <th className="px-4 py-3 font-medium">Updated</th>
             <th className="px-4 py-3 text-right font-medium">Action</th>
@@ -91,12 +91,11 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
                   : "Not listed"}
               </td>
               <td className="px-4 py-4">
-                <p>{property.availableBeds !== null ? property.availableBeds : "Not listed"}</p>
-                {property.totalBeds !== null ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    of {property.totalBeds} total
-                  </p>
-                ) : null}
+                <p>
+                  {property.availableBeds !== null
+                    ? `${property.availableBeds} rooms / slots`
+                    : "Not listed"}
+                </p>
               </td>
               <td className="px-4 py-4">
                 <div className="grid gap-1 text-xs">

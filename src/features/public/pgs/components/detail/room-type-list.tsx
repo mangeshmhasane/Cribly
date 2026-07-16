@@ -1,4 +1,4 @@
-import { Bath, BedDouble, Snowflake } from "lucide-react";
+import { BedDouble } from "lucide-react";
 import { formatInr } from "@/lib/format";
 import type { PropertyDetailData } from "../../detail-queries";
 import { sharingTypeLabels, type SharingTypeFilter } from "../../search-params";
@@ -37,32 +37,8 @@ export function RoomTypeList({ roomTypes }: RoomTypeListProps) {
                   <h3 className="text-lg font-semibold">
                     {roomType.displayName ?? getSharingLabel(roomType.sharingType)}
                   </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {roomType.availableBeds !== null
-                      ? `${roomType.availableBeds} beds available`
-                      : "Availability not listed"}
-                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">Room type pricing</p>
                 </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                {roomType.hasAc ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-3 py-1 font-medium text-sky-700">
-                    <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
-                    AC
-                  </span>
-                ) : null}
-                {roomType.hasAttachedBath ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700">
-                    <Bath className="h-3.5 w-3.5" aria-hidden="true" />
-                    Attached bath
-                  </span>
-                ) : null}
-                {roomType.totalBeds !== null ? (
-                  <span className="rounded-full bg-secondary px-3 py-1 font-medium">
-                    {roomType.totalBeds} total beds
-                  </span>
-                ) : null}
               </div>
             </div>
 

@@ -9,9 +9,9 @@ export const foodMenuDays = [
 ] as const;
 
 export const foodMenuMeals = [
-  { key: "breakfast", label: "Breakfast", defaultTime: "07:30 - 09:00" },
-  { key: "lunch", label: "Lunch", defaultTime: "12:30 - 14:30" },
-  { key: "dinner", label: "Dinner", defaultTime: "19:30 - 21:00" },
+  { key: "breakfast", label: "Breakfast", defaultTime: "7.30 - 10.00" },
+  { key: "lunch", label: "Lunch", defaultTime: "12.30 - 15.00" },
+  { key: "dinner", label: "Dinner", defaultTime: "19.30 - 22.00" },
 ] as const;
 
 export type FoodMenuDayKey = (typeof foodMenuDays)[number]["key"];

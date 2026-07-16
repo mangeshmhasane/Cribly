@@ -50,18 +50,11 @@ function getCommercialTotals(input: OwnerPropertyInput) {
   const rents = roomTypes
     .map((roomType) => roomType.monthlyRent)
     .filter((rent): rent is number => rent !== undefined);
-  const availableBeds = roomTypes.reduce(
-    (total, roomType) => total + (roomType.availableBeds ?? 0),
-    0,
-  );
-  const totalBeds = roomTypes.reduce((total, roomType) => total + (roomType.totalBeds ?? 0), 0);
 
   return {
     roomTypes,
     minPrice: rents.length > 0 ? Math.min(...rents) : null,
     maxPrice: rents.length > 0 ? Math.max(...rents) : null,
-    availableBeds: availableBeds > 0 ? availableBeds : null,
-    totalBeds: totalBeds > 0 ? totalBeds : null,
   };
 }
 
@@ -100,8 +93,8 @@ function getPropertyData(input: OwnerPropertyInput, status: "DRAFT" | "PENDING_R
       : Prisma.JsonNull,
     noticePeriodDays: input.noticePeriodDays ?? null,
     lockInPeriodDays: input.lockInPeriodDays ?? null,
-    totalBeds: totals.totalBeds,
-    availableBeds: totals.availableBeds,
+    totalBeds: null,
+    availableBeds: input.availableRooms ?? null,
     contactName: input.contactName ?? null,
     contactPhone: input.contactPhone ?? null,
   };
@@ -593,11 +586,11 @@ async function writePropertyRelations(
         propertyId,
         sharingType: roomType.sharingType,
         monthlyRent: roomType.monthlyRent,
-        availableBeds: roomType.availableBeds,
-        totalBeds: roomType.totalBeds,
-        hasAc: roomType.hasAc,
-        hasAttachedBath: roomType.hasAttachedBath,
-        foodIncluded: roomType.foodIncluded,
+        availableBeds: null,
+        totalBeds: null,
+        hasAc: false,
+        hasAttachedBath: false,
+        foodIncluded: false,
       })),
     });
   }

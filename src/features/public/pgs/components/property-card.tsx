@@ -140,7 +140,7 @@ export function PropertyListCard({ property }: PropertyCardProps) {
       : "Sharing options on request";
   const bedSummary =
     property.availableBeds !== null
-      ? `${property.availableBeds} beds available`
+      ? `${property.availableBeds} rooms / slots available`
       : "Availability on request";
 
   return (

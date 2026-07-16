@@ -361,7 +361,7 @@ export default async function OwnerDashboardPage() {
                   <th className="px-4 py-3 font-medium">Property</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Rent</th>
-                  <th className="px-4 py-3 font-medium">Beds</th>
+                  <th className="px-4 py-3 font-medium">Availability</th>
                   <th className="px-4 py-3 font-medium">Updated</th>
                 </tr>
               </thead>
@@ -381,7 +381,9 @@ export default async function OwnerDashboardPage() {
                         : "Not listed"}
                     </td>
                     <td className="px-4 py-3">
-                      {property.availableBeds ?? "Not listed"}
+                      {property.availableBeds !== null
+                        ? `${property.availableBeds} rooms / slots`
+                        : "Not listed"}
                     </td>
                     <td className="px-4 py-3">{formatDate(property.updatedAt)}</td>
                   </tr>
