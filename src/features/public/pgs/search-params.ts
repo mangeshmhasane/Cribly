@@ -45,8 +45,7 @@ export const commonAmenityOptions = [
   "PARKING",
   "LAUNDRY_BAG",
 ] as const;
-export const foodServiceOptions = ["BREAKFAST", "LUNCH", "DINNER"] as const;
-export const serviceOptions = ["HOUSEKEEPING", "LAUNDRY"] as const;
+export const serviceOptions = ["HOUSEKEEPING", "LAUNDRY", "FOOD"] as const;
 export const pgRuleOptions = [
   "UNMARRIED_COUPLE_ALLOWED",
   "SMOKING_ALLOWED",
@@ -72,7 +71,6 @@ export type BudgetRangeFilter = (typeof budgetRangeOptions)[number];
 export type QuickFilter = (typeof quickFilterOptions)[number];
 export type RoomFeatureFilter = (typeof roomFeatureOptions)[number];
 export type CommonAmenityFilter = (typeof commonAmenityOptions)[number];
-export type FoodServiceFilter = (typeof foodServiceOptions)[number];
 export type ServiceFilter = (typeof serviceOptions)[number];
 export type PgRuleFilter = (typeof pgRuleOptions)[number];
 export type NoticePeriodFilter = (typeof noticePeriodOptions)[number];
@@ -96,7 +94,6 @@ export type PgFilters = {
   acPreference?: AcPreferenceFilter;
   roomFeatures: RoomFeatureFilter[];
   commonAmenities: CommonAmenityFilter[];
-  foodServices: FoodServiceFilter[];
   services: ServiceFilter[];
   pgRules: PgRuleFilter[];
   noticePeriod?: NoticePeriodFilter;
@@ -188,7 +185,6 @@ const filtersSchema = z
       .catch(undefined),
     roomFeature: enumArray(roomFeatureOptions),
     commonAmenity: enumArray(commonAmenityOptions),
-    foodService: enumArray(foodServiceOptions),
     service: enumArray(serviceOptions),
     pgRule: enumArray(pgRuleOptions),
     noticePeriod: z
@@ -221,7 +217,6 @@ const filtersSchema = z
       sharingTypes: filters.sharingType,
       roomFeatures,
       commonAmenities: filters.commonAmenity,
-      foodServices: filters.foodService,
       services: filters.service,
       pgRules: filters.pgRule,
       noticePeriod: filters.noticePeriod,
@@ -329,15 +324,10 @@ export const commonAmenityLabels: Record<CommonAmenityFilter, string> = {
   LAUNDRY_BAG: "Laundry bag",
 };
 
-export const foodServiceLabels: Record<FoodServiceFilter, string> = {
-  BREAKFAST: "Breakfast",
-  LUNCH: "Lunch",
-  DINNER: "Dinner",
-};
-
 export const serviceLabels: Record<ServiceFilter, string> = {
   HOUSEKEEPING: "Housekeeping",
   LAUNDRY: "Laundry",
+  FOOD: "Food",
 };
 
 export const pgRuleLabels: Record<PgRuleFilter, string> = {

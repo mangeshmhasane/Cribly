@@ -3,7 +3,6 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
 import type {
   CommonAmenityFilter,
-  FoodServiceFilter,
   PgFilters,
   PgRuleFilter,
   RoomFeatureFilter,
@@ -46,12 +45,7 @@ const commonAmenitySlugs: Record<CommonAmenityFilter, string[]> = {
 const serviceAmenitySlugs: Record<ServiceFilter, string[]> = {
   HOUSEKEEPING: ["housekeeping"],
   LAUNDRY: ["laundry", "washing-machine"],
-};
-
-const foodServiceAmenitySlugs: Record<FoodServiceFilter, string[]> = {
-  BREAKFAST: ["breakfast", "meals"],
-  LUNCH: ["lunch", "meals"],
-  DINNER: ["dinner", "meals"],
+  FOOD: ["food", "meals", "breakfast", "lunch", "dinner"],
 };
 
 type DecimalLike = {
@@ -235,6 +229,26 @@ function buildAmenityCondition(slugs: string[]): Prisma.PropertyWhereInput {
   };
 }
 
+function buildFoodAvailableCondition(): Prisma.PropertyWhereInput {
+  return {
+    OR: [
+      {
+        NOT: {
+          foodChargeType: "NOT_AVAILABLE",
+        },
+      },
+      {
+        roomTypes: {
+          some: {
+            foodIncluded: true,
+          },
+        },
+      },
+      buildAmenityCondition(serviceAmenitySlugs.FOOD),
+    ],
+  };
+}
+
 function buildRuleTextCondition(rule: PgRuleFilter): Prisma.PropertyWhereInput {
   if (rule === "UNMARRIED_COUPLE_ALLOWED") {
     return {
@@ -413,27 +427,8 @@ function buildPropertyWhere(filters: PgFilters): Prisma.PropertyWhereInput {
     });
   }
 
-  if (filters.foodAvailable || filters.foodServices.length > 0) {
-    const selectedFoodSlugs = filters.foodServices.flatMap(
-      (foodService) => foodServiceAmenitySlugs[foodService],
-    );
-    conditions.push({
-      OR: [
-        {
-          NOT: {
-            foodChargeType: "NOT_AVAILABLE",
-          },
-        },
-        {
-          roomTypes: {
-            some: {
-              foodIncluded: true,
-            },
-          },
-        },
-        ...(selectedFoodSlugs.length > 0 ? [buildAmenityCondition(selectedFoodSlugs)] : []),
-      ],
-    });
+  if (filters.foodAvailable) {
+    conditions.push(buildFoodAvailableCondition());
   }
 
   if (filters.wifiAvailable) {
@@ -493,7 +488,11 @@ function buildPropertyWhere(filters: PgFilters): Prisma.PropertyWhereInput {
   }
 
   for (const service of filters.services) {
-    conditions.push(buildAmenityCondition(serviceAmenitySlugs[service]));
+    conditions.push(
+      service === "FOOD"
+        ? buildFoodAvailableCondition()
+        : buildAmenityCondition(serviceAmenitySlugs[service]),
+    );
   }
 
   for (const rule of filters.pgRules) {

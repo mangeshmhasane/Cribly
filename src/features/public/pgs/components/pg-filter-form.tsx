@@ -9,8 +9,6 @@ import {
   budgetRangeOptions,
   commonAmenityLabels,
   commonAmenityOptions,
-  foodServiceLabels,
-  foodServiceOptions,
   genderAllowedLabels,
   genderAllowedOptions,
   noticePeriodLabels,
@@ -75,7 +73,6 @@ function appendFilterValues(params: URLSearchParams, filters: PgFilters) {
   for (const value of filters.sharingTypes) appendValue(params, "sharingType", value);
   for (const value of filters.roomFeatures) appendValue(params, "roomFeature", value);
   for (const value of filters.commonAmenities) appendValue(params, "commonAmenity", value);
-  for (const value of filters.foodServices) appendValue(params, "foodService", value);
   for (const value of filters.services) appendValue(params, "service", value);
   for (const value of filters.pgRules) appendValue(params, "pgRule", value);
 }
@@ -153,7 +150,6 @@ export function PgTopSearchForm({ filters }: PgFilterFormProps) {
       <HiddenArrayInputs name="quickFilter" values={filters.quickFilters} />
       <HiddenArrayInputs name="roomFeature" values={filters.roomFeatures} />
       <HiddenArrayInputs name="commonAmenity" values={filters.commonAmenities} />
-      <HiddenArrayInputs name="foodService" values={filters.foodServices} />
       <HiddenArrayInputs name="service" values={filters.services} />
       <HiddenArrayInputs name="pgRule" values={filters.pgRules} />
 
@@ -350,19 +346,6 @@ export function PgSidebarFilters({ filters }: PgFilterFormProps) {
               value={option}
               label={commonAmenityLabels[option]}
               checked={filters.commonAmenities.includes(option)}
-            />
-          ))}
-        </fieldset>
-
-        <fieldset className="grid gap-3">
-          <legend className="text-sm font-semibold">Food services</legend>
-          {foodServiceOptions.map((option) => (
-            <FilterCheckbox
-              key={option}
-              name="foodService"
-              value={option}
-              label={foodServiceLabels[option]}
-              checked={filters.foodServices.includes(option)}
             />
           ))}
         </fieldset>
