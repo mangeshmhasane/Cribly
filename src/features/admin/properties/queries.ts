@@ -49,6 +49,8 @@ export async function getAdminProperties() {
       city: true,
       locality: true,
       status: true,
+      isVerified: true,
+      isFeatured: true,
       minPrice: true,
       updatedAt: true,
       owner: {
@@ -108,6 +110,7 @@ export async function getAdminPropertyDetail(propertyId: string) {
       contactName: true,
       contactPhone: true,
       isVerified: true,
+      isFeatured: true,
       rejectedReason: true,
       updatedAt: true,
       owner: {

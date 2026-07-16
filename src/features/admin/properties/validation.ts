@@ -2,7 +2,16 @@ import { z } from "zod";
 
 export const adminPropertyModerationSchema = z.object({
   propertyId: z.string().min(1),
-  action: z.enum(["approve", "reject", "request_changes", "toggle_verified"]),
+  action: z.enum([
+    "approve",
+    "reject",
+    "request_changes",
+    "toggle_verified",
+    "toggle_featured",
+    "make_inactive",
+    "reactivate",
+    "archive",
+  ]),
   note: z
     .string()
     .trim()

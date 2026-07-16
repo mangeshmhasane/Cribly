@@ -27,6 +27,7 @@ export function AdminPropertyTable({ properties }: AdminPropertyTableProps) {
             <th className="px-4 py-3 font-medium">Property</th>
             <th className="px-4 py-3 font-medium">Owner</th>
             <th className="px-4 py-3 font-medium">Status</th>
+            <th className="px-4 py-3 font-medium">Flags</th>
             <th className="px-4 py-3 font-medium">Min price</th>
             <th className="px-4 py-3 font-medium">Updated</th>
             <th className="px-4 py-3 text-right font-medium">Action</th>
@@ -46,6 +47,23 @@ export function AdminPropertyTable({ properties }: AdminPropertyTableProps) {
                 <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
                   {adminPropertyStatusLabels[property.status] ?? property.status}
                 </span>
+              </td>
+              <td className="px-4 py-4">
+                <div className="flex flex-wrap gap-1">
+                  {property.isVerified ? (
+                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
+                      Verified
+                    </span>
+                  ) : null}
+                  {property.isFeatured ? (
+                    <span className="rounded-full bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700">
+                      Featured
+                    </span>
+                  ) : null}
+                  {!property.isVerified && !property.isFeatured ? (
+                    <span className="text-xs text-muted-foreground">None</span>
+                  ) : null}
+                </div>
               </td>
               <td className="px-4 py-4">
                 {property.minPriceNumber !== null

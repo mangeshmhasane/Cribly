@@ -41,6 +41,11 @@ export function AdminPropertyDetailView({ property }: AdminPropertyDetailViewPro
               Verified
             </span>
           ) : null}
+          {property.isFeatured ? (
+            <span className="rounded-md bg-orange-500 px-2 py-1 text-xs font-medium text-white">
+              Featured
+            </span>
+          ) : null}
         </div>
         <p className="text-sm text-muted-foreground">
           {property.locality}, {property.city}

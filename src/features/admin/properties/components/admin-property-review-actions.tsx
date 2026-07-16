@@ -10,6 +10,8 @@ import {
 type AdminPropertyReviewActionsProps = {
   propertyId: string;
   isVerified: boolean;
+  isFeatured: boolean;
+  status: string;
 };
 
 const initialState: AdminPropertyActionState = {
@@ -22,9 +24,17 @@ function ActionButton({
   children,
   variant = "outline",
 }: {
-  action: "approve" | "reject" | "request_changes" | "toggle_verified";
+  action:
+    | "approve"
+    | "reject"
+    | "request_changes"
+    | "toggle_verified"
+    | "toggle_featured"
+    | "make_inactive"
+    | "reactivate"
+    | "archive";
   children: string;
-  variant?: "primary" | "outline";
+  variant?: "primary" | "outline" | "danger";
 }) {
   const { pending } = useFormStatus();
 
@@ -37,6 +47,8 @@ function ActionButton({
       className={
         variant === "primary"
           ? "h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+          : variant === "danger"
+            ? "h-10 rounded-md border border-destructive/40 px-4 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
           : "h-10 rounded-md border px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground disabled:opacity-60"
       }
     >
@@ -48,6 +60,8 @@ function ActionButton({
 export function AdminPropertyReviewActions({
   propertyId,
   isVerified,
+  isFeatured,
+  status,
 }: AdminPropertyReviewActionsProps) {
   const [state, formAction] = useActionState(moderateAdminProperty, initialState);
 
@@ -57,7 +71,7 @@ export function AdminPropertyReviewActions({
       <div>
         <h2 className="text-lg font-semibold">Moderation</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Approve, reject, request changes, or update the verified badge.
+          Approve, reject, feature, hide, archive, or update trust badges.
         </p>
       </div>
 
@@ -86,6 +100,15 @@ export function AdminPropertyReviewActions({
         <ActionButton action="toggle_verified">
           {isVerified ? "Remove verified" : "Mark verified"}
         </ActionButton>
+        <ActionButton action="toggle_featured">
+          {isFeatured ? "Remove featured" : "Mark featured"}
+        </ActionButton>
+        {status === "INACTIVE" || status === "ARCHIVED" ? (
+          <ActionButton action="reactivate">Reactivate</ActionButton>
+        ) : (
+          <ActionButton action="make_inactive">Make inactive</ActionButton>
+        )}
+        <ActionButton action="archive" variant="danger">Archive property</ActionButton>
       </div>
     </form>
   );

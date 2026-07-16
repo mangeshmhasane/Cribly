@@ -52,6 +52,7 @@ export async function moderateAdminProperty(
       slug: true,
       status: true,
       isVerified: true,
+      isFeatured: true,
     },
   });
 
@@ -75,6 +76,42 @@ export async function moderateAdminProperty(
           status: "APPROVED",
           approvedAt: new Date(),
           rejectedReason: null,
+        },
+      });
+    }
+
+    if (action === "make_inactive") {
+      await tx.property.update({
+        where: {
+          id: property.id,
+        },
+        data: {
+          status: "INACTIVE",
+        },
+      });
+    }
+
+    if (action === "reactivate") {
+      await tx.property.update({
+        where: {
+          id: property.id,
+        },
+        data: {
+          status: "APPROVED",
+          approvedAt: new Date(),
+          rejectedReason: null,
+        },
+      });
+    }
+
+    if (action === "archive") {
+      await tx.property.update({
+        where: {
+          id: property.id,
+        },
+        data: {
+          status: "ARCHIVED",
+          isFeatured: false,
         },
       });
     }
@@ -107,6 +144,17 @@ export async function moderateAdminProperty(
       });
     }
 
+    if (action === "toggle_featured") {
+      await tx.property.update({
+        where: {
+          id: property.id,
+        },
+        data: {
+          isFeatured: !property.isFeatured,
+        },
+      });
+    }
+
     await tx.auditLog.create({
       data: {
         actorType: "ADMIN",
@@ -122,6 +170,7 @@ export async function moderateAdminProperty(
           note: note ?? null,
           previousStatus: property.status,
           previousIsVerified: property.isVerified,
+          previousIsFeatured: property.isFeatured,
         },
       },
     });

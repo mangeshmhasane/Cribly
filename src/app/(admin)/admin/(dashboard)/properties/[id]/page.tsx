@@ -55,6 +55,8 @@ export default async function AdminPropertyReviewPage({
           <AdminPropertyReviewActions
             propertyId={property.id}
             isVerified={property.isVerified}
+            isFeatured={property.isFeatured}
+            status={property.status}
           />
         </aside>
       </div>
