@@ -59,6 +59,7 @@ type LeadDetailViewProps = {
   statusLabel: string;
   typeLabel: string;
   ownerName?: string;
+  showWhatsAppAction?: boolean;
 };
 
 function formatBudget(min: number | null, max: number | null) {
@@ -109,6 +110,7 @@ export function LeadDetailView({
   statusLabel,
   typeLabel,
   ownerName,
+  showWhatsAppAction = true,
 }: LeadDetailViewProps) {
   const trackingCode = `CRB-${lead.id.slice(-6).toUpperCase()}`;
   const inquiryDetails = renderInquiryDetails(lead.inquiryDetails);
@@ -141,14 +143,16 @@ export function LeadDetailView({
             >
               Call
             </a>
-            <a
-              href={`https://wa.me/91${lead.phone}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
-            >
-              WhatsApp
-            </a>
+            {showWhatsAppAction ? (
+              <a
+                href={`https://wa.me/91${lead.phone}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+              >
+                WhatsApp
+              </a>
+            ) : null}
           </div>
         </div>
       </section>

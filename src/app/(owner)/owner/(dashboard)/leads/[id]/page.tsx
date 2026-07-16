@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
+import { OwnerLeadCommandPanel } from "@/features/owner/leads/components/owner-lead-command-panel";
 import { OwnerLeadStatusForm } from "@/features/owner/leads/components/owner-lead-status-form";
 import {
   leadTypeLabels,
@@ -8,6 +9,7 @@ import {
 } from "@/features/owner/leads/lead-status";
 import { getOwnerLeadById } from "@/features/owner/leads/queries";
 import { LeadDetailView } from "@/features/shared/leads/lead-detail-view";
+import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 
 type OwnerLeadDetailPageProps = {
   params: Promise<{
@@ -17,9 +19,9 @@ type OwnerLeadDetailPageProps = {
 
 export default async function OwnerLeadDetailPage({ params }: OwnerLeadDetailPageProps) {
   const { id } = await params;
-  const lead = await getOwnerLeadById(id);
+  const [lead, owner] = await Promise.all([getOwnerLeadById(id), getCurrentOwnerProfile()]);
 
-  if (!lead) {
+  if (!lead || !owner) {
     notFound();
   }
 
@@ -39,7 +41,22 @@ export default async function OwnerLeadDetailPage({ params }: OwnerLeadDetailPag
         </Link>
       </div>
 
-      <OwnerLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid gap-4 rounded-lg border bg-card p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Lead status</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Update pipeline stage and optionally add a status note.
+            </p>
+          </div>
+          <OwnerLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
+        </div>
+        <OwnerLeadCommandPanel
+          lead={lead}
+          whatsappLeadAccess={owner.whatsappLeadAccess}
+          leadExportAccess={owner.leadExportAccess}
+        />
+      </section>
 
       <LeadDetailView
         lead={lead}
@@ -48,6 +65,7 @@ export default async function OwnerLeadDetailPage({ params }: OwnerLeadDetailPag
           lead.status
         }
         typeLabel={leadTypeLabels[lead.type] ?? lead.type}
+        showWhatsAppAction={false}
       />
     </div>
   );
