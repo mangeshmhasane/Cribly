@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { AdminPropertyFilters } from "@/features/admin/properties/components/admin-property-filters";
 import { AdminPropertyTable } from "@/features/admin/properties/components/admin-property-table";
@@ -24,6 +25,15 @@ export default async function AdminPropertiesPage({ searchParams }: AdminPropert
         title="Properties"
         description="Review submitted listings, approve verified supply, and request corrections."
       />
+
+      <div className="flex justify-end">
+        <Link
+          href="/admin/properties/new"
+          className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          Create property
+        </Link>
+      </div>
 
       {admin ? (
         <>

@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import type { ZodError } from "zod";
 import { hasFoodMenuItems, type FoodMenu } from "@/features/properties/food-menu";
 import { toSlug } from "@/lib/slug";
+import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
 import {
@@ -282,6 +283,121 @@ export async function createOwnerProperty(
 
   revalidatePath("/owner/properties");
   redirect("/owner/properties");
+}
+
+export async function createAdminProperty(
+  _previousState: OwnerPropertyActionState,
+  formData: FormData,
+): Promise<OwnerPropertyActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const ownerId = String(formData.get("ownerId") || "");
+
+  if (!ownerId) {
+    return {
+      ok: false,
+      message: "Select an owner for this property.",
+    };
+  }
+
+  const owner = await db.ownerProfile.findUnique({
+    where: {
+      id: ownerId,
+    },
+    select: {
+      id: true,
+      businessName: true,
+      displayName: true,
+      contactName: true,
+    },
+  });
+
+  if (!owner) {
+    return {
+      ok: false,
+      message: "Owner not found.",
+    };
+  }
+
+  const parsed = parseOwnerPropertyFormData(formData);
+  const submittedValues = buildOwnerPropertyFormValues(formData);
+
+  if (!parsed.success) {
+    return {
+      ...errorState,
+      fieldErrors: flattenErrors(parsed.error),
+      submittedValues,
+    };
+  }
+
+  const input = parsed.data;
+  const status = getPropertyStatus(input);
+  const propertyData = getPropertyData(input, status);
+  const { roomTypes, images, ruleRows } = getNestedRows(input);
+  const uploadedImageFiles = getUploadedImageFiles(formData);
+  const imageUploadError = validateImageUploads(uploadedImageFiles, images.length);
+
+  if (imageUploadError) {
+    return {
+      ok: false,
+      message: imageUploadError,
+      submittedValues,
+    };
+  }
+
+  const baseSlug = toSlug(`${input.title}-${input.locality}`) || "property";
+  const slug = `${baseSlug}-${Date.now().toString(36)}`;
+
+  await db.$transaction(async (tx) => {
+    const property = await tx.property.create({
+      data: {
+        ...propertyData,
+        ownerId: owner.id,
+        slug,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    const uploadedImages = await saveUploadedImages(property.id, uploadedImageFiles);
+    await writePropertyRelations(
+      tx,
+      property.id,
+      input,
+      roomTypes,
+      [...images, ...uploadedImages],
+      ruleRows,
+    );
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "PROPERTY_CREATED_BY_ADMIN",
+        entityType: "Property",
+        entityId: property.id,
+        metadata: {
+          ownerId: owner.id,
+          ownerName: owner.businessName ?? owner.displayName ?? owner.contactName,
+          status,
+        },
+      },
+    });
+  });
+
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/properties");
+  revalidatePath("/owner/properties");
+  redirect("/admin/properties");
 }
 
 export async function updateOwnerProperty(

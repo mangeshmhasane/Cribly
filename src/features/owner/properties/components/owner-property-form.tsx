@@ -32,6 +32,7 @@ type OwnerPropertyFormProps = {
   mode: "create" | "edit";
   property?: OwnerPropertyFormData;
   amenities: AmenityOption[];
+  extraFields?: ReactNode;
   action: (
     previousState: OwnerPropertyActionState,
     formData: FormData,
@@ -122,6 +123,7 @@ export function OwnerPropertyForm({
   mode,
   property,
   amenities,
+  extraFields,
   action,
 }: OwnerPropertyFormProps) {
   const [state, formAction] = useActionState(action, initialState);
@@ -247,6 +249,8 @@ export function OwnerPropertyForm({
 
   return (
     <form ref={formRef} action={formAction} className="grid gap-6">
+      {extraFields}
+
       <FormSection title="Basic info">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm md:col-span-2">
