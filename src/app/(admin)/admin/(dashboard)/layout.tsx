@@ -6,6 +6,7 @@ const adminNavItems = [
   { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/properties", label: "Properties" },
   { href: "/admin/leads", label: "Leads" },
+  { href: "/admin/owners", label: "Owners" },
 ];
 
 export default async function AdminDashboardLayout({
