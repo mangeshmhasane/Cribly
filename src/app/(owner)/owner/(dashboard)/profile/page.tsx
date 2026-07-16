@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/layout/page-header";
+import Link from "next/link";
 import { OwnerDocumentList } from "@/features/owner/profile/components/owner-document-list";
 import { OwnerDocumentUploadForm } from "@/features/owner/profile/components/owner-document-upload-form";
 import { getOwnerDocuments } from "@/features/owner/profile/queries";
@@ -67,6 +68,12 @@ export default async function OwnerProfilePage() {
           <p>WhatsApp lead access: {whatsappLeadAccess ? "Enabled" : "Not enabled"}</p>
           <p>Lead export access: {leadExportAccess ? "Enabled" : "Not enabled"}</p>
         </div>
+        <Link
+          href="/owner/packages"
+          className="inline-flex h-10 w-fit items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+        >
+          Manage package
+        </Link>
       </section>
 
       <OwnerDocumentUploadForm />

@@ -45,6 +45,13 @@ enum OwnerPlan {
   PREMIUM
 }
 
+enum PackageRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -192,6 +199,7 @@ model OwnerProfile {
   user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   properties         Property[]
   documents          OwnerDocument[]
+  packageRequests    OwnerPackageRequest[]
   leads              Lead[]
   leadNotes          LeadNote[]
   visitBookings      VisitBooking[]
@@ -201,6 +209,28 @@ model OwnerProfile {
   @@index([userId])
   @@index([verificationStatus])
   @@map("owner_profiles")
+}
+
+model OwnerPackageRequest {
+  id              String               @id @default(cuid())
+  ownerId         String
+  requestedPlan   OwnerPlan
+  currentPlan     OwnerPlan
+  status          PackageRequestStatus @default(PENDING)
+  message         String?
+  adminNote       String?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  owner           OwnerProfile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reviewedBy      AdminUser?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([requestedPlan])
+  @@index([reviewedById])
+  @@map("owner_package_requests")
 }
 
 model AdminUser {
@@ -214,6 +244,7 @@ model AdminUser {
   assignedLeads Lead[]        @relation("LeadAssignedAdmin")
   leadNotes     LeadNote[]
   auditLogs     AuditLog[]
+  packageReviews OwnerPackageRequest[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

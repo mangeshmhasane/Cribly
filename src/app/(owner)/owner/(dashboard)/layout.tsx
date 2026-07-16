@@ -6,6 +6,7 @@ const ownerNavItems = [
   { href: "/owner/dashboard", label: "Dashboard" },
   { href: "/owner/properties", label: "Properties" },
   { href: "/owner/leads", label: "Leads" },
+  { href: "/owner/packages", label: "Packages" },
   { href: "/owner/profile", label: "Profile" },
 ];
 
