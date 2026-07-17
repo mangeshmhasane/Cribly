@@ -13,14 +13,34 @@ const adminPasswordHash = hashPassword("empire@123");
 const ownerPasswordHash = hashPassword("owner1@123");
 const seekerPasswordHash = hashPassword("password123");
 
-const adminUser = {
-  id: "seed_admin_1",
-  name: "Asha Admin",
-  email: "admin@cribly.in",
-  passwordHash: adminPasswordHash,
-  role: "SUPER_ADMIN",
-  status: "ACTIVE",
-};
+const adminUsers = [
+  {
+    id: "seed_admin_1",
+    name: "Asha Admin",
+    email: "admin@cribly.in",
+    passwordHash: adminPasswordHash,
+    role: "SUPER_ADMIN",
+    status: "ACTIVE",
+  },
+  {
+    id: "seed_admin_2",
+    name: "Neha Verma",
+    email: "operations@cribly.in",
+    passwordHash: adminPasswordHash,
+    role: "ADMIN",
+    status: "ACTIVE",
+  },
+  {
+    id: "seed_admin_3",
+    name: "Arjun Mehta",
+    email: "support@cribly.in",
+    passwordHash: adminPasswordHash,
+    role: "ADMIN",
+    status: "ACTIVE",
+  },
+];
+
+const adminUser = adminUsers[0];
 
 const ownerSeeds = [
   {
@@ -33,6 +53,11 @@ const ownerSeeds = [
     displayName: "Sri Sai PGs",
     contactName: "Ravi Kumar",
     contactPhone: "9000001001",
+    verificationStatus: "VERIFIED",
+    plan: "GROWTH",
+    propertyLimit: 15,
+    whatsappLeadAccess: true,
+    leadExportAccess: true,
   },
   {
     userId: "seed_owner_user_2",
@@ -44,6 +69,11 @@ const ownerSeeds = [
     displayName: "UrbanNest Hyderabad",
     contactName: "Neha Reddy",
     contactPhone: "9000001002",
+    verificationStatus: "UNDER_REVIEW",
+    plan: "STARTER",
+    propertyLimit: 5,
+    whatsappLeadAccess: false,
+    leadExportAccess: true,
   },
   {
     userId: "seed_owner_user_3",
@@ -55,6 +85,43 @@ const ownerSeeds = [
     displayName: "Comfort Stay",
     contactName: "Imran Shaik",
     contactPhone: "9000001003",
+    verificationStatus: "PENDING",
+    plan: "FREE",
+    propertyLimit: 1,
+    whatsappLeadAccess: false,
+    leadExportAccess: false,
+  },
+  {
+    userId: "seed_owner_user_4",
+    ownerId: "seed_owner_profile_4",
+    name: "Ananya Rao",
+    email: "ananya.owner@pgfinder.local",
+    phone: "9000001004",
+    businessName: "LiveWell Coliving",
+    displayName: "LiveWell Stays",
+    contactName: "Ananya Rao",
+    contactPhone: "9000001004",
+    verificationStatus: "VERIFIED",
+    plan: "PREMIUM",
+    propertyLimit: 50,
+    whatsappLeadAccess: true,
+    leadExportAccess: true,
+  },
+  {
+    userId: "seed_owner_user_5",
+    ownerId: "seed_owner_profile_5",
+    name: "Vikram Joshi",
+    email: "vikram.owner@pgfinder.local",
+    phone: "9000001005",
+    businessName: "Sunshine Residences",
+    displayName: "Sunshine PG Network",
+    contactName: "Vikram Joshi",
+    contactPhone: "9000001005",
+    verificationStatus: "SUSPENDED",
+    plan: "FREE",
+    propertyLimit: 0,
+    whatsappLeadAccess: false,
+    leadExportAccess: false,
   },
 ];
 
@@ -387,6 +454,24 @@ function buildProperties() {
           sortOrder: 2,
           isPrimary: false,
         },
+        {
+          url: imageUrl(index + 61, "Dining"),
+          altText: `${name} dining area`,
+          sortOrder: 3,
+          isPrimary: false,
+        },
+        {
+          url: imageUrl(index + 81, "Workspace"),
+          altText: `${name} work space`,
+          sortOrder: 4,
+          isPrimary: false,
+        },
+        {
+          url: imageUrl(index + 101, "Exterior"),
+          altText: `${name} exterior view`,
+          sortOrder: 5,
+          isPrimary: false,
+        },
       ],
     };
   });
@@ -421,6 +506,7 @@ async function resetDatabase() {
   await prisma.leadNote.deleteMany();
   await prisma.lead.deleteMany();
   await prisma.ownerDocument.deleteMany();
+  await prisma.ownerPackageRequest.deleteMany();
   await prisma.propertyAmenity.deleteMany();
   await prisma.propertyRule.deleteMany();
   await prisma.propertyRoomType.deleteMany();
@@ -434,7 +520,7 @@ async function resetDatabase() {
 }
 
 async function seedUsers() {
-  await prisma.adminUser.create({ data: adminUser });
+  await prisma.adminUser.createMany({ data: adminUsers });
 
   for (const owner of ownerSeeds) {
     await prisma.user.create({
@@ -454,8 +540,14 @@ async function seedUsers() {
             contactName: owner.contactName,
             contactPhone: owner.contactPhone,
             contactEmail: owner.email,
-            verificationStatus: "VERIFIED",
-            verifiedAt: new Date(),
+            verificationStatus: owner.verificationStatus,
+            plan: owner.plan,
+            propertyLimit: owner.propertyLimit,
+            whatsappLeadAccess: owner.whatsappLeadAccess,
+            leadExportAccess: owner.leadExportAccess,
+            planStartedAt: new Date(Date.now() - 15 * 86400000),
+            planExpiresAt: owner.plan === "FREE" ? null : new Date(Date.now() + 30 * 86400000),
+            verifiedAt: owner.verificationStatus === "VERIFIED" ? new Date() : null,
           },
         },
       },
@@ -485,6 +577,78 @@ async function seedAmenities() {
 
   const createdAmenities = await prisma.amenity.findMany();
   return new Map(createdAmenities.map((amenity) => [amenity.slug, amenity.id]));
+}
+
+async function seedOwnerDocumentsAndPackages() {
+  const documentTypes = ["ID_PROOF", "ADDRESS_PROOF", "BUSINESS_PROOF", "PROPERTY_PROOF"];
+
+  for (const [ownerIndex, owner] of ownerSeeds.entries()) {
+    for (const [documentIndex, documentType] of documentTypes.entries()) {
+      const isRejectedOwner = owner.verificationStatus === "SUSPENDED";
+      const needsReview = owner.verificationStatus === "PENDING" || owner.verificationStatus === "UNDER_REVIEW";
+      const status = isRejectedOwner
+        ? "REJECTED"
+        : needsReview && documentIndex > 1
+          ? "PENDING"
+          : "APPROVED";
+
+      await prisma.ownerDocument.create({
+        data: {
+          ownerId: owner.ownerId,
+          documentType,
+          status,
+          fileUrl: `https://example.com/demo-documents/${owner.ownerId}/${documentType.toLowerCase()}.pdf`,
+          fileName: `${owner.businessName.replaceAll(" ", "-").toLowerCase()}-${documentType.toLowerCase()}.pdf`,
+          rejectionReason:
+            status === "REJECTED" ? "Document is blurred. Please upload a clearer copy." : null,
+          createdAt: new Date(Date.now() - (ownerIndex + documentIndex + 2) * 86400000),
+        },
+      });
+    }
+  }
+
+  const packageRequests = [
+    {
+      ownerId: "seed_owner_profile_2",
+      currentPlan: "STARTER",
+      requestedPlan: "GROWTH",
+      status: "PENDING",
+      message: "Need WhatsApp lead access and more property slots for upcoming listings.",
+    },
+    {
+      ownerId: "seed_owner_profile_3",
+      currentPlan: "FREE",
+      requestedPlan: "STARTER",
+      status: "PENDING",
+      message: "Planning to add two more hostel properties this month.",
+    },
+    {
+      ownerId: "seed_owner_profile_1",
+      currentPlan: "STARTER",
+      requestedPlan: "GROWTH",
+      status: "APPROVED",
+      message: "Upgrade approved for additional property limit and lead export access.",
+      adminNote: "Good response rate and verified inventory.",
+      reviewedById: "seed_admin_1",
+      reviewedAt: new Date(Date.now() - 4 * 86400000),
+    },
+    {
+      ownerId: "seed_owner_profile_5",
+      currentPlan: "FREE",
+      requestedPlan: "PREMIUM",
+      status: "REJECTED",
+      message: "Requested premium before completing pending corrections.",
+      adminNote: "Resolve suspended account status before package upgrade.",
+      reviewedById: "seed_admin_2",
+      reviewedAt: new Date(Date.now() - 2 * 86400000),
+    },
+  ];
+
+  for (const request of packageRequests) {
+    await prisma.ownerPackageRequest.create({
+      data: request,
+    });
+  }
 }
 
 async function seedProperties(amenityIdBySlug) {
@@ -566,16 +730,18 @@ async function seedLeadsAndVisits(properties) {
   const leadTypes = ["PROPERTY_INQUIRY", "CALLBACK_REQUEST", "VISIT_REQUEST"];
   const leads = [];
 
-  for (let index = 0; index < 12; index += 1) {
+  for (let index = 0; index < 28; index += 1) {
     const property = approvedProperties[index % approvedProperties.length];
     const seeker = seekerUsers[index % seekerUsers.length];
     const status = leadStatuses[index % leadStatuses.length];
+    const assignedAdminId = index % 4 === 0 ? null : adminUsers[(index % 2) + 1].id;
 
     const lead = await prisma.lead.create({
       data: {
         ownerId: property.ownerId,
         propertyId: property.id,
         seekerId: seeker.id,
+        assignedAdminId,
         type: leadTypes[index % leadTypes.length],
         status,
         sourcePage: index % 2 === 0 ? "PG_DETAIL" : "PG_LISTING",
@@ -603,6 +769,17 @@ async function seedLeadsAndVisits(properties) {
           ownerId: property.ownerId,
           authorType: "OWNER",
           note: "Called once. Seeker asked for room photos and food details.",
+        },
+      });
+    }
+
+    if (assignedAdminId && index % 4 === 1) {
+      await prisma.leadNote.create({
+        data: {
+          leadId: lead.id,
+          adminUserId: assignedAdminId,
+          authorType: "ADMIN",
+          note: "Assigned for follow-up. Check move-in date and preferred sharing before owner handoff.",
         },
       });
     }
@@ -717,6 +894,62 @@ async function seedReviewsAndSavedProperties(properties) {
   }
 }
 
+async function seedAuditLogs(properties) {
+  const auditEntries = [
+    {
+      actorType: "ADMIN",
+      actorId: "seed_admin_1",
+      adminUserId: "seed_admin_1",
+      action: "PROPERTY_APPROVED",
+      entityType: "Property",
+      entityId: properties.find((property) => property.status === "APPROVED")?.id,
+      metadata: { source: "seed", note: "Approved after photo and room review." },
+    },
+    {
+      actorType: "ADMIN",
+      actorId: "seed_admin_2",
+      adminUserId: "seed_admin_2",
+      action: "OWNER_KYC_UNDER_REVIEW",
+      entityType: "OwnerProfile",
+      entityId: "seed_owner_profile_2",
+      metadata: { source: "seed", checklist: "Business documents pending." },
+    },
+    {
+      actorType: "ADMIN",
+      actorId: "seed_admin_1",
+      adminUserId: "seed_admin_1",
+      action: "PACKAGE_APPROVED",
+      entityType: "OwnerPackageRequest",
+      entityId: "seed_owner_profile_1",
+      metadata: { source: "seed", plan: "GROWTH" },
+    },
+    {
+      actorType: "OWNER",
+      actorId: "seed_owner_profile_4",
+      action: "PROPERTY_SUBMITTED",
+      entityType: "Property",
+      entityId: properties.find((property) => property.status === "PENDING_REVIEW")?.id,
+      metadata: { source: "seed", note: "Owner submitted listing for review." },
+    },
+    {
+      actorType: "SYSTEM",
+      action: "RISK_SIGNAL_CREATED",
+      entityType: "OwnerProfile",
+      entityId: "seed_owner_profile_5",
+      metadata: { source: "seed", risk: "Suspended owner with rejected documents." },
+    },
+  ];
+
+  for (const [index, entry] of auditEntries.entries()) {
+    await prisma.auditLog.create({
+      data: {
+        ...entry,
+        createdAt: new Date(Date.now() - (index + 1) * 3600000),
+      },
+    });
+  }
+}
+
 async function main() {
   console.log("Resetting development database...");
   await resetDatabase();
@@ -727,6 +960,9 @@ async function main() {
   console.log("Seeding amenities...");
   const amenityIdBySlug = await seedAmenities();
 
+  console.log("Seeding owner KYC documents and package requests...");
+  await seedOwnerDocumentsAndPackages();
+
   console.log("Seeding Hyderabad PG properties...");
   const properties = await seedProperties(amenityIdBySlug);
 
@@ -735,6 +971,9 @@ async function main() {
 
   console.log("Seeding saved properties and reviews...");
   await seedReviewsAndSavedProperties(properties);
+
+  console.log("Seeding admin audit history...");
+  await seedAuditLogs(properties);
 
   console.log("Seed complete.");
   console.log(`Admin: ${adminUser.email}`);
