@@ -27,9 +27,9 @@ export function DashboardShell({ title, navItems, children }: DashboardShellProp
           </div>
         </div>
       </header>
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-[180px_1fr] lg:px-8">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-[220px_1fr] lg:px-8">
         <aside>
-          <nav className="grid gap-2 text-sm">
+          <nav className="grid max-h-[calc(100vh-7rem)] gap-2 overflow-y-auto pr-1 text-sm md:sticky md:top-6">
             {navItems.map((item) => (
               <Link
                 key={item.href}

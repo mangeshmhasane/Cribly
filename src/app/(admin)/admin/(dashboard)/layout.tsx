@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { adminCommandCenterNavItems } from "@/features/admin/command-center/module-definitions";
 import { requireCurrentAdminUser } from "@/server/auth/current-admin";
 
 const adminNavItems = [
@@ -9,6 +10,7 @@ const adminNavItems = [
   { href: "/admin/owners", label: "Owners" },
   { href: "/admin/owners/package-requests", label: "Packages" },
   { href: "/admin/history", label: "History" },
+  ...adminCommandCenterNavItems,
 ];
 
 export default async function AdminDashboardLayout({
