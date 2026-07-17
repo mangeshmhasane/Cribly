@@ -1,5 +1,7 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import type { AdminOwnerFilters } from "./search-params";
 
 export type AdminOwnerListItem = Awaited<ReturnType<typeof getAdminOwners>>[number];
 export type AdminOwnerDetail = NonNullable<Awaited<ReturnType<typeof getAdminOwnerDetail>>>;
@@ -13,8 +15,42 @@ function getOwnerName(owner: {
   return owner.businessName ?? owner.displayName ?? owner.contactName ?? owner.user?.name ?? "Owner";
 }
 
-export async function getAdminOwners() {
+function buildAdminOwnerWhere(filters: AdminOwnerFilters): Prisma.OwnerProfileWhereInput {
+  const conditions: Prisma.OwnerProfileWhereInput[] = [];
+
+  if (filters.q) {
+    conditions.push({
+      OR: [
+        { displayName: { contains: filters.q, mode: "insensitive" } },
+        { businessName: { contains: filters.q, mode: "insensitive" } },
+        { contactName: { contains: filters.q, mode: "insensitive" } },
+        { contactPhone: { contains: filters.q } },
+        { contactEmail: { contains: filters.q, mode: "insensitive" } },
+        { user: { name: { contains: filters.q, mode: "insensitive" } } },
+        { user: { email: { contains: filters.q, mode: "insensitive" } } },
+        { user: { phone: { contains: filters.q } } },
+      ],
+    });
+  }
+
+  if (filters.verificationStatus) {
+    conditions.push({ verificationStatus: filters.verificationStatus });
+  }
+
+  if (filters.plan) {
+    conditions.push({ plan: filters.plan });
+  }
+
+  if (filters.accountStatus) {
+    conditions.push({ user: { status: filters.accountStatus } });
+  }
+
+  return conditions.length > 0 ? { AND: conditions } : {};
+}
+
+export async function getAdminOwners(filters: AdminOwnerFilters = {}) {
   const owners = await db.ownerProfile.findMany({
+    where: buildAdminOwnerWhere(filters),
     orderBy: [
       {
         verificationStatus: "asc",

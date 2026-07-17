@@ -16,6 +16,11 @@ export const adminLeadIdSchema = z.object({
   leadId: z.string().min(1),
 });
 
+export const adminLeadAssignmentSchema = z.object({
+  leadId: z.string().min(1),
+  assignedAdminId: z.string().min(1, "Select an admin."),
+});
+
 export const adminLeadNoteSchema = z.object({
   leadId: z.string().min(1),
   note: z.string().trim().min(1, "Enter a note before saving.").max(500),

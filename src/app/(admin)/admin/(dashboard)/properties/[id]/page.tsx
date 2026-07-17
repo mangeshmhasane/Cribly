@@ -1,8 +1,13 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { AdminPropertyDetailView } from "@/features/admin/properties/components/admin-property-detail";
+import { AdminPropertyReviewChecklist } from "@/features/admin/properties/components/admin-property-review-checklist";
 import { AdminPropertyReviewActions } from "@/features/admin/properties/components/admin-property-review-actions";
-import { getAdminPropertyDetail } from "@/features/admin/properties/queries";
+import { AdminPropertyTimeline } from "@/features/admin/properties/components/admin-property-timeline";
+import {
+  getAdminPropertyDetail,
+  getAdminPropertyTimeline,
+} from "@/features/admin/properties/queries";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 
 type AdminPropertyReviewPageProps = {
@@ -35,7 +40,10 @@ export default async function AdminPropertyReviewPage({
     );
   }
 
-  const property = await getAdminPropertyDetail(id);
+  const [property, timeline] = await Promise.all([
+    getAdminPropertyDetail(id),
+    getAdminPropertyTimeline(id),
+  ]);
 
   if (!property) {
     notFound();
@@ -50,7 +58,11 @@ export default async function AdminPropertyReviewPage({
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <AdminPropertyDetailView property={property} />
+        <div className="grid gap-6">
+          <AdminPropertyReviewChecklist property={property} />
+          <AdminPropertyDetailView property={property} />
+          <AdminPropertyTimeline timeline={timeline} />
+        </div>
         <aside className="lg:sticky lg:top-6">
           <AdminPropertyReviewActions
             propertyId={property.id}

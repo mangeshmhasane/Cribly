@@ -7,9 +7,11 @@ import { Mail, MessageCircle, Phone, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   addAdminLeadNote,
+  assignAdminLeadToAdmin,
   assignAdminLeadToMe,
   type AdminLeadActionState,
 } from "../actions";
+import type { AdminLeadAssignableAdmin } from "../queries";
 
 type AdminLeadCommandPanelProps = {
   lead: {
@@ -33,6 +35,7 @@ type AdminLeadCommandPanelProps = {
       slug: string;
     } | null;
   };
+  admins: AdminLeadAssignableAdmin[];
 };
 
 const initialState: AdminLeadActionState = {
@@ -71,9 +74,24 @@ function NoteButton() {
   );
 }
 
-export function AdminLeadCommandPanel({ lead }: AdminLeadCommandPanelProps) {
+function ReassignButton() {
+  const { pending } = useFormStatus();
+
+  return (
+    <Button type="submit" disabled={pending} className="w-full" variant="outline">
+      <UserCheck className="h-4 w-4" aria-hidden="true" />
+      {pending ? "Updating..." : "Assign selected admin"}
+    </Button>
+  );
+}
+
+export function AdminLeadCommandPanel({ lead, admins }: AdminLeadCommandPanelProps) {
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [assignState, assignAction] = useActionState(assignAdminLeadToMe, initialState);
+  const [reassignState, reassignAction] = useActionState(
+    assignAdminLeadToAdmin,
+    initialState,
+  );
   const [noteState, noteAction] = useActionState(
     async (previousState: AdminLeadActionState, formData: FormData) => {
       const result = await addAdminLeadNote(previousState, formData);
@@ -113,6 +131,31 @@ export function AdminLeadCommandPanel({ lead }: AdminLeadCommandPanelProps) {
           {assignState.message ? (
             <p className={assignState.ok ? "text-sm text-green-700" : "text-sm text-destructive"}>
               {assignState.message}
+            </p>
+          ) : null}
+        </form>
+
+        <form action={reassignAction} className="grid gap-2">
+          <input type="hidden" name="leadId" value={lead.id} />
+          <label className="grid gap-2 text-sm">
+            <span className="font-medium">Assign to another admin</span>
+            <select
+              name="assignedAdminId"
+              defaultValue=""
+              className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="">Select admin</option>
+              {admins.map((admin) => (
+                <option key={admin.id} value={admin.id}>
+                  {admin.name ?? admin.email} ({admin.role.toLowerCase()})
+                </option>
+              ))}
+            </select>
+          </label>
+          <ReassignButton />
+          {reassignState.message ? (
+            <p className={reassignState.ok ? "text-sm text-green-700" : "text-sm text-destructive"}>
+              {reassignState.message}
             </p>
           ) : null}
         </form>

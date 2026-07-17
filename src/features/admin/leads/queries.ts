@@ -5,6 +5,9 @@ import type { AdminLeadFilters } from "./search-params";
 
 export type AdminLeadListItem = Awaited<ReturnType<typeof getAdminLeads>>[number];
 export type AdminLeadDetail = NonNullable<Awaited<ReturnType<typeof getAdminLeadById>>>;
+export type AdminLeadAssignableAdmin = Awaited<
+  ReturnType<typeof getAssignableAdminUsers>
+>[number];
 
 type DecimalLike = {
   toNumber?: () => number;
@@ -311,4 +314,26 @@ export async function getAdminLeadById(leadId: string) {
         }
       : null,
   };
+}
+
+export async function getAssignableAdminUsers() {
+  return db.adminUser.findMany({
+    where: {
+      status: "ACTIVE",
+    },
+    orderBy: [
+      {
+        role: "asc",
+      },
+      {
+        email: "asc",
+      },
+    ],
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+    },
+  });
 }

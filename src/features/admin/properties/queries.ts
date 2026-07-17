@@ -12,6 +12,9 @@ export type AdminPropertyListItem = Awaited<ReturnType<typeof getAdminProperties
 export type AdminPropertyDetail = NonNullable<
   Awaited<ReturnType<typeof getAdminPropertyDetail>>
 >;
+export type AdminPropertyTimelineItem = Awaited<
+  ReturnType<typeof getAdminPropertyTimeline>
+>[number];
 
 function decimalToNumber(value: DecimalLike | number | string | null | undefined) {
   if (value === null || value === undefined) {
@@ -298,4 +301,28 @@ export async function getAdminPropertyDetail(propertyId: string) {
       monthlyRentNumber: decimalToNumber(roomType.monthlyRent),
     })),
   };
+}
+
+export async function getAdminPropertyTimeline(propertyId: string) {
+  return db.auditLog.findMany({
+    where: {
+      entityType: "Property",
+      entityId: propertyId,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      id: true,
+      action: true,
+      metadata: true,
+      createdAt: true,
+      adminUser: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
 }

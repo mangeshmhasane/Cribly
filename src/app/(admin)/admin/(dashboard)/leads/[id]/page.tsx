@@ -7,7 +7,10 @@ import {
   adminLeadStatusLabels,
   leadTypeLabels,
 } from "@/features/admin/leads/admin-lead-status";
-import { getAdminLeadById } from "@/features/admin/leads/queries";
+import {
+  getAdminLeadById,
+  getAssignableAdminUsers,
+} from "@/features/admin/leads/queries";
 import { LeadDetailView } from "@/features/shared/leads/lead-detail-view";
 
 type AdminLeadDetailPageProps = {
@@ -18,7 +21,10 @@ type AdminLeadDetailPageProps = {
 
 export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPageProps) {
   const { id } = await params;
-  const lead = await getAdminLeadById(id);
+  const [lead, admins] = await Promise.all([
+    getAdminLeadById(id),
+    getAssignableAdminUsers(),
+  ]);
 
   if (!lead) {
     notFound();
@@ -42,7 +48,7 @@ export default async function AdminLeadDetailPage({ params }: AdminLeadDetailPag
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <AdminLeadStatusForm leadId={lead.id} currentStatus={lead.status} />
-        <AdminLeadCommandPanel lead={lead} />
+        <AdminLeadCommandPanel lead={lead} admins={admins} />
       </section>
 
       <LeadDetailView
