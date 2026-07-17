@@ -38,7 +38,7 @@ export const adminPortalRoutes: PortalRoute[] = [
   },
   {
     area: "admin",
-    href: "/admin/modules/verification-queue",
+    href: "/admin/modules/kyc",
     label: "Verification Queue",
     description: "Review KYC, documents, risk signals, and owner approval workflows.",
     status: "planned",

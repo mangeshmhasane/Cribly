@@ -13,35 +13,60 @@ type DashboardShellProps = {
 
 export function DashboardShell({ title, navItems, children }: DashboardShellProps) {
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="inline-flex items-center">
-            <CriblyLogo />
-          </Link>
-          <div className="flex items-center gap-4">
-            <span className="text-base font-semibold">{title}</span>
-            <Link href="/logout" className="text-sm text-muted-foreground hover:text-foreground">
-              Logout
+    <div className="min-h-screen bg-slate-50">
+      <div className="grid min-h-screen md:grid-cols-[260px_1fr]">
+        <aside className="border-r border-white/10 bg-slate-950 text-white">
+          <div className="sticky top-0 grid max-h-screen gap-6 overflow-y-auto px-4 py-5">
+            <Link href="/" className="inline-flex items-center">
+              <CriblyLogo className="rounded-md bg-white px-2 py-1" />
             </Link>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-normal text-white/45">
+                {title} portal
+              </p>
+              <p className="mt-1 text-lg font-semibold">Command center</p>
+            </div>
+
+            <nav className="grid gap-1 text-sm">
+              {navItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-md px-3 py-2.5 font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="rounded-lg border border-white/10 bg-white/5 p-4 text-sm text-white/75">
+              <p className="font-semibold text-white">Need help?</p>
+              <p className="mt-1 leading-6">Use support controls to keep owners and seekers moving.</p>
+            </div>
           </div>
-        </div>
-      </header>
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-[220px_1fr] lg:px-8">
-        <aside>
-          <nav className="grid max-h-[calc(100vh-7rem)] gap-2 overflow-y-auto pr-1 text-sm md:sticky md:top-6">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-md px-3 py-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
         </aside>
-        <main>{children}</main>
+
+        <div className="min-w-0">
+          <header className="border-b bg-white">
+            <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">
+                  CRIBLY
+                </p>
+                <p className="text-base font-semibold">{title} Command Center</p>
+              </div>
+              <Link
+                href="/logout"
+                className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+              >
+                Logout
+              </Link>
+            </div>
+          </header>
+
+          <main className="px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        </div>
       </div>
     </div>
   );

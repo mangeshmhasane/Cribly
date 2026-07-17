@@ -3,68 +3,23 @@ import {
   Building2,
   CircleAlert,
   ClipboardCheck,
-  Gauge,
+  Megaphone,
+  PackageCheck,
   ShieldCheck,
   TrendingUp,
   UsersRound,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import {
+  CommandHero,
+  MetricCard,
+  ProgressRow,
+  QuickActionCard,
+  SectionCard,
+} from "@/features/admin/components/command-center";
 import { getAdminDashboardData } from "@/features/admin/dashboard/queries";
 import { adminLeadStatusLabels, leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
 import { formatDate } from "@/lib/format";
-
-type StatCardProps = {
-  label: string;
-  value: number;
-  helper: string;
-  tone: string;
-  Icon: typeof Gauge;
-};
-
-function StatCard({ label, value, helper, tone, Icon }: StatCardProps) {
-  return (
-    <div className="rounded-lg border bg-card p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-2 text-3xl font-semibold">{value}</p>
-        </div>
-        <span className={`inline-flex h-10 w-10 items-center justify-center rounded-lg ${tone}`}>
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">{helper}</p>
-    </div>
-  );
-}
-
-function RatioBar({
-  label,
-  value,
-  total,
-  className,
-}: {
-  label: string;
-  value: number;
-  total: number;
-  className: string;
-}) {
-  const percent = total > 0 ? Math.round((value / total) * 100) : 0;
-
-  return (
-    <div className="grid gap-2">
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="text-muted-foreground">
-          {value} ({percent}%)
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-secondary">
-        <div className={`h-full rounded-full ${className}`} style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  );
-}
 
 function getOwnerName(owner: {
   displayName: string | null;
@@ -96,167 +51,158 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader
-          eyebrow="CRIBLY command center"
-          title="Admin Dashboard"
-          description="Control owner approvals, property moderation, and lead flow from one operations view."
-        />
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/owners"
-            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Manage owners
-          </Link>
-          <Link
-            href="/admin/properties"
-            className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
-          >
-            Review properties
-          </Link>
-        </div>
-      </div>
-
-      <section className="rounded-lg border bg-gradient-to-br from-slate-950 via-violet-950 to-slate-900 p-5 text-white shadow-sm">
-        <div className="grid gap-5 lg:grid-cols-[1fr_280px] lg:items-center">
-          <div>
+      <CommandHero
+        eyebrow="CRIBLY command center"
+        title="Admin Dashboard"
+        description="Control owner approvals, property moderation, and lead flow from one operations view."
+        actions={
+          <>
+            <Link
+              href="/admin/owners"
+              className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
+            >
+              Manage owners
+            </Link>
+            <Link
+              href="/admin/properties"
+              className="inline-flex h-10 items-center rounded-md border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              Review properties
+            </Link>
+          </>
+        }
+      >
+        <div className="grid gap-5 lg:grid-cols-[1fr_320px] lg:items-center">
+          <div className="rounded-lg bg-white/10 p-4">
             <p className="text-sm font-medium text-white/70">Today&apos;s control priority</p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-normal">
+            <p className="mt-2 text-3xl font-semibold tracking-normal">
               {actionCount} items need admin attention
-            </h2>
+            </p>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-white/70">
               Prioritize pending owner verification, property reviews, and new lead response before
               expanding inventory.
             </p>
           </div>
-          <div className="grid gap-3 rounded-lg bg-white/10 p-4">
-            <RatioBar
+          <div className="grid gap-3 rounded-lg bg-white p-4 text-slate-950">
+            <ProgressRow
               label="Property reviews"
               value={stats.pendingProperties}
               total={Math.max(actionCount, 1)}
-              className="bg-orange-400"
+              tone="bg-orange-500"
             />
-            <RatioBar
+            <ProgressRow
               label="Owner checks"
               value={stats.pendingOwners}
               total={Math.max(actionCount, 1)}
-              className="bg-emerald-400"
+              tone="bg-emerald-500"
             />
-            <RatioBar
+            <ProgressRow
               label="New leads"
               value={stats.newLeads}
               total={Math.max(actionCount, 1)}
-              className="bg-sky-400"
+              tone="bg-blue-600"
             />
           </div>
         </div>
-      </section>
+      </CommandHero>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
+        <MetricCard
           label="Pending reviews"
           value={stats.pendingProperties}
           helper={`${stats.totalProperties} total properties`}
-          Icon={ClipboardCheck}
-          tone="bg-orange-50 text-orange-700"
+          icon={ClipboardCheck}
+          tone="amber"
         />
-        <StatCard
+        <MetricCard
           label="Live PGs"
           value={stats.approvedProperties}
           helper={`${stats.rejectedProperties} rejected listings`}
-          Icon={Building2}
-          tone="bg-emerald-50 text-emerald-700"
+          icon={Building2}
+          tone="emerald"
         />
-        <StatCard
+        <MetricCard
           label="New leads"
           value={stats.newLeads}
           helper={`${stats.todayLeads} created today`}
-          Icon={TrendingUp}
-          tone="bg-sky-50 text-sky-700"
+          icon={TrendingUp}
+          tone="blue"
         />
-        <StatCard
+        <MetricCard
           label="Unassigned leads"
           value={stats.unassignedLeads}
           helper={`${stats.totalLeads} total leads`}
-          Icon={CircleAlert}
-          tone="bg-rose-50 text-rose-700"
+          icon={CircleAlert}
+          tone="rose"
         />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="grid gap-4 rounded-lg border bg-card p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Property pipeline</h2>
-              <p className="text-sm text-muted-foreground">
-                Approval movement across all property inventory.
-              </p>
-            </div>
-            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-          </div>
-          <RatioBar
+        <SectionCard
+          title="Property pipeline"
+          description="Approval movement across all property inventory."
+          action={<ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />}
+        >
+          <div className="grid gap-4">
+          <ProgressRow
             label="Approved"
             value={stats.approvedProperties}
             total={stats.totalProperties}
-            className="bg-emerald-500"
+            tone="bg-emerald-500"
           />
-          <RatioBar
+          <ProgressRow
             label="Pending"
             value={stats.pendingProperties}
             total={stats.totalProperties}
-            className="bg-orange-500"
+            tone="bg-orange-500"
           />
-          <RatioBar
+          <ProgressRow
             label="Rejected"
             value={stats.rejectedProperties}
             total={stats.totalProperties}
-            className="bg-rose-500"
+            tone="bg-rose-500"
           />
-        </div>
-
-        <div className="grid gap-4 rounded-lg border bg-card p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Owner network</h2>
-              <p className="text-sm text-muted-foreground">
-                Verification and risk view for the owner base.
-              </p>
-            </div>
-            <UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />
           </div>
-          <RatioBar
+        </SectionCard>
+
+        <SectionCard
+          title="Owner network"
+          description="Verification and risk view for the owner base."
+          action={<UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />}
+        >
+          <div className="grid gap-4">
+          <ProgressRow
             label="Verified"
             value={stats.verifiedOwners}
             total={stats.totalOwners}
-            className="bg-emerald-500"
+            tone="bg-emerald-500"
           />
-          <RatioBar
+          <ProgressRow
             label="Pending"
             value={stats.pendingOwners}
             total={stats.totalOwners}
-            className="bg-amber-500"
+            tone="bg-amber-500"
           />
-          <RatioBar
+          <ProgressRow
             label="Suspended"
             value={stats.suspendedOwners}
             total={stats.totalOwners}
-            className="bg-rose-500"
+            tone="bg-rose-500"
           />
-        </div>
+          </div>
+        </SectionCard>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="grid gap-4 rounded-lg border bg-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Property review queue</h2>
-              <p className="text-sm text-muted-foreground">Latest listings waiting for moderation.</p>
-            </div>
-            <Link href="/admin/properties" className="text-sm font-medium hover:underline">
+        <SectionCard
+          title="Property review queue"
+          description="Latest listings waiting for moderation."
+          action={
+            <Link href="/admin/properties" className="text-sm font-medium text-primary hover:underline">
               View all
             </Link>
-          </div>
+          }
+        >
           {dashboard.pendingReviewProperties.length > 0 ? (
             <div className="grid gap-3">
               {dashboard.pendingReviewProperties.map((property) => (
@@ -281,18 +227,17 @@ export default async function AdminDashboardPage() {
               No properties are waiting for review.
             </p>
           )}
-        </div>
+        </SectionCard>
 
-        <div className="grid gap-4 rounded-lg border bg-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Recent leads</h2>
-              <p className="text-sm text-muted-foreground">Latest seeker requests across the platform.</p>
-            </div>
-            <Link href="/admin/leads" className="text-sm font-medium hover:underline">
+        <SectionCard
+          title="Recent leads"
+          description="Latest seeker requests across the platform."
+          action={
+            <Link href="/admin/leads" className="text-sm font-medium text-primary hover:underline">
               View all
             </Link>
-          </div>
+          }
+        >
           {dashboard.recentLeads.length > 0 ? (
             <div className="grid gap-3">
               {dashboard.recentLeads.map((lead) => (
@@ -321,19 +266,18 @@ export default async function AdminDashboardPage() {
               No leads found.
             </p>
           )}
-        </div>
+        </SectionCard>
       </section>
 
-      <section className="grid gap-4 rounded-lg border bg-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Recent owners</h2>
-            <p className="text-sm text-muted-foreground">Recently updated owner profiles and listing activity.</p>
-          </div>
-          <Link href="/admin/owners" className="text-sm font-medium hover:underline">
+      <SectionCard
+        title="Recent owners"
+        description="Recently updated owner profiles and listing activity."
+        action={
+          <Link href="/admin/owners" className="text-sm font-medium text-primary hover:underline">
             Manage owners
           </Link>
-        </div>
+        }
+      >
         {dashboard.recentOwners.length > 0 ? (
           <div className="overflow-hidden rounded-md border">
             <table className="w-full border-collapse text-sm">
@@ -367,6 +311,37 @@ export default async function AdminDashboardPage() {
             No owners found.
           </p>
         )}
+      </SectionCard>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <QuickActionCard
+          href="/admin/properties/new"
+          label="Add property"
+          description="Create a listing from admin side when an owner needs help."
+          icon={Building2}
+          tone="blue"
+        />
+        <QuickActionCard
+          href="/admin/modules/kyc"
+          label="Verification queue"
+          description="Review KYC, duplicate risk, and pending owner checks."
+          icon={ShieldCheck}
+          tone="emerald"
+        />
+        <QuickActionCard
+          href="/admin/owners/package-requests"
+          label="Manage packages"
+          description="Approve package requests and control plan entitlements."
+          icon={PackageCheck}
+          tone="purple"
+        />
+        <QuickActionCard
+          href="/admin/modules/content"
+          label="CMS controls"
+          description="Prepare banners, city content, and platform announcements."
+          icon={Megaphone}
+          tone="amber"
+        />
       </section>
     </div>
   );

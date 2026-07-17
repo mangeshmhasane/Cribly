@@ -1,0 +1,180 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type CommandHeroProps = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  actions?: ReactNode;
+  children?: ReactNode;
+};
+
+export function CommandHero({
+  eyebrow,
+  title,
+  description,
+  actions,
+  children,
+}: CommandHeroProps) {
+  return (
+    <section className="overflow-hidden rounded-lg border bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 p-5 text-white shadow-sm">
+      <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-start">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-normal text-white/65">{eyebrow}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-normal sm:text-4xl">{title}</h1>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-white/70">{description}</p>
+        </div>
+        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      </div>
+      {children ? <div className="mt-5">{children}</div> : null}
+    </section>
+  );
+}
+
+type MetricCardProps = {
+  label: string;
+  value: string | number;
+  helper?: string;
+  trend?: string;
+  tone?: "blue" | "emerald" | "amber" | "rose" | "purple" | "slate";
+  icon: LucideIcon;
+};
+
+const metricToneClasses = {
+  blue: "bg-blue-50 text-blue-700",
+  emerald: "bg-emerald-50 text-emerald-700",
+  amber: "bg-amber-50 text-amber-700",
+  rose: "bg-rose-50 text-rose-700",
+  purple: "bg-purple-50 text-purple-700",
+  slate: "bg-slate-100 text-slate-700",
+};
+
+export function MetricCard({
+  label,
+  value,
+  helper,
+  trend,
+  tone = "blue",
+  icon: Icon,
+}: MetricCardProps) {
+  return (
+    <div className="rounded-lg border bg-card p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">{label}</p>
+          <p className="mt-2 text-3xl font-semibold tracking-normal">{value}</p>
+        </div>
+        <span
+          className={cn(
+            "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg",
+            metricToneClasses[tone],
+          )}
+        >
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        {helper ? <span className="text-muted-foreground">{helper}</span> : <span />}
+        {trend ? <span className="font-semibold text-emerald-600">{trend}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+export function SectionCard({
+  title,
+  description,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("rounded-lg border bg-card p-4 shadow-sm", className)}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold tracking-normal">{title}</h2>
+          {description ? (
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+          ) : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function ProgressRow({
+  label,
+  value,
+  total,
+  tone = "bg-blue-600",
+}: {
+  label: string;
+  value: number;
+  total: number;
+  tone?: string;
+}) {
+  const percent = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground">
+          {value} / {total || 0}
+        </span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-secondary">
+        <div className={cn("h-full rounded-full", tone)} style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function QuickActionCard({
+  href,
+  label,
+  description,
+  icon: Icon,
+  tone = "blue",
+}: {
+  href: string;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  tone?: MetricCardProps["tone"];
+}) {
+  return (
+    <Link
+      href={href}
+      className="group rounded-lg border bg-card p-4 shadow-sm transition hover:border-primary/50 hover:shadow-md"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <span
+          className={cn(
+            "inline-flex h-11 w-11 items-center justify-center rounded-lg",
+            metricToneClasses[tone ?? "blue"],
+          )}
+        >
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <ArrowUpRight
+          className="h-4 w-4 text-muted-foreground transition group-hover:text-primary"
+          aria-hidden="true"
+        />
+      </div>
+      <h3 className="mt-4 font-semibold">{label}</h3>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+    </Link>
+  );
+}
