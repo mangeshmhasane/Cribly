@@ -1,0 +1,206 @@
+import "server-only";
+import { db } from "@/server/db";
+
+export type AdminKycQueueData = Awaited<ReturnType<typeof getAdminKycQueueData>>;
+export type AdminKycOwner = AdminKycQueueData["owners"][number];
+
+function getOwnerName(owner: {
+  businessName: string | null;
+  displayName: string | null;
+  contactName: string | null;
+  user?: { name: string | null } | null;
+}) {
+  return owner.businessName ?? owner.displayName ?? owner.contactName ?? owner.user?.name ?? "Owner";
+}
+
+function getRiskScore(owner: {
+  verificationStatus: string;
+  documents: Array<{ status: string }>;
+  _count: { properties: number; leads: number };
+}) {
+  const pendingDocuments = owner.documents.filter((document) => document.status === "PENDING").length;
+  const rejectedDocuments = owner.documents.filter((document) => document.status === "REJECTED").length;
+  let score = 20 + pendingDocuments * 12 + rejectedDocuments * 22;
+
+  if (owner.verificationStatus === "SUSPENDED") {
+    score += 35;
+  }
+
+  if (owner.verificationStatus === "REJECTED") {
+    score += 25;
+  }
+
+  if (owner._count.properties > 10 && pendingDocuments > 0) {
+    score += 10;
+  }
+
+  if (owner._count.leads > 20 && owner.verificationStatus !== "VERIFIED") {
+    score += 8;
+  }
+
+  return Math.min(score, 100);
+}
+
+export async function getAdminKycQueueData(selectedOwnerId?: string) {
+  const [
+    totalOwners,
+    pendingOwners,
+    underReviewOwners,
+    verifiedOwners,
+    suspendedOwners,
+    pendingDocuments,
+    rejectedDocuments,
+    owners,
+  ] = await Promise.all([
+    db.ownerProfile.count(),
+    db.ownerProfile.count({ where: { verificationStatus: "PENDING" } }),
+    db.ownerProfile.count({ where: { verificationStatus: "UNDER_REVIEW" } }),
+    db.ownerProfile.count({ where: { verificationStatus: "VERIFIED" } }),
+    db.ownerProfile.count({ where: { verificationStatus: "SUSPENDED" } }),
+    db.ownerDocument.count({ where: { status: "PENDING" } }),
+    db.ownerDocument.count({ where: { status: "REJECTED" } }),
+    db.ownerProfile.findMany({
+      orderBy: [
+        {
+          verificationStatus: "asc",
+        },
+        {
+          updatedAt: "desc",
+        },
+      ],
+      select: {
+        id: true,
+        businessName: true,
+        displayName: true,
+        contactName: true,
+        contactPhone: true,
+        contactEmail: true,
+        verificationStatus: true,
+        plan: true,
+        propertyLimit: true,
+        whatsappLeadAccess: true,
+        leadExportAccess: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            name: true,
+            email: true,
+            phone: true,
+            status: true,
+          },
+        },
+        documents: {
+          orderBy: {
+            createdAt: "asc",
+          },
+          select: {
+            id: true,
+            documentType: true,
+            status: true,
+            fileUrl: true,
+            fileName: true,
+            rejectionReason: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+        packageRequests: {
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 2,
+          select: {
+            id: true,
+            requestedPlan: true,
+            currentPlan: true,
+            status: true,
+            message: true,
+            adminNote: true,
+            createdAt: true,
+            reviewedAt: true,
+          },
+        },
+        _count: {
+          select: {
+            properties: true,
+            leads: true,
+            documents: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const mappedOwners = owners.map((owner) => {
+    const approvedDocuments = owner.documents.filter((document) => document.status === "APPROVED").length;
+    const pendingDocumentCount = owner.documents.filter((document) => document.status === "PENDING").length;
+    const rejectedDocumentCount = owner.documents.filter((document) => document.status === "REJECTED").length;
+    const totalDocuments = owner.documents.length;
+    const completion = totalDocuments > 0 ? Math.round((approvedDocuments / totalDocuments) * 100) : 0;
+
+    return {
+      ...owner,
+      ownerName: getOwnerName(owner),
+      approvedDocuments,
+      pendingDocumentCount,
+      rejectedDocumentCount,
+      completion,
+      riskScore: getRiskScore(owner),
+    };
+  });
+
+  const selectedOwner =
+    mappedOwners.find((owner) => owner.id === selectedOwnerId) ?? mappedOwners[0] ?? null;
+
+  const selectedOwnerAuditLogs = selectedOwner
+    ? await db.auditLog.findMany({
+        where: {
+          OR: [
+            {
+              entityType: "OwnerProfile",
+              entityId: selectedOwner.id,
+            },
+            {
+              entityType: "OwnerDocument",
+              metadata: {
+                path: ["ownerId"],
+                equals: selectedOwner.id,
+              },
+            },
+          ],
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 8,
+        select: {
+          id: true,
+          action: true,
+          entityType: true,
+          createdAt: true,
+          adminUser: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
+        },
+      })
+    : [];
+
+  return {
+    stats: {
+      totalOwners,
+      pendingOwners,
+      underReviewOwners,
+      verifiedOwners,
+      suspendedOwners,
+      pendingDocuments,
+      rejectedDocuments,
+    },
+    owners: mappedOwners,
+    selectedOwner,
+    selectedOwnerAuditLogs,
+  };
+}
