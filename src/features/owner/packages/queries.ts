@@ -13,29 +13,55 @@ export async function getOwnerPackagePageData() {
     return null;
   }
 
-  const packageRequests = await db.ownerPackageRequest.findMany({
-    where: {
-      ownerId: owner.id,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-    take: 8,
-    select: {
-      id: true,
-      requestedPlan: true,
-      currentPlan: true,
-      status: true,
-      message: true,
-      adminNote: true,
-      reviewedAt: true,
-      createdAt: true,
-    },
-  });
+  const [packageRequests, activeProperties, totalLeads, exportedReadyLeads] = await Promise.all([
+    db.ownerPackageRequest.findMany({
+      where: {
+        ownerId: owner.id,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 8,
+      select: {
+        id: true,
+        requestedPlan: true,
+        currentPlan: true,
+        status: true,
+        message: true,
+        adminNote: true,
+        reviewedAt: true,
+        createdAt: true,
+      },
+    }),
+    db.property.count({
+      where: {
+        ownerId: owner.id,
+        status: "APPROVED",
+      },
+    }),
+    db.lead.count({
+      where: {
+        ownerId: owner.id,
+      },
+    }),
+    db.lead.count({
+      where: {
+        ownerId: owner.id,
+        status: {
+          in: ["CONTACTED", "VISIT_SCHEDULED", "BOOKED", "CONVERTED"],
+        },
+      },
+    }),
+  ]);
 
   return {
     owner,
     packageRequests,
     pendingRequest: packageRequests.find((request) => request.status === "PENDING") ?? null,
+    usage: {
+      activeProperties,
+      totalLeads,
+      exportedReadyLeads,
+    },
   };
 }

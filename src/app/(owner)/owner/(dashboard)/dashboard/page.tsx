@@ -1,27 +1,26 @@
 import Link from "next/link";
-import { PageHeader } from "@/components/layout/page-header";
+import {
+  Building2,
+  CalendarCheck,
+  Crown,
+  Home,
+  IndianRupee,
+  Plus,
+  UsersRound,
+} from "lucide-react";
+import {
+  CommandHero,
+  MetricCard,
+  ProgressRow,
+  QuickActionCard,
+  SectionCard,
+} from "@/features/admin/components/command-center";
 import { getOwnerDashboardData } from "@/features/owner/dashboard/queries";
 import {
   leadTypeLabels,
   ownerLeadStatusLabels,
 } from "@/features/owner/leads/lead-status";
 import { formatDate, formatInr } from "@/lib/format";
-
-type StatCardProps = {
-  label: string;
-  value: number;
-  helper: string;
-};
-
-function StatCard({ label, value, helper }: StatCardProps) {
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-2 text-3xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{helper}</p>
-    </div>
-  );
-}
 
 function getStatusLabel(status: string) {
   return status.replaceAll("_", " ");
@@ -38,42 +37,6 @@ type CountRow = {
   count: number;
 };
 
-function getPercent(count: number, total: number) {
-  if (total <= 0) {
-    return 0;
-  }
-
-  return Math.round((count / total) * 100);
-}
-
-function BarMetric({
-  label,
-  count,
-  total,
-  tone = "bg-primary",
-}: {
-  label: string;
-  count: number;
-  total: number;
-  tone?: string;
-}) {
-  const percent = getPercent(count, total);
-
-  return (
-    <div className="grid gap-2">
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="text-muted-foreground">
-          {count} ({percent}%)
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  );
-}
-
 function getTotal(rows: CountRow[]) {
   return rows.reduce((total, row) => total + row.count, 0);
 }
@@ -83,7 +46,7 @@ export default async function OwnerDashboardPage() {
 
   if (!dashboard) {
     return (
-      <PageHeader
+      <CommandHero
         eyebrow="Owner dashboard"
         title="Dashboard"
         description="No owner profile is available for this session."
@@ -95,69 +58,101 @@ export default async function OwnerDashboardPage() {
   const statusTotal = getTotal(dashboard.leadStatusCounts);
   const typeTotal = getTotal(dashboard.leadTypeCounts);
   const pivotStatuses = ["NEW", "CONTACTED", "VISIT_SCHEDULED", "BOOKED", "CONVERTED", "LOST"];
+  const ownerName =
+    dashboard.owner.businessName ??
+    dashboard.owner.displayName ??
+    dashboard.owner.contactName ??
+    "Owner";
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader
-          eyebrow="Owner dashboard"
-          title="Dashboard"
-          description="Track listings, review status, and new lead activity from one place."
-        />
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/owner/properties/new"
-            className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Add property
-          </Link>
-          <Link
-            href="/owner/leads"
-            className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
-          >
-            View leads
-          </Link>
+      <CommandHero
+        eyebrow="Owner command center"
+        title={`Welcome back, ${ownerName}`}
+        description="Track listings, approval status, lead activity, visits, and package usage from one business dashboard."
+        actions={
+          <>
+            <Link
+              href="/owner/properties/new"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add property
+            </Link>
+            <Link
+              href="/owner/leads"
+              className="inline-flex h-10 items-center rounded-md border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              View leads
+            </Link>
+          </>
+        }
+      >
+        <div className="grid gap-4 rounded-lg bg-white p-4 text-slate-950 md:grid-cols-3">
+          <ProgressRow
+            label="Active listings"
+            value={stats.approvedProperties}
+            total={Math.max(stats.totalProperties, 1)}
+            tone="bg-emerald-500"
+          />
+          <ProgressRow
+            label="Fresh leads"
+            value={stats.newLeads}
+            total={Math.max(stats.totalLeads, 1)}
+            tone="bg-blue-600"
+          />
+          <ProgressRow
+            label="Visit pipeline"
+            value={stats.visitScheduledLeads}
+            total={Math.max(stats.totalLeads, 1)}
+            tone="bg-purple-500"
+          />
         </div>
-      </div>
+      </CommandHero>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
+        <MetricCard
           label="Live properties"
           value={stats.approvedProperties}
           helper={`${stats.totalProperties} total listings`}
+          icon={Home}
+          tone="blue"
         />
-        <StatCard
+        <MetricCard
           label="Under review"
           value={stats.pendingProperties}
           helper="Waiting for admin approval"
+          icon={Building2}
+          tone="amber"
         />
-        <StatCard
+        <MetricCard
           label="New leads"
           value={stats.newLeads}
           helper={`${stats.totalLeads} total inquiries`}
+          icon={UsersRound}
+          tone="emerald"
         />
-        <StatCard
+        <MetricCard
           label="Visits scheduled"
           value={stats.visitScheduledLeads}
           helper={`${stats.contactedLeads} contacted leads`}
+          icon={CalendarCheck}
+          tone="purple"
         />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="grid gap-4 rounded-lg border bg-card p-4">
-          <div>
-            <h2 className="text-lg font-semibold">Lead pipeline</h2>
-            <p className="text-sm text-muted-foreground">
-              Visual status split for all leads received by your properties.
-            </p>
-          </div>
+        <SectionCard
+          title="Lead pipeline"
+          description="Visual status split for all leads received by your properties."
+        >
           {dashboard.leadStatusCounts.length > 0 ? (
             <div className="grid gap-4">
               {dashboard.leadStatusCounts.map((row, index) => (
-                <BarMetric
+                <ProgressRow
                   key={row.status}
                   label={getOwnerLeadStatusLabel(row.status)}
-                  count={row.count}
+                  value={row.count}
                   total={statusTotal}
                   tone={index % 2 === 0 ? "bg-primary" : "bg-orange-500"}
                 />
@@ -168,22 +163,19 @@ export default async function OwnerDashboardPage() {
               Lead pipeline will appear after inquiries start coming in.
             </p>
           )}
-        </div>
+        </SectionCard>
 
-        <div className="grid gap-4 rounded-lg border bg-card p-4">
-          <div>
-            <h2 className="text-lg font-semibold">Lead source mix</h2>
-            <p className="text-sm text-muted-foreground">
-              Type-wise split of inquiries, callbacks, requests, and visits.
-            </p>
-          </div>
+        <SectionCard
+          title="Lead source mix"
+          description="Type-wise split of inquiries, callbacks, requests, and visits."
+        >
           {dashboard.leadTypeCounts.length > 0 ? (
             <div className="grid gap-4">
               {dashboard.leadTypeCounts.map((row, index) => (
-                <BarMetric
+                <ProgressRow
                   key={row.type}
                   label={leadTypeLabels[row.type] ?? row.type}
-                  count={row.count}
+                  value={row.count}
                   total={typeTotal}
                   tone={index % 2 === 0 ? "bg-emerald-500" : "bg-violet-500"}
                 />
@@ -194,21 +186,18 @@ export default async function OwnerDashboardPage() {
               Lead source chart will appear once leads are created.
             </p>
           )}
-        </div>
+        </SectionCard>
       </section>
 
-      <section className="grid gap-4 rounded-lg border bg-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Property lead pivot</h2>
-            <p className="text-sm text-muted-foreground">
-              Property-wise lead distribution across important pipeline stages.
-            </p>
-          </div>
-          <Link href="/owner/leads" className="text-sm font-medium hover:underline">
+      <SectionCard
+        title="Property lead pivot"
+        description="Property-wise lead distribution across important pipeline stages."
+        action={
+          <Link href="/owner/leads" className="text-sm font-medium text-primary hover:underline">
             Work leads
           </Link>
-        </div>
+        }
+      >
         {dashboard.propertyLeadPivot.length > 0 ? (
           <div className="overflow-hidden rounded-md border">
             <table className="w-full border-collapse text-sm">
@@ -252,21 +241,18 @@ export default async function OwnerDashboardPage() {
             Property pivot will appear after leads are linked to your listings.
           </p>
         )}
-      </section>
+      </SectionCard>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="grid gap-4 rounded-lg border bg-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Action needed</h2>
-              <p className="text-sm text-muted-foreground">
-                Draft or rejected listings that need owner attention.
-              </p>
-            </div>
+        <SectionCard
+          title="Action needed"
+          description="Draft or rejected listings that need owner attention."
+          action={
             <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium">
               {stats.draftProperties + stats.rejectedProperties}
             </span>
-          </div>
+          }
+        >
           {dashboard.actionNeededProperties.length > 0 ? (
             <div className="grid gap-3">
               {dashboard.actionNeededProperties.map((property) => (
@@ -295,20 +281,17 @@ export default async function OwnerDashboardPage() {
               No listing needs action right now.
             </p>
           )}
-        </div>
+        </SectionCard>
 
-        <div className="grid gap-4 rounded-lg border bg-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">Recent leads</h2>
-              <p className="text-sm text-muted-foreground">
-                Latest seeker activity across your listings.
-              </p>
-            </div>
-            <Link href="/owner/leads" className="text-sm font-medium hover:underline">
+        <SectionCard
+          title="Recent leads"
+          description="Latest seeker activity across your listings."
+          action={
+            <Link href="/owner/leads" className="text-sm font-medium text-primary hover:underline">
               View all
             </Link>
-          </div>
+          }
+        >
           {dashboard.recentLeads.length > 0 ? (
             <div className="grid gap-3">
               {dashboard.recentLeads.map((lead) => (
@@ -338,21 +321,18 @@ export default async function OwnerDashboardPage() {
               No leads yet.
             </p>
           )}
-        </div>
+        </SectionCard>
       </section>
 
-      <section className="grid gap-4 rounded-lg border bg-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Latest properties</h2>
-            <p className="text-sm text-muted-foreground">
-              Recently updated listings and their current supply status.
-            </p>
-          </div>
-          <Link href="/owner/properties" className="text-sm font-medium hover:underline">
+      <SectionCard
+        title="Latest properties"
+        description="Recently updated listings and their current supply status."
+        action={
+          <Link href="/owner/properties" className="text-sm font-medium text-primary hover:underline">
             Manage
           </Link>
-        </div>
+        }
+      >
         {dashboard.recentProperties.length > 0 ? (
           <div className="overflow-hidden rounded-md border">
             <table className="w-full border-collapse text-sm">
@@ -396,6 +376,37 @@ export default async function OwnerDashboardPage() {
             No properties created yet.
           </p>
         )}
+      </SectionCard>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <QuickActionCard
+          href="/owner/properties/new"
+          label="Add property"
+          description="Create and submit a new CRIBLY listing for admin review."
+          icon={Plus}
+          tone="blue"
+        />
+        <QuickActionCard
+          href="/owner/leads"
+          label="Work leads"
+          description="Update lead status, add notes, and schedule follow-ups."
+          icon={UsersRound}
+          tone="emerald"
+        />
+        <QuickActionCard
+          href="/owner/packages"
+          label="Upgrade plan"
+          description="Request higher property limits and paid lead features."
+          icon={Crown}
+          tone="purple"
+        />
+        <QuickActionCard
+          href="/owner/profile"
+          label="Profile & KYC"
+          description="Upload documents and monitor verification progress."
+          icon={IndianRupee}
+          tone="amber"
+        />
       </section>
     </div>
   );
