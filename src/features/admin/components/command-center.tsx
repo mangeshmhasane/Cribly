@@ -85,12 +85,14 @@ export function MetricCard({
 }
 
 export function SectionCard({
+  id,
   title,
   description,
   action,
   children,
   className,
 }: {
+  id?: string;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -98,7 +100,7 @@ export function SectionCard({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-lg border bg-card p-4 shadow-sm", className)}>
+    <section id={id} className={cn("rounded-lg border bg-card p-4 shadow-sm", className)}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold tracking-normal">{title}</h2>

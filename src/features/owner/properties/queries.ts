@@ -37,6 +37,7 @@ export type OwnerPropertyListItem = Awaited<ReturnType<typeof getOwnerProperties
 export type OwnerPropertyFormData = NonNullable<
   Awaited<ReturnType<typeof getOwnerPropertyForEdit>>
 >;
+export type OwnerPropertyDetail = NonNullable<Awaited<ReturnType<typeof getOwnerPropertyDetail>>>;
 
 function mapRulesToValues(
   rules: Array<{
@@ -207,6 +208,187 @@ export async function getOwnerPropertyUsage() {
     propertyLimit: owner.propertyLimit ?? 1,
     whatsappLeadAccess: owner.whatsappLeadAccess,
     leadExportAccess: owner.leadExportAccess,
+  };
+}
+
+export async function getOwnerPropertyDetail(propertyId: string) {
+  const owner = await getCurrentOwnerProfile();
+
+  if (!owner) {
+    return null;
+  }
+
+  const property = await db.property.findFirst({
+    where: {
+      id: propertyId,
+      ownerId: owner.id,
+      status: {
+        not: "ARCHIVED",
+      },
+    },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      description: true,
+      propertyType: true,
+      genderAllowed: true,
+      status: true,
+      city: true,
+      locality: true,
+      address: true,
+      landmark: true,
+      nearbyLocationNote: true,
+      pincode: true,
+      minPrice: true,
+      maxPrice: true,
+      depositAmount: true,
+      maintenanceAmount: true,
+      electricityChargeType: true,
+      foodChargeType: true,
+      foodChargeAmount: true,
+      foodMenu: true,
+      noticePeriodDays: true,
+      lockInPeriodDays: true,
+      availableBeds: true,
+      totalBeds: true,
+      contactName: true,
+      contactPhone: true,
+      whatsappPhone: true,
+      isVerified: true,
+      isFeatured: true,
+      approvedAt: true,
+      rejectedReason: true,
+      createdAt: true,
+      updatedAt: true,
+      images: {
+        orderBy: {
+          sortOrder: "asc",
+        },
+        select: {
+          id: true,
+          url: true,
+          altText: true,
+          isPrimary: true,
+        },
+      },
+      roomTypes: {
+        orderBy: {
+          monthlyRent: "asc",
+        },
+        select: {
+          id: true,
+          sharingType: true,
+          displayName: true,
+          monthlyRent: true,
+          depositAmount: true,
+          availableBeds: true,
+          totalBeds: true,
+        },
+      },
+      amenities: {
+        select: {
+          amenity: {
+            select: {
+              id: true,
+              name: true,
+              category: true,
+              slug: true,
+            },
+          },
+        },
+      },
+      rules: {
+        orderBy: {
+          createdAt: "asc",
+        },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+        },
+      },
+      leads: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 8,
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          status: true,
+          type: true,
+          createdAt: true,
+        },
+      },
+      visitBookings: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 6,
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          status: true,
+          preferredAt: true,
+          createdAt: true,
+        },
+      },
+      reviews: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 5,
+        select: {
+          id: true,
+          rating: true,
+          title: true,
+          comment: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+      _count: {
+        select: {
+          leads: true,
+          visitBookings: true,
+          reviews: true,
+        },
+      },
+    },
+  });
+
+  if (!property) {
+    return null;
+  }
+
+  const leadCounts = {
+    total: property._count.leads,
+    new: property.leads.filter((lead) => lead.status === "NEW").length,
+    contacted: property.leads.filter((lead) => lead.status === "CONTACTED").length,
+    visitScheduled: property.leads.filter((lead) => lead.status === "VISIT_SCHEDULED").length,
+    booked: property.leads.filter((lead) => lead.status === "BOOKED").length,
+    converted: property.leads.filter((lead) => lead.status === "CONVERTED").length,
+    lost: property.leads.filter((lead) => lead.status === "LOST").length,
+  };
+
+  return {
+    ...property,
+    minPriceNumber: decimalToNumber(property.minPrice),
+    maxPriceNumber: decimalToNumber(property.maxPrice),
+    depositAmountNumber: decimalToNumber(property.depositAmount),
+    maintenanceAmountNumber: decimalToNumber(property.maintenanceAmount),
+    foodChargeAmountNumber: decimalToNumber(property.foodChargeAmount),
+    foodMenu: parseFoodMenu(property.foodMenu),
+    amenities: property.amenities.map((amenity) => amenity.amenity),
+    roomTypes: property.roomTypes.map((roomType) => ({
+      ...roomType,
+      monthlyRentNumber: decimalToNumber(roomType.monthlyRent),
+      depositAmountNumber: decimalToNumber(roomType.depositAmount),
+    })),
+    leadCounts,
   };
 }
 
