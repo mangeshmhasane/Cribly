@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { CriblyLogo } from "@/components/brand/cribly-logo";
 
 type DashboardShellProps = {
@@ -7,6 +8,7 @@ type DashboardShellProps = {
   navItems: Array<{
     href: string;
     label: string;
+    icon?: LucideIcon;
   }>;
   children: ReactNode;
 };
@@ -33,9 +35,10 @@ export function DashboardShell({ title, navItems, children }: DashboardShellProp
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="rounded-md px-3 py-2.5 font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
+                  className="inline-flex items-center gap-3 rounded-md px-3 py-2.5 font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
                 >
-                  {item.label}
+                  {item.icon ? <item.icon className="h-4 w-4" aria-hidden="true" /> : null}
+                  <span>{item.label}</span>
                 </Link>
               ))}
             </nav>
