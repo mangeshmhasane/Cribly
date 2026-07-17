@@ -19,7 +19,12 @@ export default async function AdminDashboardLayout({
   await requireCurrentAdminUser();
 
   return (
-    <DashboardShell title="Admin" navItems={adminNavItems}>
+    <DashboardShell
+      title="Admin"
+      navItems={adminNavItems}
+      logoHref="/admin/dashboard"
+      logoutHref="/logout?next=/admin/login"
+    >
       {children}
     </DashboardShell>
   );

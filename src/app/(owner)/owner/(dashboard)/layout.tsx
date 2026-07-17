@@ -33,7 +33,12 @@ export default async function OwnerDashboardLayout({
   await requireCurrentOwnerProfile();
 
   return (
-    <DashboardShell title="Owner" navItems={ownerNavItems}>
+    <DashboardShell
+      title="Owner"
+      navItems={ownerNavItems}
+      logoHref="/owner/dashboard"
+      logoutHref="/logout?next=/owner/login"
+    >
       {children}
     </DashboardShell>
   );

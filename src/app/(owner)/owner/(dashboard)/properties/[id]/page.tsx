@@ -332,7 +332,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
                         <div key={meal.key} className="text-sm">
                           <p className="flex items-center gap-2 font-medium">
                             <Utensils className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                            {meal.label} · {entry?.time || meal.defaultTime}
+                            {meal.label} | {entry?.time || meal.defaultTime}
                           </p>
                           <p className="mt-1 text-muted-foreground">
                             {entry?.items.length ? entry.items.join(", ") : "No items listed"}
@@ -365,7 +365,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
                     </span>
                   </div>
                   <p className="mt-1 text-muted-foreground">
-                    {leadTypeLabels[lead.type] ?? lead.type} · {lead.phone}
+                    {leadTypeLabels[lead.type] ?? lead.type} | {lead.phone}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{formatDate(lead.createdAt)}</p>
                 </div>

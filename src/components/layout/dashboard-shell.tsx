@@ -10,16 +10,24 @@ type DashboardShellProps = {
     label: string;
     icon?: LucideIcon;
   }>;
+  logoHref?: string;
+  logoutHref?: string;
   children: ReactNode;
 };
 
-export function DashboardShell({ title, navItems, children }: DashboardShellProps) {
+export function DashboardShell({
+  title,
+  navItems,
+  logoHref = "/",
+  logoutHref = "/logout",
+  children,
+}: DashboardShellProps) {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="grid min-h-screen md:grid-cols-[260px_1fr]">
         <aside className="border-r border-white/10 bg-slate-950 text-white">
           <div className="sticky top-0 grid max-h-screen gap-6 overflow-y-auto px-4 py-5">
-            <Link href="/" className="inline-flex items-center">
+            <Link href={logoHref} className="inline-flex items-center">
               <CriblyLogo className="rounded-md bg-white px-2 py-1" />
             </Link>
 
@@ -60,7 +68,7 @@ export function DashboardShell({ title, navItems, children }: DashboardShellProp
                 <p className="text-base font-semibold">{title} Command Center</p>
               </div>
               <Link
-                href="/logout"
+                href={logoutHref}
                 className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
               >
                 Logout

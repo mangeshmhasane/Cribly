@@ -15,6 +15,8 @@ import {
 type OwnerLeadStatusFormProps = {
   leadId: string;
   currentStatus: string;
+  compact?: boolean;
+  showNote?: boolean;
 };
 
 const initialState: OwnerLeadActionState = {
@@ -39,6 +41,8 @@ function SubmitButton() {
 export function OwnerLeadStatusForm({
   leadId,
   currentStatus,
+  compact = false,
+  showNote = true,
 }: OwnerLeadStatusFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(updateOwnerLeadStatus, initialState);
@@ -51,9 +55,9 @@ export function OwnerLeadStatusForm({
   }, [state.ok]);
 
   return (
-    <form ref={formRef} action={formAction} className="grid min-w-64 gap-2">
+    <form ref={formRef} action={formAction} className={compact ? "grid gap-2" : "grid min-w-64 gap-2"}>
       <input type="hidden" name="leadId" value={leadId} />
-      <div className="flex flex-wrap gap-2">
+      <div className={compact ? "grid gap-2" : "flex flex-wrap gap-2"}>
         <select
           name="status"
           defaultValue={selectableStatus}
@@ -67,12 +71,14 @@ export function OwnerLeadStatusForm({
         </select>
         <SubmitButton />
       </div>
-      <textarea
-        name="note"
-        rows={2}
-        placeholder="Internal note"
-        className="rounded-md border bg-background px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-      />
+      {showNote ? (
+        <textarea
+          name="note"
+          rows={2}
+          placeholder="Internal note"
+          className="rounded-md border bg-background px-2 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+        />
+      ) : null}
       {state.message ? (
         <p className={state.ok ? "text-xs text-green-700" : "text-xs text-destructive"}>
           {state.message}
