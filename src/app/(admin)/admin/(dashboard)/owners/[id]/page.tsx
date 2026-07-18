@@ -13,7 +13,8 @@ import {
 } from "@/features/owner/profile/document-labels";
 import { getAdminOwnerDetail } from "@/features/admin/owners/queries";
 import { adminLeadStatusLabels, leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
-import { formatDate } from "@/lib/format";
+import { billingCycleLabels } from "@/features/owner/packages/package-plans";
+import { formatDate, formatInr } from "@/lib/format";
 
 type AdminOwnerDetailPageProps = {
   params: Promise<{
@@ -95,6 +96,129 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
             leadExportAccess: owner.leadExportAccess,
           }}
         />
+      </section>
+
+      <section className="grid gap-6 rounded-lg border bg-card p-5 xl:grid-cols-[0.9fr_1.1fr]">
+        <div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">Package and payment control</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Current commercial access, renewal status, and discount context.
+              </p>
+            </div>
+            <Link
+              href="/admin/owners/package-requests"
+              className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"
+            >
+              Package requests
+            </Link>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-md border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Active package</p>
+              <p className="mt-2 text-xl font-semibold">{ownerPlanLabels[owner.plan]}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {billingCycleLabels[owner.billingCycle]}
+              </p>
+            </div>
+            <div className="rounded-md border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Final amount</p>
+              <p className="mt-2 text-xl font-semibold">{formatInr(owner.planFinalAmount)}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Base {formatInr(owner.planBaseAmount)}
+              </p>
+            </div>
+            <div className="rounded-md border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Discount</p>
+              <p className="mt-2 text-xl font-semibold">{formatInr(owner.planDiscountAmount)}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {owner.discountType === "PERCENT"
+                  ? `${owner.discountValue}%`
+                  : owner.discountType === "FIXED"
+                    ? "Fixed discount"
+                    : "No active discount"}
+              </p>
+            </div>
+            <div className="rounded-md border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Plan validity</p>
+              <p className="mt-2 text-xl font-semibold">
+                {owner.planExpiresAt ? formatDate(owner.planExpiresAt) : "Not set"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Started {owner.planStartedAt ? formatDate(owner.planStartedAt) : "Not set"}
+              </p>
+            </div>
+          </div>
+          {owner.discountNote ? (
+            <p className="mt-3 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+              Discount note: {owner.discountNote}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <h3 className="font-semibold">Package request history</h3>
+          <div className="mt-4 overflow-hidden rounded-md border">
+            <table className="w-full border-collapse text-sm">
+              <thead className="bg-muted text-left">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Request</th>
+                  <th className="px-4 py-3 font-medium">Amount</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {owner.packageRequests.map((request) => (
+                  <tr key={request.id} className="border-t">
+                    <td className="px-4 py-3">
+                      <p className="font-medium">
+                        {ownerPlanLabels[request.currentPlan]} to {ownerPlanLabels[request.requestedPlan]}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {billingCycleLabels[request.billingCycle]}
+                        {request.reviewedBy
+                          ? ` - ${request.reviewedBy.name ?? request.reviewedBy.email}`
+                          : ""}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold">
+                        {formatInr(request.finalAmount ?? request.baseAmount ?? 0)}
+                      </p>
+                      {request.discountAmount ? (
+                        <p className="mt-1 text-xs text-emerald-700">
+                          {formatInr(request.discountAmount)} off
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold">
+                        {formatStatus(request.status)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p>{formatDate(request.createdAt)}</p>
+                      {request.expiresAt ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Expires {formatDate(request.expiresAt)}
+                        </p>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+                {owner.packageRequests.length === 0 ? (
+                  <tr>
+                    <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={4}>
+                      No package requests yet.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section className="grid gap-4 rounded-lg border bg-card p-5">

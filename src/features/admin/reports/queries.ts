@@ -10,15 +10,25 @@ const planMonthlyValue = {
 } as const;
 
 export async function getAdminReportsData() {
+  const now = new Date();
+  const expiringSoonDate = new Date(now);
+  expiringSoonDate.setDate(expiringSoonDate.getDate() + 15);
+
   const [
     users,
     ownersByPlan,
+    ownerRevenueByPlan,
+    ownersByBillingCycle,
     propertiesByStatus,
     leadsByStatus,
     leadsByType,
     propertiesByCity,
     pendingProperties,
     packageRequests,
+    approvedPackageTotals,
+    expiringSubscriptions,
+    expiredSubscriptions,
+    discountHistory,
     recentAuditLogs,
     riskOwners,
   ] = await Promise.all([
@@ -27,6 +37,36 @@ export async function getAdminReportsData() {
       by: ["plan"],
       _count: {
         _all: true,
+      },
+    }),
+    db.ownerProfile.groupBy({
+      by: ["plan"],
+      where: {
+        plan: {
+          not: "FREE",
+        },
+      },
+      _count: {
+        _all: true,
+      },
+      _sum: {
+        planBaseAmount: true,
+        planDiscountAmount: true,
+        planFinalAmount: true,
+      },
+    }),
+    db.ownerProfile.groupBy({
+      by: ["billingCycle"],
+      where: {
+        plan: {
+          not: "FREE",
+        },
+      },
+      _count: {
+        _all: true,
+      },
+      _sum: {
+        planFinalAmount: true,
       },
     }),
     db.property.groupBy({
@@ -99,6 +139,104 @@ export async function getAdminReportsData() {
         createdAt: true,
         owner: {
           select: {
+            businessName: true,
+            displayName: true,
+            contactName: true,
+          },
+        },
+      },
+    }),
+    db.ownerPackageRequest.aggregate({
+      where: {
+        status: "APPROVED",
+      },
+      _count: {
+        _all: true,
+      },
+      _sum: {
+        baseAmount: true,
+        discountAmount: true,
+        finalAmount: true,
+      },
+    }),
+    db.ownerProfile.findMany({
+      where: {
+        plan: {
+          not: "FREE",
+        },
+        planExpiresAt: {
+          gte: now,
+          lte: expiringSoonDate,
+        },
+      },
+      orderBy: {
+        planExpiresAt: "asc",
+      },
+      take: 8,
+      select: {
+        id: true,
+        businessName: true,
+        displayName: true,
+        contactName: true,
+        plan: true,
+        planFinalAmount: true,
+        planExpiresAt: true,
+      },
+    }),
+    db.ownerProfile.findMany({
+      where: {
+        plan: {
+          not: "FREE",
+        },
+        planExpiresAt: {
+          lt: now,
+        },
+      },
+      orderBy: {
+        planExpiresAt: "asc",
+      },
+      take: 8,
+      select: {
+        id: true,
+        businessName: true,
+        displayName: true,
+        contactName: true,
+        plan: true,
+        planFinalAmount: true,
+        planExpiresAt: true,
+      },
+    }),
+    db.ownerPackageRequest.findMany({
+      where: {
+        discountAmount: {
+          gt: 0,
+        },
+      },
+      orderBy: [
+        {
+          reviewedAt: "desc",
+        },
+        {
+          createdAt: "desc",
+        },
+      ],
+      take: 8,
+      select: {
+        id: true,
+        requestedPlan: true,
+        billingCycle: true,
+        baseAmount: true,
+        discountType: true,
+        discountValue: true,
+        discountAmount: true,
+        finalAmount: true,
+        discountNote: true,
+        status: true,
+        reviewedAt: true,
+        createdAt: true,
+        owner: {
+          select: {
+            id: true,
             businessName: true,
             displayName: true,
             contactName: true,
@@ -194,6 +332,12 @@ export async function getAdminReportsData() {
       newLeads,
       convertedLeads,
       monthlyRevenue,
+      approvedPackageRevenue: approvedPackageTotals._sum.finalAmount ?? 0,
+      approvedPackageDiscounts: approvedPackageTotals._sum.discountAmount ?? 0,
+      approvedPackageBaseValue: approvedPackageTotals._sum.baseAmount ?? 0,
+      approvedPackageCount: approvedPackageTotals._count._all,
+      expiringSoonCount: expiringSubscriptions.length,
+      expiredSubscriptionCount: expiredSubscriptions.length,
       paidOwners: ownersByPlan
         .filter((row) => row.plan !== "FREE")
         .reduce((total, row) => total + row._count._all, 0),
@@ -202,6 +346,18 @@ export async function getAdminReportsData() {
       plan: row.plan,
       count: row._count._all,
       monthlyValue: row._count._all * planMonthlyValue[row.plan],
+    })),
+    ownerRevenueByPlan: ownerRevenueByPlan.map((row) => ({
+      plan: row.plan,
+      count: row._count._all,
+      baseAmount: row._sum.planBaseAmount ?? 0,
+      discountAmount: row._sum.planDiscountAmount ?? 0,
+      finalAmount: row._sum.planFinalAmount ?? 0,
+    })),
+    ownersByBillingCycle: ownersByBillingCycle.map((row) => ({
+      billingCycle: row.billingCycle,
+      count: row._count._all,
+      finalAmount: row._sum.planFinalAmount ?? 0,
     })),
     propertiesByStatus: propertiesByStatus.map((row) => ({
       status: row.status,
@@ -223,6 +379,19 @@ export async function getAdminReportsData() {
       .sort((a, b) => b.count - a.count),
     pendingProperties,
     packageRequests,
+    expiringSubscriptions: expiringSubscriptions.map((owner) => ({
+      ...owner,
+      ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
+    })),
+    expiredSubscriptions: expiredSubscriptions.map((owner) => ({
+      ...owner,
+      ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
+    })),
+    discountHistory: discountHistory.map((request) => ({
+      ...request,
+      ownerName:
+        request.owner.businessName ?? request.owner.displayName ?? request.owner.contactName ?? "Owner",
+    })),
     recentAuditLogs,
     riskOwners: riskOwners.map((owner) => ({
       ...owner,
