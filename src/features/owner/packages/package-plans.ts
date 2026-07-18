@@ -1,51 +1,145 @@
-export const ownerPackagePlans = ["FREE", "STARTER", "GROWTH", "PREMIUM"] as const;
+export const ownerPackagePlans = [
+  "FREE",
+  "STARTER",
+  "GROWTH",
+  "PREMIUM",
+  "ENTERPRISE",
+] as const;
+
+export const billingCycles = ["MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY"] as const;
+
+export const discountTypes = ["NONE", "PERCENT", "FIXED"] as const;
 
 export type OwnerPackagePlan = (typeof ownerPackagePlans)[number];
+export type BillingCycleValue = (typeof billingCycles)[number];
+export type DiscountTypeValue = (typeof discountTypes)[number];
 
 export const ownerPackagePlanLabels: Record<OwnerPackagePlan, string> = {
   FREE: "Free",
   STARTER: "Starter",
   GROWTH: "Growth",
-  PREMIUM: "Premium",
+  PREMIUM: "Pro",
+  ENTERPRISE: "Enterprise",
+};
+
+export const billingCycleLabels: Record<BillingCycleValue, string> = {
+  MONTHLY: "Monthly",
+  QUARTERLY: "Quarterly",
+  HALF_YEARLY: "6 months",
+  YEARLY: "Yearly",
+};
+
+export const billingCycleMonths: Record<BillingCycleValue, number> = {
+  MONTHLY: 1,
+  QUARTERLY: 3,
+  HALF_YEARLY: 6,
+  YEARLY: 12,
 };
 
 export const ownerPackagePlanConfig: Record<
   OwnerPackagePlan,
   {
+    prices: Record<BillingCycleValue, number>;
     propertyLimit: number;
+    dashboardLevel: "Basic" | "Advanced";
     whatsappLeadAccess: boolean;
+    callbackAccess: boolean;
     leadExportAccess: boolean;
+    listingLeadAccess: boolean;
+    criblyLeadAccess: boolean;
+    rankingPlacement: boolean;
+    mapAccess: boolean;
+    supportFromCribly: boolean;
+    verifiedByCriblyFee: number | null;
+    extraPropertyPrice: number | null;
     highlight: string;
     description: string;
   }
 > = {
   FREE: {
+    prices: { MONTHLY: 0, QUARTERLY: 0, HALF_YEARLY: 0, YEARLY: 0 },
     propertyLimit: 1,
+    dashboardLevel: "Basic",
     whatsappLeadAccess: false,
+    callbackAccess: false,
     leadExportAccess: false,
-    highlight: "For first listing",
-    description: "Start with one listing and basic lead management.",
+    listingLeadAccess: false,
+    criblyLeadAccess: false,
+    rankingPlacement: false,
+    mapAccess: false,
+    supportFromCribly: false,
+    verifiedByCriblyFee: 999,
+    extraPropertyPrice: null,
+    highlight: "Try CRIBLY",
+    description: "One listing with basic dashboard access. Best for testing the platform.",
   },
   STARTER: {
-    propertyLimit: 3,
+    prices: { MONTHLY: 999, QUARTERLY: 2999, HALF_YEARLY: 5999, YEARLY: 11999 },
+    propertyLimit: 1,
+    dashboardLevel: "Basic",
     whatsappLeadAccess: false,
+    callbackAccess: false,
     leadExportAccess: false,
-    highlight: "For small owners",
-    description: "Manage a small set of active PG or hostel listings.",
+    listingLeadAccess: false,
+    criblyLeadAccess: false,
+    rankingPlacement: false,
+    mapAccess: true,
+    supportFromCribly: true,
+    verifiedByCriblyFee: 999,
+    extraPropertyPrice: 699,
+    highlight: "For one verified listing",
+    description: "Adds map visibility, CRIBLY support, and verification support for one PG.",
   },
   GROWTH: {
-    propertyLimit: 10,
+    prices: { MONTHLY: 1999, QUARTERLY: 5999, HALF_YEARLY: 11999, YEARLY: 23999 },
+    propertyLimit: 1,
+    dashboardLevel: "Advanced",
     whatsappLeadAccess: true,
+    callbackAccess: true,
     leadExportAccess: true,
-    highlight: "Best for growing supply",
-    description: "Unlock WhatsApp leads and CSV export for faster follow-up.",
+    listingLeadAccess: true,
+    criblyLeadAccess: true,
+    rankingPlacement: false,
+    mapAccess: true,
+    supportFromCribly: true,
+    verifiedByCriblyFee: 999,
+    extraPropertyPrice: 1499,
+    highlight: "Best for lead conversion",
+    description: "Unlocks viewer leads, CRIBLY leads, WhatsApp/callback access, and advanced dashboard.",
   },
   PREMIUM: {
-    propertyLimit: 50,
+    prices: { MONTHLY: 3499, QUARTERLY: 10499, HALF_YEARLY: 20999, YEARLY: 41999 },
+    propertyLimit: 2,
+    dashboardLevel: "Advanced",
     whatsappLeadAccess: true,
+    callbackAccess: true,
     leadExportAccess: true,
-    highlight: "For operators",
-    description: "Scale listings with the highest limits and premium lead tools.",
+    listingLeadAccess: true,
+    criblyLeadAccess: true,
+    rankingPlacement: true,
+    mapAccess: true,
+    supportFromCribly: true,
+    verifiedByCriblyFee: 999,
+    extraPropertyPrice: 1499,
+    highlight: "For priority growth",
+    description: "Adds featured/ranking placement for owners who want more visibility.",
+  },
+  ENTERPRISE: {
+    prices: { MONTHLY: 9999, QUARTERLY: 29999, HALF_YEARLY: 59999, YEARLY: 119999 },
+    propertyLimit: 5,
+    dashboardLevel: "Advanced",
+    whatsappLeadAccess: true,
+    callbackAccess: true,
+    leadExportAccess: true,
+    listingLeadAccess: true,
+    criblyLeadAccess: true,
+    rankingPlacement: true,
+    mapAccess: true,
+    supportFromCribly: true,
+    verifiedByCriblyFee: 999,
+    extraPropertyPrice: 1499,
+    highlight: "For multi-property operators",
+    description: "Highest base limit with full revenue features for larger PG portfolios.",
   },
 };
 
@@ -58,4 +152,104 @@ export const packageRequestStatusLabels: Record<string, string> = {
 
 export function isOwnerPackagePlan(value: string): value is OwnerPackagePlan {
   return ownerPackagePlans.includes(value as OwnerPackagePlan);
+}
+
+export function isBillingCycle(value: string): value is BillingCycleValue {
+  return billingCycles.includes(value as BillingCycleValue);
+}
+
+export function isDiscountType(value: string): value is DiscountTypeValue {
+  return discountTypes.includes(value as DiscountTypeValue);
+}
+
+export function getPlanPrice(plan: OwnerPackagePlan, billingCycle: BillingCycleValue) {
+  return ownerPackagePlanConfig[plan].prices[billingCycle];
+}
+
+export function calculateDiscountAmount(
+  baseAmount: number,
+  discountType: DiscountTypeValue,
+  discountValue: number,
+) {
+  if (discountType === "PERCENT") {
+    return Math.min(baseAmount, Math.round((baseAmount * Math.max(discountValue, 0)) / 100));
+  }
+
+  if (discountType === "FIXED") {
+    return Math.min(baseAmount, Math.max(discountValue, 0));
+  }
+
+  return 0;
+}
+
+export function calculatePackageAmount(args: {
+  plan: OwnerPackagePlan;
+  billingCycle: BillingCycleValue;
+  discountType?: DiscountTypeValue;
+  discountValue?: number;
+}) {
+  const baseAmount = getPlanPrice(args.plan, args.billingCycle);
+  const discountType = args.discountType ?? "NONE";
+  const discountValue = args.discountValue ?? 0;
+  const discountAmount = calculateDiscountAmount(baseAmount, discountType, discountValue);
+
+  return {
+    baseAmount,
+    discountAmount,
+    finalAmount: Math.max(baseAmount - discountAmount, 0),
+  };
+}
+
+export function getPlanExpiryDate(startDate: Date, billingCycle: BillingCycleValue) {
+  const expiresAt = new Date(startDate);
+  expiresAt.setMonth(expiresAt.getMonth() + billingCycleMonths[billingCycle]);
+  return expiresAt;
+}
+
+export function getOwnerPlanNotifications(owner: {
+  plan: OwnerPackagePlan;
+  planExpiresAt?: Date | null;
+}) {
+  const notifications: Array<{
+    title: string;
+    message: string;
+    tone: "amber" | "rose" | "blue";
+  }> = [];
+  const now = Date.now();
+
+  if (owner.plan === "FREE") {
+    notifications.push({
+      title: "Activate a paid plan",
+      message: "Paid plans unlock map visibility, CRIBLY support, and lead access based on package.",
+      tone: "blue",
+    });
+  }
+
+  if (owner.plan === "STARTER") {
+    notifications.push({
+      title: "Upgrade for leads",
+      message: "Growth and above unlock WhatsApp/callback access and CRIBLY lead flow.",
+      tone: "blue",
+    });
+  }
+
+  if (owner.plan !== "FREE" && owner.planExpiresAt) {
+    const daysLeft = Math.ceil((owner.planExpiresAt.getTime() - now) / 86400000);
+
+    if (daysLeft < 0) {
+      notifications.push({
+        title: "Plan expired",
+        message: "Renew the package to keep paid visibility and lead access active.",
+        tone: "rose",
+      });
+    } else if (daysLeft <= 15) {
+      notifications.push({
+        title: "Plan expiring soon",
+        message: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left. Renew early to avoid lead access interruption.`,
+        tone: "amber",
+      });
+    }
+  }
+
+  return notifications;
 }

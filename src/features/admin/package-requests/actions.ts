@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { db } from "@/server/db";
-import { ownerPackagePlanConfig } from "@/features/owner/packages/package-plans";
+import {
+  billingCycles,
+  calculatePackageAmount,
+  discountTypes,
+  getPlanExpiryDate,
+  ownerPackagePlanConfig,
+} from "@/features/owner/packages/package-plans";
 
 export type AdminPackageRequestActionState = {
   ok: boolean;
@@ -14,6 +20,15 @@ export type AdminPackageRequestActionState = {
 const reviewPackageRequestSchema = z.object({
   requestId: z.string().min(1),
   decision: z.enum(["APPROVED", "REJECTED"]),
+  billingCycle: z.enum(billingCycles),
+  discountType: z.enum(discountTypes),
+  discountValue: z.coerce.number().int().min(0).max(1000000),
+  discountNote: z
+    .string()
+    .trim()
+    .max(200, "Discount note should be 200 characters or less.")
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
   adminNote: z
     .string()
     .trim()
@@ -43,6 +58,10 @@ export async function reviewAdminPackageRequest(
   const parsed = reviewPackageRequestSchema.safeParse({
     requestId: getText(formData, "requestId"),
     decision: getText(formData, "decision"),
+    billingCycle: getText(formData, "billingCycle"),
+    discountType: getText(formData, "discountType"),
+    discountValue: getText(formData, "discountValue"),
+    discountNote: getText(formData, "discountNote"),
     adminNote: getText(formData, "adminNote"),
   });
 
@@ -62,6 +81,7 @@ export async function reviewAdminPackageRequest(
       ownerId: true,
       requestedPlan: true,
       currentPlan: true,
+      billingCycle: true,
       status: true,
     },
   });
@@ -81,6 +101,17 @@ export async function reviewAdminPackageRequest(
   }
 
   const requestedConfig = ownerPackagePlanConfig[request.requestedPlan];
+  const startsAt = new Date();
+  const expiresAt =
+    parsed.data.decision === "APPROVED" && request.requestedPlan !== "FREE"
+      ? getPlanExpiryDate(startsAt, parsed.data.billingCycle)
+      : null;
+  const amount = calculatePackageAmount({
+    plan: request.requestedPlan,
+    billingCycle: parsed.data.billingCycle,
+    discountType: parsed.data.discountType,
+    discountValue: parsed.data.discountValue,
+  });
 
   await db.$transaction(async (tx) => {
     await tx.ownerPackageRequest.update({
@@ -89,9 +120,18 @@ export async function reviewAdminPackageRequest(
       },
       data: {
         status: parsed.data.decision,
+        billingCycle: parsed.data.billingCycle,
+        baseAmount: amount.baseAmount,
+        discountType: parsed.data.discountType,
+        discountValue: parsed.data.discountValue,
+        discountAmount: amount.discountAmount,
+        finalAmount: amount.finalAmount,
+        discountNote: parsed.data.discountNote ?? null,
+        startsAt: parsed.data.decision === "APPROVED" ? startsAt : null,
+        expiresAt,
         adminNote: parsed.data.adminNote ?? null,
         reviewedById: admin.id,
-        reviewedAt: new Date(),
+        reviewedAt: startsAt,
       },
     });
 
@@ -105,8 +145,15 @@ export async function reviewAdminPackageRequest(
           propertyLimit: requestedConfig.propertyLimit,
           whatsappLeadAccess: requestedConfig.whatsappLeadAccess,
           leadExportAccess: requestedConfig.leadExportAccess,
-          planStartedAt: new Date(),
-          planExpiresAt: null,
+          billingCycle: parsed.data.billingCycle,
+          planBaseAmount: amount.baseAmount,
+          planDiscountAmount: amount.discountAmount,
+          planFinalAmount: amount.finalAmount,
+          discountType: parsed.data.discountType,
+          discountValue: parsed.data.discountValue,
+          discountNote: parsed.data.discountNote ?? null,
+          planStartedAt: startsAt,
+          planExpiresAt: expiresAt,
         },
       });
     }
@@ -124,6 +171,10 @@ export async function reviewAdminPackageRequest(
           currentPlan: request.currentPlan,
           requestedPlan: request.requestedPlan,
           decision: parsed.data.decision,
+          billingCycle: parsed.data.billingCycle,
+          baseAmount: amount.baseAmount,
+          discountAmount: amount.discountAmount,
+          finalAmount: amount.finalAmount,
         },
       },
     });

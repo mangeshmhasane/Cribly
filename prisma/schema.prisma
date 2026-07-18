@@ -43,6 +43,7 @@ enum OwnerPlan {
   STARTER
   GROWTH
   PREMIUM
+  ENTERPRISE
 }
 
 enum PackageRequestStatus {
@@ -50,6 +51,19 @@ enum PackageRequestStatus {
   APPROVED
   REJECTED
   CANCELLED
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+}
+
+enum DiscountType {
+  NONE
+  PERCENT
+  FIXED
 }
 
 enum PropertyStatus {
@@ -193,6 +207,13 @@ model OwnerProfile {
   propertyLimit      Int                     @default(1)
   whatsappLeadAccess Boolean                 @default(false)
   leadExportAccess   Boolean                 @default(false)
+  billingCycle       BillingCycle            @default(MONTHLY)
+  planBaseAmount     Int                     @default(0)
+  planDiscountAmount Int                     @default(0)
+  planFinalAmount    Int                     @default(0)
+  discountType       DiscountType            @default(NONE)
+  discountValue      Int                     @default(0)
+  discountNote       String?
   planStartedAt      DateTime?
   planExpiresAt      DateTime?
   verifiedAt         DateTime?
@@ -217,6 +238,15 @@ model OwnerPackageRequest {
   requestedPlan   OwnerPlan
   currentPlan     OwnerPlan
   status          PackageRequestStatus @default(PENDING)
+  billingCycle    BillingCycle         @default(MONTHLY)
+  baseAmount      Int?
+  discountType    DiscountType         @default(NONE)
+  discountValue   Int                  @default(0)
+  discountAmount  Int?
+  finalAmount     Int?
+  discountNote    String?
+  startsAt        DateTime?
+  expiresAt       DateTime?
   message         String?
   adminNote       String?
   reviewedById    String?

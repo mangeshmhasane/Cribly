@@ -1,0 +1,25 @@
+ALTER TYPE "OwnerPlan" ADD VALUE IF NOT EXISTS 'ENTERPRISE';
+
+CREATE TYPE "BillingCycle" AS ENUM ('MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'YEARLY');
+
+CREATE TYPE "DiscountType" AS ENUM ('NONE', 'PERCENT', 'FIXED');
+
+ALTER TABLE "owner_profiles"
+ADD COLUMN "billingCycle" "BillingCycle" NOT NULL DEFAULT 'MONTHLY',
+ADD COLUMN "planBaseAmount" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "planDiscountAmount" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "planFinalAmount" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "discountType" "DiscountType" NOT NULL DEFAULT 'NONE',
+ADD COLUMN "discountValue" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "discountNote" TEXT;
+
+ALTER TABLE "owner_package_requests"
+ADD COLUMN "billingCycle" "BillingCycle" NOT NULL DEFAULT 'MONTHLY',
+ADD COLUMN "baseAmount" INTEGER,
+ADD COLUMN "discountType" "DiscountType" NOT NULL DEFAULT 'NONE',
+ADD COLUMN "discountValue" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "discountAmount" INTEGER,
+ADD COLUMN "finalAmount" INTEGER,
+ADD COLUMN "discountNote" TEXT,
+ADD COLUMN "startsAt" TIMESTAMP(3),
+ADD COLUMN "expiresAt" TIMESTAMP(3);

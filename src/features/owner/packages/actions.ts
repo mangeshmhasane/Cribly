@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
-import { ownerPackagePlans } from "./package-plans";
+import { billingCycles, calculatePackageAmount, ownerPackagePlans } from "./package-plans";
 
 export type OwnerPackageActionState = {
   ok: boolean;
@@ -13,6 +13,7 @@ export type OwnerPackageActionState = {
 
 const requestPackageSchema = z.object({
   requestedPlan: z.enum(ownerPackagePlans),
+  billingCycle: z.enum(billingCycles),
   message: z
     .string()
     .trim()
@@ -41,6 +42,7 @@ export async function requestOwnerPackageUpgrade(
 
   const parsed = requestPackageSchema.safeParse({
     requestedPlan: getText(formData, "requestedPlan"),
+    billingCycle: getText(formData, "billingCycle"),
     message: getText(formData, "message"),
   });
 
@@ -52,9 +54,19 @@ export async function requestOwnerPackageUpgrade(
   }
 
   if (parsed.data.requestedPlan === owner.plan) {
+    const ownerCycle = owner.billingCycle ?? "MONTHLY";
+    if (parsed.data.billingCycle === ownerCycle) {
+      return {
+        ok: false,
+        message: "You are already on this package and billing cycle.",
+      };
+    }
+  }
+
+  if (parsed.data.requestedPlan === "FREE") {
     return {
       ok: false,
-      message: "You are already on this package.",
+      message: "Free plan does not need an upgrade request.",
     };
   }
 
@@ -75,11 +87,20 @@ export async function requestOwnerPackageUpgrade(
     };
   }
 
+  const amount = calculatePackageAmount({
+    plan: parsed.data.requestedPlan,
+    billingCycle: parsed.data.billingCycle,
+  });
+
   await db.ownerPackageRequest.create({
     data: {
       ownerId: owner.id,
       currentPlan: owner.plan,
       requestedPlan: parsed.data.requestedPlan,
+      billingCycle: parsed.data.billingCycle,
+      baseAmount: amount.baseAmount,
+      discountAmount: 0,
+      finalAmount: amount.finalAmount,
       message: parsed.data.message,
     },
   });

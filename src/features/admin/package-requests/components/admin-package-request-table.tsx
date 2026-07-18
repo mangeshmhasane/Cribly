@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import {
+  billingCycleLabels,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
   packageRequestStatusLabels,
@@ -74,19 +75,32 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                   <p className="mt-1 font-semibold">
                     {ownerPackagePlanLabels[request.requestedPlan]}
                   </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {billingCycleLabels[request.billingCycle]}
+                  </p>
                 </div>
                 <div className="rounded-md bg-muted p-3">
-                  <p className="text-muted-foreground">Owner usage</p>
+                  <p className="text-muted-foreground">Amount</p>
                   <p className="mt-1 font-semibold">
-                    {request.owner._count.properties} properties, {request.owner._count.leads} leads
+                    ₹{(request.finalAmount ?? request.baseAmount ?? 0).toLocaleString("en-IN")}
                   </p>
+                  {request.discountAmount ? (
+                    <p className="mt-1 text-xs text-emerald-700">
+                      Discount ₹{request.discountAmount.toLocaleString("en-IN")}
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
-              <div className="grid gap-2 text-sm text-muted-foreground md:grid-cols-3">
+              <div className="grid gap-2 text-sm text-muted-foreground md:grid-cols-4">
+                <span>
+                  Usage: {request.owner._count.properties} properties, {request.owner._count.leads} leads
+                </span>
                 <span>{requestedConfig.propertyLimit} listing limit</span>
                 <span>WhatsApp: {requestedConfig.whatsappLeadAccess ? "Enabled" : "Disabled"}</span>
-                <span>Export: {requestedConfig.leadExportAccess ? "Enabled" : "Disabled"}</span>
+                <span>
+                  Expires: {request.owner.planExpiresAt ? formatDate(request.owner.planExpiresAt) : "Not set"}
+                </span>
               </div>
 
               {request.message ? (
@@ -112,7 +126,12 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
               </div>
             </div>
 
-            <AdminPackageRequestReviewForm requestId={request.id} disabled={!isPending} />
+            <AdminPackageRequestReviewForm
+              requestId={request.id}
+              requestedPlan={request.requestedPlan}
+              defaultBillingCycle={request.billingCycle}
+              disabled={!isPending}
+            />
           </article>
         );
       })}

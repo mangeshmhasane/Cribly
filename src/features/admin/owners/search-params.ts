@@ -29,7 +29,7 @@ const verificationStatuses = [
   "SUSPENDED",
 ] as const;
 
-const ownerPlans = ["FREE", "STARTER", "GROWTH", "PREMIUM"] as const;
+const ownerPlans = ["FREE", "STARTER", "GROWTH", "PREMIUM", "ENTERPRISE"] as const;
 const accountStatuses = ["ACTIVE", "INACTIVE", "SUSPENDED"] as const;
 
 export function parseAdminOwnerFilters(

@@ -4,8 +4,9 @@ import { db } from "@/server/db";
 const planMonthlyValue = {
   FREE: 0,
   STARTER: 999,
-  GROWTH: 2999,
-  PREMIUM: 5999,
+  GROWTH: 1999,
+  PREMIUM: 3499,
+  ENTERPRISE: 9999,
 } as const;
 
 export async function getAdminReportsData() {

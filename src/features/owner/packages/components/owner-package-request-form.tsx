@@ -3,11 +3,16 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
+import { formatInr } from "@/lib/format";
 import { requestOwnerPackageUpgrade, type OwnerPackageActionState } from "../actions";
 import {
+  billingCycleLabels,
+  billingCycles,
+  calculatePackageAmount,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
   ownerPackagePlans,
+  type BillingCycleValue,
   type OwnerPackagePlan,
 } from "../package-plans";
 
@@ -36,15 +41,18 @@ export function OwnerPackageRequestForm({
   pendingPlan,
 }: OwnerPackageRequestFormProps) {
   const [selectedPlan, setSelectedPlan] = useState<OwnerPackagePlan>("GROWTH");
+  const [billingCycle, setBillingCycle] = useState<BillingCycleValue>("MONTHLY");
   const [state, formAction] = useActionState(requestOwnerPackageUpgrade, initialState);
   const selectedConfig = ownerPackagePlanConfig[selectedPlan];
-  const requestDisabled = Boolean(pendingPlan) || selectedPlan === currentPlan;
+  const amount = calculatePackageAmount({ plan: selectedPlan, billingCycle });
+  const requestDisabled = Boolean(pendingPlan) || selectedPlan === "FREE";
 
   return (
     <form action={formAction} className="grid gap-5">
       <input type="hidden" name="requestedPlan" value={selectedPlan} />
+      <input type="hidden" name="billingCycle" value={billingCycle} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {ownerPackagePlans.map((plan) => {
           const config = ownerPackagePlanConfig[plan];
           const isCurrent = plan === currentPlan;
@@ -64,6 +72,10 @@ export function OwnerPackageRequestForm({
                 <div>
                   <h2 className="text-xl font-semibold">{ownerPackagePlanLabels[plan]}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{config.highlight}</p>
+                  <p className="mt-3 text-2xl font-semibold">
+                    {formatInr(config.prices.MONTHLY)}
+                    <span className="text-sm font-normal text-muted-foreground"> / month</span>
+                  </p>
                 </div>
                 {isCurrent ? (
                   <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
@@ -79,8 +91,9 @@ export function OwnerPackageRequestForm({
               <p className="text-sm leading-6 text-muted-foreground">{config.description}</p>
               <div className="grid gap-2 text-sm">
                 <span>{config.propertyLimit} property listings</span>
+                <span>{config.dashboardLevel} dashboard</span>
                 <span>WhatsApp leads: {config.whatsappLeadAccess ? "Included" : "Not included"}</span>
-                <span>Lead export: {config.leadExportAccess ? "Included" : "Not included"}</span>
+                <span>CRIBLY leads: {config.criblyLeadAccess ? "Included" : "Not included"}</span>
               </div>
             </button>
           );
@@ -93,9 +106,32 @@ export function OwnerPackageRequestForm({
             Request {ownerPackagePlanLabels[selectedPlan]}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {selectedConfig.propertyLimit} listings, WhatsApp{" "}
-            {selectedConfig.whatsappLeadAccess ? "enabled" : "disabled"}, export{" "}
-            {selectedConfig.leadExportAccess ? "enabled" : "disabled"}.
+            {selectedConfig.propertyLimit} listings, {selectedConfig.dashboardLevel.toLowerCase()} dashboard,
+            WhatsApp/callback {selectedConfig.whatsappLeadAccess ? "enabled" : "disabled"}, and{" "}
+            {selectedConfig.rankingPlacement ? "featured placement" : "standard ranking"}.
+          </p>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-4">
+          {billingCycles.map((cycle) => (
+            <button
+              key={cycle}
+              type="button"
+              onClick={() => setBillingCycle(cycle)}
+              className={`rounded-md border px-3 py-2 text-left text-sm ${
+                billingCycle === cycle ? "border-primary bg-primary/10" : "bg-background"
+              }`}
+            >
+              <span className="font-semibold">{billingCycleLabels[cycle]}</span>
+              <span className="mt-1 block text-muted-foreground">
+                {formatInr(selectedConfig.prices[cycle])}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="rounded-md border bg-background p-3 text-sm">
+          <p className="font-semibold">Request amount: {formatInr(amount.finalAmount)}</p>
+          <p className="mt-1 text-muted-foreground">
+            Admin can approve, reject, or apply a discount before activating the plan.
           </p>
         </div>
         <textarea

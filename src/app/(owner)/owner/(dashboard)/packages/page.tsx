@@ -9,10 +9,13 @@ import { OwnerPackageRequestForm } from "@/features/owner/packages/components/ow
 import { OwnerPackageRequestHistory } from "@/features/owner/packages/components/owner-package-request-history";
 import { getOwnerPackagePageData } from "@/features/owner/packages/queries";
 import {
+  billingCycleLabels,
+  getOwnerPlanNotifications,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
   ownerPackagePlans,
 } from "@/features/owner/packages/package-plans";
+import { formatInr } from "@/lib/format";
 
 function formatDateValue(value: Date | null | undefined) {
   if (!value) {
@@ -36,6 +39,10 @@ export default async function OwnerPackagesPage() {
       />
     );
   }
+  const notifications = getOwnerPlanNotifications({
+    plan: data.owner.plan,
+    planExpiresAt: data.owner.planExpiresAt,
+  });
 
   return (
     <div className="grid gap-6">
@@ -66,13 +73,46 @@ export default async function OwnerPackagesPage() {
         </div>
       </CommandHero>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {notifications.length > 0 ? (
+        <section className="grid gap-3 md:grid-cols-2">
+          {notifications.map((notification) => (
+            <div
+              key={notification.title}
+              className={`rounded-lg border p-4 ${
+                notification.tone === "rose"
+                  ? "border-rose-200 bg-rose-50 text-rose-950"
+                  : notification.tone === "amber"
+                    ? "border-amber-200 bg-amber-50 text-amber-950"
+                    : "border-blue-200 bg-blue-50 text-blue-950"
+              }`}
+            >
+              <p className="font-semibold">{notification.title}</p>
+              <p className="mt-1 text-sm opacity-80">{notification.message}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard
           label="Current package"
           value={ownerPackagePlanLabels[data.owner.plan]}
-          helper={`Started ${formatDateValue(data.owner.planStartedAt)}`}
+          helper={`${billingCycleLabels[data.owner.billingCycle]} - expires ${formatDateValue(
+            data.owner.planExpiresAt,
+          )}`}
           icon={Crown}
           tone="purple"
+        />
+        <MetricCard
+          label="Current billing"
+          value={formatInr(data.owner.planFinalAmount)}
+          helper={
+            data.owner.planDiscountAmount > 0
+              ? `${formatInr(data.owner.planDiscountAmount)} discount applied`
+              : `Started ${formatDateValue(data.owner.planStartedAt)}`
+          }
+          icon={PackageCheck}
+          tone="amber"
         />
         <MetricCard
           label="Property limit"
@@ -99,9 +139,9 @@ export default async function OwnerPackagesPage() {
 
       <SectionCard
         title="Choose a plan that fits you"
-        description="Demo package cards styled like the subscription reference. Final pricing can be adjusted later."
+        description="Pricing follows the revised CRIBLY revenue model. Final discount is controlled by admin approval."
       >
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {ownerPackagePlans.map((plan) => {
             const config = ownerPackagePlanConfig[plan];
             const isCurrent = plan === data.owner.plan;
@@ -124,6 +164,10 @@ export default async function OwnerPackagesPage() {
                     </span>
                   ) : null}
                 </div>
+                <p className="mt-3 text-2xl font-semibold">
+                  {formatInr(config.prices.MONTHLY)}
+                  <span className="text-sm font-normal text-muted-foreground"> / month</span>
+                </p>
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">{config.description}</p>
                 <div className="mt-4 grid gap-2 text-sm">
                   <p className="flex items-center gap-2">
@@ -132,11 +176,19 @@ export default async function OwnerPackagesPage() {
                   </p>
                   <p className="flex items-center gap-2">
                     <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    {config.dashboardLevel} dashboard
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                     {config.whatsappLeadAccess ? "WhatsApp lead access" : "Standard lead view"}
                   </p>
                   <p className="flex items-center gap-2">
                     <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                     {config.leadExportAccess ? "Lead export included" : "Manual lead handling"}
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                    {config.rankingPlacement ? "Featured placement" : "Standard listing rank"}
                   </p>
                 </div>
               </div>

@@ -3,7 +3,7 @@ import { z } from "zod";
 export const adminOwnerControlsSchema = z.object({
   ownerId: z.string().min(1),
   verificationStatus: z.enum(["PENDING", "UNDER_REVIEW", "VERIFIED", "REJECTED", "SUSPENDED"]),
-  plan: z.enum(["FREE", "STARTER", "GROWTH", "PREMIUM"]),
+  plan: z.enum(["FREE", "STARTER", "GROWTH", "PREMIUM", "ENTERPRISE"]),
   propertyLimit: z.coerce.number().int().min(0).max(500),
   whatsappLeadAccess: z
     .enum(["true", "false"])
@@ -25,7 +25,7 @@ export const createAdminOwnerSchema = z
     password: z.string().min(8, "Password must be at least 8 characters."),
     confirmPassword: z.string(),
     verificationStatus: z.enum(["PENDING", "UNDER_REVIEW", "VERIFIED", "REJECTED", "SUSPENDED"]),
-    plan: z.enum(["FREE", "STARTER", "GROWTH", "PREMIUM"]),
+    plan: z.enum(["FREE", "STARTER", "GROWTH", "PREMIUM", "ENTERPRISE"]),
     propertyLimit: z.coerce.number().int().min(0).max(500),
     whatsappLeadAccess: z
       .enum(["true", "false"])

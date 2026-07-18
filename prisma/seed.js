@@ -253,10 +253,49 @@ const genders = ["MALE", "FEMALE", "UNISEX", "UNISEX"];
 const propertyTypes = ["PG", "HOSTEL", "CO_LIVING", "PG"];
 const propertyStatuses = ["APPROVED", "APPROVED", "APPROVED", "APPROVED", "PENDING_REVIEW", "DRAFT", "REJECTED"];
 const ownerStatuses = ["VERIFIED", "VERIFIED", "UNDER_REVIEW", "PENDING", "VERIFIED", "REJECTED"];
-const ownerPlans = ["FREE", "STARTER", "GROWTH", "PREMIUM"];
+const ownerPlans = ["FREE", "STARTER", "GROWTH", "PREMIUM", "ENTERPRISE"];
+const billingCycles = ["MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY"];
+const planPrices = {
+  FREE: { MONTHLY: 0, QUARTERLY: 0, HALF_YEARLY: 0, YEARLY: 0 },
+  STARTER: { MONTHLY: 999, QUARTERLY: 2999, HALF_YEARLY: 5999, YEARLY: 11999 },
+  GROWTH: { MONTHLY: 1999, QUARTERLY: 5999, HALF_YEARLY: 11999, YEARLY: 23999 },
+  PREMIUM: { MONTHLY: 3499, QUARTERLY: 10499, HALF_YEARLY: 20999, YEARLY: 41999 },
+  ENTERPRISE: { MONTHLY: 9999, QUARTERLY: 29999, HALF_YEARLY: 59999, YEARLY: 119999 },
+};
+const planPropertyLimits = {
+  FREE: 1,
+  STARTER: 1,
+  GROWTH: 1,
+  PREMIUM: 2,
+  ENTERPRISE: 5,
+};
+const billingCycleMonths = {
+  MONTHLY: 1,
+  QUARTERLY: 3,
+  HALF_YEARLY: 6,
+  YEARLY: 12,
+};
 const leadStatuses = ["NEW", "CONTACTED", "VISIT_SCHEDULED", "BOOKED", "CONVERTED", "LOST", "ASSIGNED", "CLOSED", "SPAM"];
 const leadTypes = ["PROPERTY_INQUIRY", "CALLBACK_REQUEST", "VISIT_REQUEST", "PROPERTY_INQUIRY", "REQUEST_PG"];
 const seekerOccupations = ["Student", "Software Engineer", "Analyst", "Designer", "Intern", "Sales Executive"];
+
+function getPlanDiscount(serial, baseAmount) {
+  if (serial % 10 === 0) {
+    return { discountType: "PERCENT", discountValue: 10, discountAmount: Math.round(baseAmount * 0.1) };
+  }
+
+  if (serial % 7 === 0) {
+    return { discountType: "FIXED", discountValue: Math.min(baseAmount, 500), discountAmount: Math.min(baseAmount, 500) };
+  }
+
+  return { discountType: "NONE", discountValue: 0, discountAmount: 0 };
+}
+
+function addMonths(date, months) {
+  const next = new Date(date);
+  next.setMonth(next.getMonth() + months);
+  return next;
+}
 
 function buildOwners() {
   return Array.from({ length: OWNER_COUNT }, (_, index) => {
@@ -266,6 +305,9 @@ function buildOwners() {
     const name = `${firstName} ${lastName}`;
     const businessName = `${businessPrefixes[index % businessPrefixes.length]} ${businessSuffixes[(index * 2) % businessSuffixes.length]} ${pad(serial, 2)}`;
     const plan = ownerPlans[index % ownerPlans.length];
+    const billingCycle = billingCycles[index % billingCycles.length];
+    const baseAmount = planPrices[plan][billingCycle];
+    const discount = getPlanDiscount(serial, baseAmount);
 
     return {
       serial,
@@ -281,9 +323,15 @@ function buildOwners() {
       contactPhone: toPhone("98", serial),
       verificationStatus: ownerStatuses[index % ownerStatuses.length],
       plan,
-      propertyLimit: 1,
-      whatsappLeadAccess: plan === "GROWTH" || plan === "PREMIUM",
-      leadExportAccess: plan === "GROWTH" || plan === "PREMIUM",
+      billingCycle,
+      propertyLimit: planPropertyLimits[plan],
+      whatsappLeadAccess: plan === "GROWTH" || plan === "PREMIUM" || plan === "ENTERPRISE",
+      leadExportAccess: plan === "GROWTH" || plan === "PREMIUM" || plan === "ENTERPRISE",
+      planBaseAmount: baseAmount,
+      planDiscountAmount: discount.discountAmount,
+      planFinalAmount: Math.max(baseAmount - discount.discountAmount, 0),
+      discountType: discount.discountType,
+      discountValue: discount.discountValue,
     };
   });
 }
@@ -587,8 +635,25 @@ async function seedOwners() {
             propertyLimit: owner.propertyLimit,
             whatsappLeadAccess: owner.whatsappLeadAccess,
             leadExportAccess: owner.leadExportAccess,
-            planStartedAt: new Date(Date.now() - 20 * 86400000),
-            planExpiresAt: owner.plan === "FREE" ? null : new Date(Date.now() + 35 * 86400000),
+            billingCycle: owner.billingCycle,
+            planBaseAmount: owner.planBaseAmount,
+            planDiscountAmount: owner.planDiscountAmount,
+            planFinalAmount: owner.planFinalAmount,
+            discountType: owner.discountType,
+            discountValue: owner.discountValue,
+            discountNote: owner.planDiscountAmount > 0 ? "Seed discount for demo revenue workflow." : null,
+            planStartedAt: owner.plan === "FREE" ? null : new Date(Date.now() - 20 * 86400000),
+            planExpiresAt:
+              owner.plan === "FREE"
+                ? null
+                : owner.serial % 13 === 0
+                  ? new Date(Date.now() - 2 * 86400000)
+                  : owner.serial % 8 === 0
+                    ? new Date(Date.now() + 7 * 86400000)
+                    : addMonths(
+                        new Date(Date.now() - 20 * 86400000),
+                        billingCycleMonths[owner.billingCycle],
+                      ),
             verifiedAt: owner.verificationStatus === "VERIFIED" ? new Date(Date.now() - 10 * 86400000) : null,
           },
         },
@@ -638,16 +703,31 @@ async function seedOwnerDocumentsAndPackages() {
   }
 
   for (const owner of ownerSeeds.filter((entry, index) => index % 6 === 0)) {
+    const requestedPlan = owner.plan === "ENTERPRISE" ? "PREMIUM" : owner.plan === "PREMIUM" ? "GROWTH" : "PREMIUM";
+    const billingCycle = billingCycles[owner.serial % billingCycles.length];
+    const baseAmount = planPrices[requestedPlan][billingCycle];
+    const discount = getPlanDiscount(owner.serial + 3, baseAmount);
+    const status = owner.serial % 12 === 0 ? "APPROVED" : owner.serial % 18 === 0 ? "REJECTED" : "PENDING";
+    const reviewedAt = status === "APPROVED" ? new Date(Date.now() - owner.serial * 3600000) : null;
     await prisma.ownerPackageRequest.create({
       data: {
         ownerId: owner.ownerId,
         currentPlan: owner.plan,
-        requestedPlan: owner.plan === "PREMIUM" ? "GROWTH" : "PREMIUM",
-        status: owner.serial % 12 === 0 ? "APPROVED" : owner.serial % 18 === 0 ? "REJECTED" : "PENDING",
+        requestedPlan,
+        status,
+        billingCycle,
+        baseAmount,
+        discountType: discount.discountType,
+        discountValue: discount.discountValue,
+        discountAmount: discount.discountAmount,
+        finalAmount: Math.max(baseAmount - discount.discountAmount, 0),
+        discountNote: discount.discountAmount > 0 ? "Introductory discount approved by admin." : null,
+        startsAt: reviewedAt,
+        expiresAt: reviewedAt ? addMonths(reviewedAt, billingCycleMonths[billingCycle]) : null,
         message: "Seed request for package and payment workflow testing.",
-        adminNote: owner.serial % 12 === 0 ? "Approved in seed data." : null,
-        reviewedById: owner.serial % 12 === 0 ? "seed_admin_1" : null,
-        reviewedAt: owner.serial % 12 === 0 ? new Date(Date.now() - owner.serial * 3600000) : null,
+        adminNote: status === "APPROVED" ? "Approved in seed data." : null,
+        reviewedById: status === "APPROVED" ? "seed_admin_1" : null,
+        reviewedAt,
       },
     });
   }

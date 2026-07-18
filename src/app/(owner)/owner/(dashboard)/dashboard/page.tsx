@@ -19,7 +19,10 @@ import {
   leadTypeLabels,
   ownerLeadStatusLabels,
 } from "@/features/owner/leads/lead-status";
-import { ownerPackagePlanLabels } from "@/features/owner/packages/package-plans";
+import {
+  getOwnerPlanNotifications,
+  ownerPackagePlanLabels,
+} from "@/features/owner/packages/package-plans";
 import { formatDate, formatInr } from "@/lib/format";
 
 function getStatusLabel(status: string) {
@@ -65,6 +68,10 @@ export default async function OwnerDashboardPage() {
     "Owner";
   const monthlyLeadValue = stats.totalLeads * 299;
   const propertyLimit = Math.max(dashboard.owner.propertyLimit, 1);
+  const planNotifications = getOwnerPlanNotifications({
+    plan: dashboard.owner.plan,
+    planExpiresAt: dashboard.owner.planExpiresAt,
+  });
 
   return (
     <div className="grid gap-6">
@@ -90,6 +97,27 @@ export default async function OwnerDashboardPage() {
           </>
         }
       />
+
+      {planNotifications.length > 0 ? (
+        <section className="grid gap-3 md:grid-cols-2">
+          {planNotifications.map((notification) => (
+            <Link
+              key={notification.title}
+              href="/owner/packages"
+              className={`rounded-lg border p-4 transition-colors hover:border-primary/60 ${
+                notification.tone === "rose"
+                  ? "border-rose-200 bg-rose-50 text-rose-950"
+                  : notification.tone === "amber"
+                    ? "border-amber-200 bg-amber-50 text-amber-950"
+                    : "border-blue-200 bg-blue-50 text-blue-950"
+              }`}
+            >
+              <p className="font-semibold">{notification.title}</p>
+              <p className="mt-1 text-sm opacity-80">{notification.message}</p>
+            </Link>
+          ))}
+        </section>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard

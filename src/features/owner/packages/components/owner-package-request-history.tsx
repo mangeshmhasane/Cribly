@@ -1,6 +1,10 @@
 import { formatDate } from "@/lib/format";
 import type { OwnerPackagePageData } from "../queries";
-import { ownerPackagePlanLabels, packageRequestStatusLabels } from "../package-plans";
+import {
+  billingCycleLabels,
+  ownerPackagePlanLabels,
+  packageRequestStatusLabels,
+} from "../package-plans";
 
 type OwnerPackageRequestHistoryProps = {
   requests: OwnerPackagePageData["packageRequests"];
@@ -34,8 +38,9 @@ export function OwnerPackageRequestHistory({ requests }: OwnerPackageRequestHist
             <thead className="bg-muted text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">Request</th>
+                <th className="px-4 py-3 font-medium">Billing</th>
+                <th className="px-4 py-3 font-medium">Amount</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Message</th>
                 <th className="px-4 py-3 font-medium">Date</th>
               </tr>
             </thead>
@@ -52,6 +57,27 @@ export function OwnerPackageRequestHistory({ requests }: OwnerPackageRequestHist
                         Admin note: {request.adminNote}
                       </p>
                     ) : null}
+                    {request.message ? (
+                      <p className="mt-1 text-xs text-muted-foreground">{request.message}</p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p>{billingCycleLabels[request.billingCycle]}</p>
+                    {request.expiresAt ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Expires {formatDate(request.expiresAt)}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold">
+                      ₹{(request.finalAmount ?? request.baseAmount ?? 0).toLocaleString("en-IN")}
+                    </p>
+                    {request.discountAmount ? (
+                      <p className="mt-1 text-xs text-emerald-700">
+                        Discount ₹{request.discountAmount.toLocaleString("en-IN")}
+                      </p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     <span
@@ -61,9 +87,6 @@ export function OwnerPackageRequestHistory({ requests }: OwnerPackageRequestHist
                     >
                       {packageRequestStatusLabels[request.status] ?? request.status}
                     </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {request.message ?? "No message"}
                   </td>
                   <td className="px-4 py-3">{formatDate(request.createdAt)}</td>
                 </tr>

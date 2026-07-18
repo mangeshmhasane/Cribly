@@ -10,12 +10,14 @@ export const ownerPlanLabels: Record<string, string> = {
   FREE: "Free",
   STARTER: "Starter",
   GROWTH: "Growth",
-  PREMIUM: "Premium",
+  PREMIUM: "Pro",
+  ENTERPRISE: "Enterprise",
 };
 
 export const ownerPlanDefaults: Record<string, number> = {
   FREE: 1,
-  STARTER: 3,
-  GROWTH: 10,
-  PREMIUM: 50,
+  STARTER: 1,
+  GROWTH: 1,
+  PREMIUM: 2,
+  ENTERPRISE: 5,
 };
