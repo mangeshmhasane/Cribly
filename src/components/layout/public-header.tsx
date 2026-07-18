@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, LogOut, UserRound } from "lucide-react";
+import { ClipboardList, Heart, LogOut, UserRound } from "lucide-react";
 import { CriblyLogo } from "@/components/brand/cribly-logo";
 
 type PublicHeaderProps = {
@@ -100,6 +100,15 @@ export function PublicHeader({
                   >
                     <ClipboardList className="h-4 w-4" aria-hidden="true" />
                     My Requests
+                  </Link>
+                  <Link
+                    href="/account/saved"
+                    role="menuitem"
+                    onClick={() => setIsAccountOpen(false)}
+                    className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-accent"
+                  >
+                    <Heart className="h-4 w-4" aria-hidden="true" />
+                    Saved PGs
                   </Link>
                   <form action="/logout" method="post">
                     <button

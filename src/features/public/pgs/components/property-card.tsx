@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Building2, MapPin, ShieldCheck } from "lucide-react";
 import { formatInr } from "@/lib/format";
 import type { PublicPropertyCardData } from "../queries";
+import { SharePropertyButton } from "./share-property-button";
+import { WishlistButton } from "./wishlist-button";
 import {
   genderAllowedLabels,
   propertyTypeLabels,
@@ -71,17 +73,31 @@ export function PropertyCard({ property }: PropertyCardProps) {
   return (
     <article className="overflow-hidden rounded-lg border bg-card shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
       <div className="group relative aspect-[4/3] bg-muted">
-        <PropertyImage
-          src={property.coverImageUrl}
-          alt={property.coverImageAlt ?? property.title}
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-        />
+        <Link
+          href={`/pgs/${property.slug}`}
+          className="absolute inset-0"
+          aria-label={`View ${property.title}`}
+        >
+          <PropertyImage
+            src={property.coverImageUrl}
+            alt={property.coverImageAlt ?? property.title}
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          />
+        </Link>
         {property.isVerified ? (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Verified
           </span>
         ) : null}
+        <div className="absolute right-3 top-3 flex items-center gap-2">
+          <WishlistButton
+            propertyId={property.id}
+            slug={property.slug}
+            initialSaved={Boolean(property.isSaved)}
+          />
+          <SharePropertyButton title={property.title} slug={property.slug} />
+        </div>
       </div>
 
       <div className="grid gap-4 p-4">
@@ -145,22 +161,33 @@ export function PropertyListCard({ property }: PropertyCardProps) {
 
   return (
     <article className="grid overflow-hidden rounded-lg border bg-card shadow-sm transition hover:border-primary/50 md:grid-cols-[220px_minmax(0,1fr)_190px]">
-      <Link
-        href={`/pgs/${property.slug}`}
-        className="group relative block min-h-56 bg-muted md:min-h-full"
-      >
+      <div className="group relative min-h-56 bg-muted md:min-h-full">
+        <Link
+          href={`/pgs/${property.slug}`}
+          className="absolute inset-0"
+          aria-label={`View ${property.title}`}
+        >
         <PropertyImage
           src={property.coverImageUrl}
           alt={property.coverImageAlt ?? property.title}
           sizes="(min-width: 1024px) 220px, 100vw"
         />
+        </Link>
         {property.isVerified ? (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Verified
           </span>
         ) : null}
-      </Link>
+        <div className="absolute right-3 top-3 flex items-center gap-2">
+          <WishlistButton
+            propertyId={property.id}
+            slug={property.slug}
+            initialSaved={Boolean(property.isSaved)}
+          />
+          <SharePropertyButton title={property.title} slug={property.slug} />
+        </div>
+      </div>
 
       <div className="grid gap-4 p-4">
         <div className="grid gap-1">

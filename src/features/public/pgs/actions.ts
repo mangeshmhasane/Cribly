@@ -13,6 +13,12 @@ export type InquiryActionState = {
   >;
 };
 
+export type WishlistActionState = {
+  ok: boolean;
+  saved: boolean;
+  message: string;
+};
+
 const initialErrorState: InquiryActionState = {
   ok: false,
   message: "Please check the form and try again.",
@@ -193,5 +199,99 @@ export async function createLoggedInCallbackRequest(
   return {
     ok: true,
     message: "Call-back request generated. CRIBLY will coordinate the next step.",
+  };
+}
+
+export async function toggleSavedProperty(
+  _previousState: WishlistActionState,
+  formData: FormData,
+): Promise<WishlistActionState> {
+  const propertyId = formData.get("propertyId");
+  const slug = formData.get("slug");
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return {
+      ok: false,
+      saved: false,
+      message: "Please login to save PGs to your wishlist.",
+    };
+  }
+
+  if (typeof propertyId !== "string" || propertyId.length === 0) {
+    return {
+      ok: false,
+      saved: false,
+      message: "Unable to save this PG right now.",
+    };
+  }
+
+  const property = await db.property.findFirst({
+    where: {
+      id: propertyId,
+      status: "APPROVED",
+    },
+    select: {
+      id: true,
+      slug: true,
+    },
+  });
+
+  if (!property) {
+    return {
+      ok: false,
+      saved: false,
+      message: "This PG is no longer available.",
+    };
+  }
+
+  const existing = await db.savedProperty.findUnique({
+    where: {
+      userId_propertyId: {
+        userId: user.id,
+        propertyId: property.id,
+      },
+    },
+  });
+
+  if (existing) {
+    await db.savedProperty.delete({
+      where: {
+        userId_propertyId: {
+          userId: user.id,
+          propertyId: property.id,
+        },
+      },
+    });
+
+    revalidatePath("/pgs");
+    revalidatePath(`/pgs/${property.slug}`);
+    revalidatePath("/account/saved");
+
+    return {
+      ok: true,
+      saved: false,
+      message: "Removed from wishlist.",
+    };
+  }
+
+  await db.savedProperty.create({
+    data: {
+      userId: user.id,
+      propertyId: property.id,
+    },
+  });
+
+  revalidatePath("/pgs");
+  revalidatePath(`/pgs/${property.slug}`);
+  revalidatePath("/account/saved");
+  if (typeof slug === "string" && slug.length > 0 && slug !== property.slug) {
+    revalidatePath(`/pgs/${slug}`);
+  }
+
+  return {
+    ok: true,
+    saved: true,
+    message: "Saved to wishlist.",
   };
 }

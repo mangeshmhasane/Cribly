@@ -71,6 +71,7 @@ export type PublicPropertyCardData = {
   isVerified: boolean;
   availableBeds: number | null;
   totalBeds: number | null;
+  isSaved?: boolean;
 };
 
 function decimalToNumber(value: DecimalLike | number | string | null | undefined) {
@@ -577,10 +578,11 @@ function getOrderBy(sort: PgFilters["sort"]): Prisma.PropertyOrderByWithRelation
   ];
 }
 
-export async function getPublicProperties(filters: PgFilters) {
+export async function getPublicProperties(filters: PgFilters, userId?: string) {
   const where = buildPropertyWhere(filters);
 
-  const properties = await db.property.findMany({
+  const [properties, savedProperties] = await Promise.all([
+    db.property.findMany({
     where,
     orderBy: getOrderBy(filters.sort),
     take: 48,
@@ -630,7 +632,20 @@ export async function getPublicProperties(filters: PgFilters) {
         },
       },
     },
-  });
+    }),
+    userId
+      ? db.savedProperty.findMany({
+          where: {
+            userId,
+          },
+          select: {
+            propertyId: true,
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const savedPropertyIds = new Set(savedProperties.map((saved) => saved.propertyId));
 
   return properties.map<PublicPropertyCardData>((property) => {
     const roomPrices = property.roomTypes
@@ -667,6 +682,7 @@ export async function getPublicProperties(filters: PgFilters) {
       isVerified: property.isVerified,
       availableBeds: property.availableBeds,
       totalBeds: property.totalBeds,
+      isSaved: savedPropertyIds.has(property.id),
     };
   });
 }

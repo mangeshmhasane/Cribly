@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { MapPinned, PhoneCall } from "lucide-react";
+import { SharePropertyButton } from "@/features/public/pgs/components/share-property-button";
+import { WishlistButton } from "@/features/public/pgs/components/wishlist-button";
 import {
   createLoggedInCallbackRequest,
   type InquiryActionState,
@@ -10,7 +12,10 @@ import {
 
 type PropertyActionButtonsProps = {
   propertyId: string;
+  slug: string;
+  title: string;
   mapUrl: string;
+  initialSaved: boolean;
   canRequestCallback: boolean;
 };
 
@@ -36,7 +41,10 @@ function CallbackButton() {
 
 export function PropertyActionButtons({
   propertyId,
+  slug,
+  title,
   mapUrl,
+  initialSaved,
   canRequestCallback,
 }: PropertyActionButtonsProps) {
   const [state, formAction] = useActionState(createLoggedInCallbackRequest, initialState);
@@ -54,6 +62,15 @@ export function PropertyActionButtons({
         >
           <MapPinned className="h-5 w-5" aria-hidden="true" />
         </a>
+
+        <WishlistButton
+          propertyId={propertyId}
+          slug={slug}
+          initialSaved={initialSaved}
+          variant="button"
+        />
+
+        <SharePropertyButton title={title} slug={slug} variant="button" />
 
         {canRequestCallback ? (
           <form action={formAction}>

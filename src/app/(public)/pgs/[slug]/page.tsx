@@ -17,6 +17,7 @@ import {
 } from "@/features/public/pgs/detail-queries";
 import { buildGoogleMapsUrl } from "@/features/public/pgs/map-links";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { db } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,24 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
 
   const similarProperties = await getSimilarPublicProperties(property);
   const currentUser = await getCurrentUser();
+  const savedProperties = currentUser
+    ? await db.savedProperty.findMany({
+        where: {
+          userId: currentUser.id,
+          propertyId: {
+            in: [property.id, ...similarProperties.map((similarProperty) => similarProperty.id)],
+          },
+        },
+        select: {
+          propertyId: true,
+        },
+      })
+    : [];
+  const savedPropertyIds = new Set(savedProperties.map((saved) => saved.propertyId));
+  const similarPropertiesWithSavedState = similarProperties.map((similarProperty) => ({
+    ...similarProperty,
+    isSaved: savedPropertyIds.has(similarProperty.id),
+  }));
   const serviceSlugs = new Set([
     "housekeeping",
     "laundry",
@@ -105,7 +124,10 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
           </a>
           <PropertyActionButtons
             propertyId={property.id}
+            slug={property.slug}
+            title={property.title}
             mapUrl={mapUrl}
+            initialSaved={savedPropertyIds.has(property.id)}
             canRequestCallback={Boolean(currentUser?.phone)}
           />
         </aside>
@@ -157,10 +179,10 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
             <RulesList rules={property.rules} />
           </DetailSection>
 
-          {similarProperties.length > 0 ? (
+          {similarPropertiesWithSavedState.length > 0 ? (
             <DetailSection title="Similar PGs nearby">
               <div className="grid gap-4 md:grid-cols-3">
-                {similarProperties.map((similarProperty) => (
+                {similarPropertiesWithSavedState.map((similarProperty) => (
                   <PropertyCard key={similarProperty.id} property={similarProperty} />
                 ))}
               </div>

@@ -10,6 +10,7 @@ import {
   parsePgFilters,
   type PgSearchParamsInput,
 } from "@/features/public/pgs/search-params";
+import { getCurrentUser } from "@/server/auth/current-user";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ type PgsPageProps = {
 
 export default async function PgsPage({ searchParams }: PgsPageProps) {
   const filters = parsePgFilters((await searchParams) ?? {});
-  const properties = await getPublicProperties(filters);
+  const currentUser = await getCurrentUser();
+  const properties = await getPublicProperties(filters, currentUser?.id);
   const searchLabel = filters.locality ?? filters.city;
 
   return (
