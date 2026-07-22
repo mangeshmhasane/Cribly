@@ -1,4 +1,5 @@
-import { BadgeCheck, Crown, Download, Home, MessageCircle, PackageCheck } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, Crown, Download, Home, MessageCircle, PackageCheck, ReceiptText } from "lucide-react";
 import {
   CommandHero,
   MetricCard,
@@ -42,7 +43,13 @@ export default async function OwnerPackagesPage() {
   const notifications = getOwnerPlanNotifications({
     plan: data.owner.plan,
     planExpiresAt: data.owner.planExpiresAt,
+    pendingPaymentCount: data.pendingPayments.length,
+    pendingPaymentAmount: data.pendingPayments.reduce((total, payment) => total + payment.finalAmount, 0),
   });
+  const pendingPaymentAmount = data.pendingPayments.reduce(
+    (total, payment) => total + payment.finalAmount,
+    0,
+  );
 
   return (
     <div className="grid gap-6">
@@ -50,6 +57,22 @@ export default async function OwnerPackagesPage() {
         eyebrow="Subscriptions"
         title={`${ownerPackagePlanLabels[data.owner.plan]} plan`}
         description="Review current package usage, paid lead access, plan features, and upgrade requests."
+        actions={
+          <>
+            <Link
+              href="#request-package"
+              className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
+            >
+              Renew or upgrade
+            </Link>
+            <Link
+              href="/owner/payments"
+              className="inline-flex h-10 items-center rounded-md border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              View invoices
+            </Link>
+          </>
+        }
       >
         <div className="grid gap-4 rounded-lg bg-white p-4 text-slate-950 md:grid-cols-3">
           <ProgressRow
@@ -93,7 +116,7 @@ export default async function OwnerPackagesPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         <MetricCard
           label="Current package"
           value={ownerPackagePlanLabels[data.owner.plan]}
@@ -113,6 +136,13 @@ export default async function OwnerPackagesPage() {
           }
           icon={PackageCheck}
           tone="amber"
+        />
+        <MetricCard
+          label="Pending invoices"
+          value={data.pendingPayments.length}
+          helper={pendingPaymentAmount > 0 ? formatInr(pendingPaymentAmount) : "No pending invoice"}
+          icon={ReceiptText}
+          tone={data.pendingPayments.length > 0 ? "amber" : "slate"}
         />
         <MetricCard
           label="Property limit"
@@ -136,6 +166,41 @@ export default async function OwnerPackagesPage() {
           tone={data.owner.leadExportAccess ? "emerald" : "slate"}
         />
       </section>
+
+      {data.pendingPayments.length > 0 ? (
+        <SectionCard
+          title="Pending payment"
+          description="Your package request has created an invoice. Razorpay checkout will be connected later; for now CRIBLY admin confirms manual payment."
+          action={
+            <Link href="/owner/payments" className="text-sm font-medium text-primary hover:underline">
+              Open payments
+            </Link>
+          }
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            {data.pendingPayments.map((payment) => (
+              <div key={payment.id} className="rounded-lg border bg-amber-50/60 p-4 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">
+                      {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      {payment.receiptNumber ?? "Receipt pending"} - {formatInr(payment.finalAmount)}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                    {payment.status}
+                  </span>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Pay now button is Razorpay-ready and will be enabled after live keys are connected.
+                </p>
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      ) : null}
 
       <SectionCard
         title="Choose a plan that fits you"
@@ -198,11 +263,13 @@ export default async function OwnerPackagesPage() {
       </SectionCard>
 
       <SectionCard
+        id="request-package"
         title="Request package change"
-        description="Send an upgrade request to CRIBLY admin for approval."
+        description="Request renewal, upgrade, or billing-cycle change. Admin can confirm payment and apply discounts."
       >
         <OwnerPackageRequestForm
           currentPlan={data.owner.plan}
+          currentBillingCycle={data.owner.billingCycle}
           pendingPlan={data.pendingRequest?.requestedPlan ?? null}
         />
       </SectionCard>

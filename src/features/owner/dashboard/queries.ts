@@ -55,6 +55,7 @@ export async function getOwnerDashboardData() {
     recentLeads,
     actionNeededProperties,
     recentProperties,
+    pendingPlanPayments,
   ] = await Promise.all([
     db.property.count({ where: { ownerId: owner.id } }),
     db.property.count({ where: { ownerId: owner.id, status: "APPROVED" } }),
@@ -173,6 +174,24 @@ export async function getOwnerDashboardData() {
         updatedAt: true,
       },
     }),
+    db.ownerPlanPayment.findMany({
+      where: {
+        ownerId: owner.id,
+        status: "PENDING",
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 3,
+      select: {
+        id: true,
+        plan: true,
+        billingCycle: true,
+        finalAmount: true,
+        receiptNumber: true,
+        createdAt: true,
+      },
+    }),
   ]);
 
   return {
@@ -211,5 +230,6 @@ export async function getOwnerDashboardData() {
       ...property,
       minPriceNumber: decimalToNumber(property.minPrice),
     })),
+    pendingPlanPayments,
   };
 }

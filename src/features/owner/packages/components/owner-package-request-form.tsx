@@ -18,6 +18,7 @@ import {
 
 type OwnerPackageRequestFormProps = {
   currentPlan: string;
+  currentBillingCycle: string;
   pendingPlan?: string | null;
 };
 
@@ -26,18 +27,19 @@ const initialState: OwnerPackageActionState = {
   message: "",
 };
 
-function SubmitButton({ disabled }: { disabled: boolean }) {
+function SubmitButton({ disabled, label }: { disabled: boolean; label: string }) {
   const { pending } = useFormStatus();
 
   return (
     <Button type="submit" disabled={pending || disabled}>
-      {pending ? "Requesting..." : "Request upgrade"}
+      {pending ? "Requesting..." : label}
     </Button>
   );
 }
 
 export function OwnerPackageRequestForm({
   currentPlan,
+  currentBillingCycle,
   pendingPlan,
 }: OwnerPackageRequestFormProps) {
   const [selectedPlan, setSelectedPlan] = useState<OwnerPackagePlan>("GROWTH");
@@ -45,7 +47,10 @@ export function OwnerPackageRequestForm({
   const [state, formAction] = useActionState(requestOwnerPackageUpgrade, initialState);
   const selectedConfig = ownerPackagePlanConfig[selectedPlan];
   const amount = calculatePackageAmount({ plan: selectedPlan, billingCycle });
-  const requestDisabled = Boolean(pendingPlan) || selectedPlan === "FREE";
+  const isCurrentPlan = selectedPlan === currentPlan;
+  const isSameCurrentCycle = isCurrentPlan && billingCycle === currentBillingCycle;
+  const requestDisabled = Boolean(pendingPlan) || selectedPlan === "FREE" || isSameCurrentCycle;
+  const requestLabel = isCurrentPlan ? "Request renewal" : "Request upgrade";
 
   return (
     <form action={formAction} className="grid gap-5">
@@ -103,7 +108,7 @@ export function OwnerPackageRequestForm({
       <section className="grid gap-3 rounded-lg border bg-card p-5">
         <div>
           <h2 className="text-lg font-semibold">
-            Request {ownerPackagePlanLabels[selectedPlan]}
+            {isCurrentPlan ? "Renew" : "Request"} {ownerPackagePlanLabels[selectedPlan]}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {selectedConfig.propertyLimit} listings, {selectedConfig.dashboardLevel.toLowerCase()} dashboard,
@@ -131,7 +136,7 @@ export function OwnerPackageRequestForm({
         <div className="rounded-md border bg-background p-3 text-sm">
           <p className="font-semibold">Request amount: {formatInr(amount.finalAmount)}</p>
           <p className="mt-1 text-muted-foreground">
-            Admin can approve, reject, or apply a discount before activating the plan.
+            This creates a pending invoice. Admin can confirm payment and apply a discount before activation.
           </p>
         </div>
         <textarea
@@ -145,13 +150,18 @@ export function OwnerPackageRequestForm({
             You already have a pending request for {ownerPackagePlanLabels[pendingPlan as OwnerPackagePlan] ?? pendingPlan}.
           </p>
         ) : null}
+        {isSameCurrentCycle ? (
+          <p className="text-sm text-amber-700">
+            You are already on this plan and billing cycle. Choose another cycle to renew differently.
+          </p>
+        ) : null}
         {state.message ? (
           <p className={state.ok ? "text-sm text-green-700" : "text-sm text-destructive"}>
             {state.message}
           </p>
         ) : null}
         <div>
-          <SubmitButton disabled={requestDisabled} />
+          <SubmitButton disabled={requestDisabled} label={requestLabel} />
         </div>
       </section>
     </form>

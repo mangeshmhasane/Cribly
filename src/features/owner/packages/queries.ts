@@ -13,7 +13,7 @@ export async function getOwnerPackagePageData() {
     return null;
   }
 
-  const [packageRequests, activeProperties, totalLeads, exportedReadyLeads] = await Promise.all([
+  const [packageRequests, planPayments, activeProperties, totalLeads, exportedReadyLeads] = await Promise.all([
     db.ownerPackageRequest.findMany({
       where: {
         ownerId: owner.id,
@@ -42,6 +42,27 @@ export async function getOwnerPackagePageData() {
         createdAt: true,
       },
     }),
+    db.ownerPlanPayment.findMany({
+      where: {
+        ownerId: owner.id,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 8,
+      select: {
+        id: true,
+        plan: true,
+        billingCycle: true,
+        finalAmount: true,
+        status: true,
+        provider: true,
+        receiptNumber: true,
+        paidAt: true,
+        expiresAt: true,
+        createdAt: true,
+      },
+    }),
     db.property.count({
       where: {
         ownerId: owner.id,
@@ -66,7 +87,9 @@ export async function getOwnerPackagePageData() {
   return {
     owner,
     packageRequests,
+    planPayments,
     pendingRequest: packageRequests.find((request) => request.status === "PENDING") ?? null,
+    pendingPayments: planPayments.filter((payment) => payment.status === "PENDING"),
     usage: {
       activeProperties,
       totalLeads,

@@ -39,6 +39,22 @@ export default async function OwnerPaymentsPage() {
         <MetricCard label="Paid invoices" value={paidPayments} helper={`${data.totalLeads} leads context`} icon={ReceiptText} tone="emerald" />
       </section>
 
+      {pendingPayments > 0 ? (
+        <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-semibold">Payment confirmation pending</p>
+              <p className="mt-1 text-sm text-amber-900/80">
+                Razorpay checkout is not live yet. These invoices are ready for online payment once keys are connected; admin can confirm manual payment now.
+              </p>
+            </div>
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold">
+              {pendingPayments} pending
+            </span>
+          </div>
+        </section>
+      ) : null}
+
       <SectionCard
         title="Payment history"
         description="Manual payments are tracked now. Razorpay IDs will appear here once live checkout is connected."
@@ -97,6 +113,11 @@ export default async function OwnerPaymentsPage() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {payment.providerPaymentId ?? payment.providerOrderId ?? "Razorpay not connected"}
                     </p>
+                    {payment.status === "PENDING" ? (
+                      <span className="mt-2 inline-flex h-8 items-center rounded-md border px-3 text-xs font-semibold text-muted-foreground">
+                        Pay now coming soon
+                      </span>
+                    ) : null}
                   </td>
                 </tr>
               ))}

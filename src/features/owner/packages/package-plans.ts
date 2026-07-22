@@ -209,6 +209,8 @@ export function getPlanExpiryDate(startDate: Date, billingCycle: BillingCycleVal
 export function getOwnerPlanNotifications(owner: {
   plan: OwnerPackagePlan;
   planExpiresAt?: Date | null;
+  pendingPaymentCount?: number;
+  pendingPaymentAmount?: number;
 }) {
   const notifications: Array<{
     title: string;
@@ -216,6 +218,16 @@ export function getOwnerPlanNotifications(owner: {
     tone: "amber" | "rose" | "blue";
   }> = [];
   const now = Date.now();
+
+  if (owner.pendingPaymentCount && owner.pendingPaymentCount > 0) {
+    notifications.push({
+      title: "Payment pending",
+      message: `${owner.pendingPaymentCount} invoice${
+        owner.pendingPaymentCount === 1 ? "" : "s"
+      } awaiting confirmation. Complete payment or wait for admin confirmation.`,
+      tone: "amber",
+    });
+  }
 
   if (owner.plan === "FREE") {
     notifications.push({

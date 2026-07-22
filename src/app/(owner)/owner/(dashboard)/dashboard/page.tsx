@@ -71,6 +71,11 @@ export default async function OwnerDashboardPage() {
   const planNotifications = getOwnerPlanNotifications({
     plan: dashboard.owner.plan,
     planExpiresAt: dashboard.owner.planExpiresAt,
+    pendingPaymentCount: dashboard.pendingPlanPayments.length,
+    pendingPaymentAmount: dashboard.pendingPlanPayments.reduce(
+      (total, payment) => total + payment.finalAmount,
+      0,
+    ),
   });
 
   return (
@@ -373,6 +378,12 @@ export default async function OwnerDashboardPage() {
               <p className="text-muted-foreground">
                 KYC status: {getStatusLabel(dashboard.owner.verificationStatus)}
               </p>
+              {dashboard.pendingPlanPayments.length > 0 ? (
+                <Link href="/owner/payments" className="mt-2 inline-flex font-semibold text-primary hover:underline">
+                  {dashboard.pendingPlanPayments.length} pending invoice
+                  {dashboard.pendingPlanPayments.length === 1 ? "" : "s"}
+                </Link>
+              ) : null}
             </div>
           </div>
         </SectionCard>
