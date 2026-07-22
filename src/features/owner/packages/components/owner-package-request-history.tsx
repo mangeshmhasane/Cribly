@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/format";
+import { formatDate, formatInr } from "@/lib/format";
 import type { OwnerPackagePageData } from "../queries";
 import {
   billingCycleLabels,
@@ -26,9 +26,9 @@ export function OwnerPackageRequestHistory({ requests }: OwnerPackageRequestHist
   return (
     <section className="grid gap-4 rounded-lg border bg-card p-5">
       <div>
-        <h2 className="text-lg font-semibold">Package request history</h2>
+        <h2 className="text-lg font-semibold">Plan request history</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Track package changes requested from CRIBLY admin.
+          Track subscription renewals, upgrades, billing changes, and admin decisions.
         </p>
       </div>
 
@@ -71,11 +71,11 @@ export function OwnerPackageRequestHistory({ requests }: OwnerPackageRequestHist
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-semibold">
-                      ₹{(request.finalAmount ?? request.baseAmount ?? 0).toLocaleString("en-IN")}
+                      {formatInr(request.finalAmount ?? request.baseAmount ?? 0)}
                     </p>
                     {request.discountAmount ? (
                       <p className="mt-1 text-xs text-emerald-700">
-                        Discount ₹{request.discountAmount.toLocaleString("en-IN")}
+                        Discount {formatInr(request.discountAmount)}
                       </p>
                     ) : null}
                   </td>
@@ -96,7 +96,7 @@ export function OwnerPackageRequestHistory({ requests }: OwnerPackageRequestHist
         </div>
       ) : (
         <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
-          No package requests yet.
+          No plan requests yet.
         </p>
       )}
     </section>

@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { BadgeCheck, Crown, Download, Home, MessageCircle, PackageCheck, ReceiptText } from "lucide-react";
+import {
+  BadgeCheck,
+  CheckCircle2,
+  Crown,
+  Download,
+  Home,
+  MessageCircle,
+  PackageCheck,
+  ReceiptText,
+  XCircle,
+} from "lucide-react";
 import {
   CommandHero,
   MetricCard,
@@ -11,6 +21,7 @@ import { OwnerPackageRequestHistory } from "@/features/owner/packages/components
 import { getOwnerPackagePageData } from "@/features/owner/packages/queries";
 import {
   billingCycleLabels,
+  getOwnerPlanFeatureRows,
   getOwnerPlanNotifications,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
@@ -35,7 +46,7 @@ export default async function OwnerPackagesPage() {
     return (
       <CommandHero
         eyebrow="Owner dashboard"
-        title="Packages"
+        title="Subscriptions"
         description="No owner profile is available for this session."
       />
     );
@@ -50,13 +61,15 @@ export default async function OwnerPackagesPage() {
     (total, payment) => total + payment.finalAmount,
     0,
   );
+  const currentPlanFeatures = getOwnerPlanFeatureRows(data.owner.plan);
+  const currentPlanConfig = ownerPackagePlanConfig[data.owner.plan];
 
   return (
     <div className="grid gap-6">
       <CommandHero
         eyebrow="Subscriptions"
         title={`${ownerPackagePlanLabels[data.owner.plan]} plan`}
-        description="Review current package usage, paid lead access, plan features, and upgrade requests."
+        description="Review current plan usage, lead access, pending invoices, renewals, and upgrade requests."
         actions={
           <>
             <Link
@@ -117,8 +130,8 @@ export default async function OwnerPackagesPage() {
       ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <MetricCard
-          label="Current package"
+          <MetricCard
+          label="Current plan"
           value={ownerPackagePlanLabels[data.owner.plan]}
           helper={`${billingCycleLabels[data.owner.billingCycle]} - expires ${formatDateValue(
             data.owner.planExpiresAt,
@@ -154,7 +167,7 @@ export default async function OwnerPackagesPage() {
         <MetricCard
           label="WhatsApp leads"
           value={data.owner.whatsappLeadAccess ? "Enabled" : "Disabled"}
-          helper="Package controlled"
+          helper="Plan controlled"
           icon={MessageCircle}
           tone={data.owner.whatsappLeadAccess ? "emerald" : "slate"}
         />
@@ -167,10 +180,38 @@ export default async function OwnerPackagesPage() {
         />
       </section>
 
+      <SectionCard
+        title="What your current plan unlocks"
+        description={`${currentPlanConfig.highlight}. ${currentPlanConfig.description}`}
+        action={
+          <Link href="#request-package" className="text-sm font-medium text-primary hover:underline">
+            Change plan
+          </Link>
+        }
+      >
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {currentPlanFeatures.map((feature) => (
+            <div key={feature.label} className="rounded-lg border bg-background p-4">
+              <div className="flex items-start gap-3">
+                {feature.enabled ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+                <div>
+                  <p className="font-semibold">{feature.label}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{feature.helper}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
+
       {data.pendingPayments.length > 0 ? (
         <SectionCard
           title="Pending payment"
-          description="Your package request has created an invoice. Razorpay checkout will be connected later; for now CRIBLY admin confirms manual payment."
+          description="Your plan request has created an invoice. Razorpay checkout will be connected later; for now CRIBLY admin confirms manual payment."
           action={
             <Link href="/owner/payments" className="text-sm font-medium text-primary hover:underline">
               Open payments
@@ -264,7 +305,7 @@ export default async function OwnerPackagesPage() {
 
       <SectionCard
         id="request-package"
-        title="Request package change"
+        title="Request plan change"
         description="Request renewal, upgrade, or billing-cycle change. Admin can confirm payment and apply discounts."
       >
         <OwnerPackageRequestForm
@@ -276,7 +317,7 @@ export default async function OwnerPackagesPage() {
 
       <SectionCard
         title="Subscription history"
-        description="Recent package requests and admin decisions."
+        description="Recent plan requests and admin decisions."
         action={<PackageCheck className="h-5 w-5 text-primary" aria-hidden="true" />}
       >
         <OwnerPackageRequestHistory requests={data.packageRequests} />

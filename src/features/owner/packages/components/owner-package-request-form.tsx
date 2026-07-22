@@ -9,6 +9,8 @@ import {
   billingCycleLabels,
   billingCycles,
   calculatePackageAmount,
+  getOwnerPlanActionLabel,
+  getOwnerPlanFeatureRows,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
   ownerPackagePlans,
@@ -50,7 +52,13 @@ export function OwnerPackageRequestForm({
   const isCurrentPlan = selectedPlan === currentPlan;
   const isSameCurrentCycle = isCurrentPlan && billingCycle === currentBillingCycle;
   const requestDisabled = Boolean(pendingPlan) || selectedPlan === "FREE" || isSameCurrentCycle;
-  const requestLabel = isCurrentPlan ? "Request renewal" : "Request upgrade";
+  const requestLabel = getOwnerPlanActionLabel({
+    selectedPlan,
+    currentPlan,
+    billingCycle,
+    currentBillingCycle,
+  });
+  const selectedFeatures = getOwnerPlanFeatureRows(selectedPlan);
 
   return (
     <form action={formAction} className="grid gap-5">
@@ -95,10 +103,17 @@ export function OwnerPackageRequestForm({
               </div>
               <p className="text-sm leading-6 text-muted-foreground">{config.description}</p>
               <div className="grid gap-2 text-sm">
-                <span>{config.propertyLimit} property listings</span>
-                <span>{config.dashboardLevel} dashboard</span>
-                <span>WhatsApp leads: {config.whatsappLeadAccess ? "Included" : "Not included"}</span>
-                <span>CRIBLY leads: {config.criblyLeadAccess ? "Included" : "Not included"}</span>
+                {getOwnerPlanFeatureRows(plan)
+                  .slice(0, 4)
+                  .map((feature) => (
+                    <span
+                      key={feature.label}
+                      className={feature.enabled ? "text-foreground" : "text-muted-foreground"}
+                    >
+                      {feature.enabled ? "Included: " : "Not included: "}
+                      {feature.label}
+                    </span>
+                  ))}
               </div>
             </button>
           );
@@ -108,13 +123,23 @@ export function OwnerPackageRequestForm({
       <section className="grid gap-3 rounded-lg border bg-card p-5">
         <div>
           <h2 className="text-lg font-semibold">
-            {isCurrentPlan ? "Renew" : "Request"} {ownerPackagePlanLabels[selectedPlan]}
+            {requestLabel}: {ownerPackagePlanLabels[selectedPlan]}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {selectedConfig.propertyLimit} listings, {selectedConfig.dashboardLevel.toLowerCase()} dashboard,
             WhatsApp/callback {selectedConfig.whatsappLeadAccess ? "enabled" : "disabled"}, and{" "}
             {selectedConfig.rankingPlacement ? "featured placement" : "standard ranking"}.
           </p>
+        </div>
+        <div className="grid gap-2 rounded-md border bg-background p-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          {selectedFeatures.map((feature) => (
+            <div key={feature.label}>
+              <p className={feature.enabled ? "font-semibold text-emerald-700" : "font-semibold text-muted-foreground"}>
+                {feature.enabled ? "Yes" : "No"} - {feature.label}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{feature.helper}</p>
+            </div>
+          ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-4">
           {billingCycles.map((cycle) => (

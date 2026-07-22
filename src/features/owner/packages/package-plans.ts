@@ -206,6 +206,70 @@ export function getPlanExpiryDate(startDate: Date, billingCycle: BillingCycleVal
   return expiresAt;
 }
 
+export function getOwnerPlanFeatureRows(plan: OwnerPackagePlan) {
+  const config = ownerPackagePlanConfig[plan];
+
+  return [
+    {
+      label: `${config.propertyLimit} active propert${config.propertyLimit === 1 ? "y" : "ies"}`,
+      enabled: true,
+      helper: "Listing limit included in this plan.",
+    },
+    {
+      label: `${config.dashboardLevel} dashboard`,
+      enabled: true,
+      helper: "Controls how much analytics and lead context the owner can see.",
+    },
+    {
+      label: "Map visibility",
+      enabled: config.mapAccess,
+      helper: "Shows location/map actions on public listing views.",
+    },
+    {
+      label: "CRIBLY support",
+      enabled: config.supportFromCribly,
+      helper: "Support from CRIBLY team for listing and lead follow-up.",
+    },
+    {
+      label: "Viewer and CRIBLY leads",
+      enabled: config.listingLeadAccess && config.criblyLeadAccess,
+      helper: "Access to enquiry/callback lead flow.",
+    },
+    {
+      label: "WhatsApp and callback access",
+      enabled: config.whatsappLeadAccess && config.callbackAccess,
+      helper: "Direct high-intent lead contact features.",
+    },
+    {
+      label: "Lead export",
+      enabled: config.leadExportAccess,
+      helper: "Download leads for offline calling and follow-up.",
+    },
+    {
+      label: "Featured placement",
+      enabled: config.rankingPlacement,
+      helper: "Improves visibility in relevant listing contexts.",
+    },
+  ];
+}
+
+export function getOwnerPlanActionLabel(args: {
+  selectedPlan: OwnerPackagePlan;
+  currentPlan: string;
+  billingCycle: BillingCycleValue;
+  currentBillingCycle: string;
+}) {
+  if (args.selectedPlan === args.currentPlan && args.billingCycle !== args.currentBillingCycle) {
+    return "Request billing-cycle change";
+  }
+
+  if (args.selectedPlan === args.currentPlan) {
+    return "Request renewal";
+  }
+
+  return "Request upgrade";
+}
+
 export function getOwnerPlanNotifications(owner: {
   plan: OwnerPackagePlan;
   planExpiresAt?: Date | null;

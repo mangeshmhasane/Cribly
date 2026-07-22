@@ -1,7 +1,9 @@
-import { CreditCard, IndianRupee, PackageCheck, ReceiptText } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, CreditCard, IndianRupee, PackageCheck, ReceiptText, XCircle } from "lucide-react";
 import { CommandHero, MetricCard, SectionCard } from "@/features/admin/components/command-center";
 import {
   billingCycleLabels,
+  getOwnerPlanFeatureRows,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { getOwnerPaymentsPageData } from "@/features/owner/portal/queries";
@@ -15,27 +17,46 @@ export default async function OwnerPaymentsPage() {
   }
 
   const amount = data.owner.planFinalAmount;
-  const pendingPayments = data.planPayments.filter((payment) => payment.status === "PENDING").length;
+  const pendingPaymentRecords = data.planPayments.filter((payment) => payment.status === "PENDING");
+  const pendingPayments = pendingPaymentRecords.length;
   const paidPayments = data.planPayments.filter((payment) => payment.status === "PAID").length;
+  const pendingAmount = pendingPaymentRecords.reduce((total, payment) => total + payment.finalAmount, 0);
+  const currentPlanFeatures = getOwnerPlanFeatureRows(data.owner.plan);
 
   return (
     <div className="grid gap-6">
       <CommandHero
-        eyebrow="Owner portal"
+        eyebrow="Owner payments"
         title="Payments"
-        description="Track current package billing context and package request payment status."
+        description="Track plan invoices, manual payment confirmation, renewal history, and current subscription access."
+        actions={
+          <>
+            <Link
+              href="/owner/packages#request-package"
+              className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
+            >
+              Renew or upgrade
+            </Link>
+            <Link
+              href="/owner/packages"
+              className="inline-flex h-10 items-center rounded-md border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              View plans
+            </Link>
+          </>
+        }
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Current plan" value={ownerPackagePlanLabels[data.owner.plan]} helper="Active subscription" icon={PackageCheck} tone="purple" />
         <MetricCard
-          label="Package amount"
+          label="Plan amount"
           value={formatInr(amount)}
           helper={`${billingCycleLabels[data.owner.billingCycle]} billing`}
           icon={IndianRupee}
           tone="emerald"
         />
-        <MetricCard label="Pending payments" value={pendingPayments} helper="Awaiting confirmation" icon={CreditCard} tone={pendingPayments > 0 ? "amber" : "blue"} />
+        <MetricCard label="Pending payments" value={pendingPayments} helper={pendingAmount > 0 ? formatInr(pendingAmount) : "Awaiting confirmation"} icon={CreditCard} tone={pendingPayments > 0 ? "amber" : "blue"} />
         <MetricCard label="Paid invoices" value={paidPayments} helper={`${data.totalLeads} leads context`} icon={ReceiptText} tone="emerald" />
       </section>
 
@@ -49,11 +70,57 @@ export default async function OwnerPaymentsPage() {
               </p>
             </div>
             <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold">
-              {pendingPayments} pending
+              {formatInr(pendingAmount)}
             </span>
+          </div>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {pendingPaymentRecords.map((payment) => (
+              <div key={payment.id} className="rounded-lg border border-amber-200 bg-white/70 p-4 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{payment.receiptNumber ?? "Receipt pending"}</p>
+                    <p className="mt-1 text-amber-900/80">
+                      {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
+                    </p>
+                  </div>
+                  <p className="font-semibold">{formatInr(payment.finalAmount)}</p>
+                </div>
+                <p className="mt-3 text-xs text-amber-900/75">
+                  Share payment details with CRIBLY support or wait for admin confirmation.
+                </p>
+              </div>
+            ))}
           </div>
         </section>
       ) : null}
+
+      <SectionCard
+        title="Current plan access"
+        description="These features are controlled by your active subscription plan."
+        action={
+          <Link href="/owner/packages" className="text-sm font-medium text-primary hover:underline">
+            Compare plans
+          </Link>
+        }
+      >
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {currentPlanFeatures.map((feature) => (
+            <div key={feature.label} className="rounded-lg border bg-background p-4">
+              <div className="flex items-start gap-3">
+                {feature.enabled ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                ) : (
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+                <div>
+                  <p className="font-semibold">{feature.label}</p>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{feature.helper}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
 
       <SectionCard
         title="Payment history"
@@ -124,7 +191,7 @@ export default async function OwnerPaymentsPage() {
               {data.planPayments.length === 0 ? (
                 <tr>
                   <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={5}>
-                    No payment records yet. Request a package to create a pending invoice.
+                    No payment records yet. Request a plan change to create a pending invoice.
                   </td>
                 </tr>
               ) : null}
@@ -133,7 +200,7 @@ export default async function OwnerPaymentsPage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="Package request history" description="Admin decisions linked to package changes.">
+      <SectionCard title="Plan request history" description="Admin decisions linked to plan changes.">
         <div className="grid gap-3">
           {data.packageRequests.map((request) => (
             <div key={request.id} className="rounded-lg border p-4 text-sm">
