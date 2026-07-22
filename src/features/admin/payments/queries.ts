@@ -1,5 +1,7 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import type { AdminPaymentFilters } from "./search-params";
 
 function addDays(date: Date, days: number) {
   const next = new Date(date);
@@ -9,9 +11,194 @@ function addDays(date: Date, days: number) {
 
 export type AdminPaymentOperationsData = Awaited<ReturnType<typeof getAdminPaymentOperationsData>>;
 
-export async function getAdminPaymentOperationsData() {
+function getEndOfDay(value: string) {
+  const date = new Date(`${value}T23:59:59.999Z`);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function getStartOfDay(value: string) {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+function buildPaymentWhere(filters: AdminPaymentFilters): Prisma.OwnerPlanPaymentWhereInput {
+  const createdAt: Prisma.DateTimeFilter = {};
+  const from = filters.from ? getStartOfDay(filters.from) : undefined;
+  const to = filters.to ? getEndOfDay(filters.to) : undefined;
+
+  if (from) {
+    createdAt.gte = from;
+  }
+
+  if (to) {
+    createdAt.lte = to;
+  }
+
+  return {
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.plan ? { plan: filters.plan } : {}),
+    ...(filters.billingCycle ? { billingCycle: filters.billingCycle } : {}),
+    ...(filters.provider ? { provider: filters.provider } : {}),
+    ...(Object.keys(createdAt).length > 0 ? { createdAt } : {}),
+    ...(filters.q
+      ? {
+          OR: [
+            {
+              receiptNumber: {
+                contains: filters.q,
+                mode: "insensitive",
+              },
+            },
+            {
+              providerOrderId: {
+                contains: filters.q,
+                mode: "insensitive",
+              },
+            },
+            {
+              providerPaymentId: {
+                contains: filters.q,
+                mode: "insensitive",
+              },
+            },
+            {
+              owner: {
+                OR: [
+                  {
+                    businessName: {
+                      contains: filters.q,
+                      mode: "insensitive",
+                    },
+                  },
+                  {
+                    displayName: {
+                      contains: filters.q,
+                      mode: "insensitive",
+                    },
+                  },
+                  {
+                    contactName: {
+                      contains: filters.q,
+                      mode: "insensitive",
+                    },
+                  },
+                  {
+                    contactPhone: {
+                      contains: filters.q,
+                      mode: "insensitive",
+                    },
+                  },
+                  {
+                    contactEmail: {
+                      contains: filters.q,
+                      mode: "insensitive",
+                    },
+                  },
+                  {
+                    user: {
+                      OR: [
+                        {
+                          name: {
+                            contains: filters.q,
+                            mode: "insensitive",
+                          },
+                        },
+                        {
+                          email: {
+                            contains: filters.q,
+                            mode: "insensitive",
+                          },
+                        },
+                        {
+                          phone: {
+                            contains: filters.q,
+                            mode: "insensitive",
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+}
+
+const paymentSelect = {
+  id: true,
+  receiptNumber: true,
+  plan: true,
+  billingCycle: true,
+  baseAmount: true,
+  discountType: true,
+  discountValue: true,
+  discountAmount: true,
+  finalAmount: true,
+  status: true,
+  provider: true,
+  providerOrderId: true,
+  providerPaymentId: true,
+  adminNote: true,
+  paidAt: true,
+  expiresAt: true,
+  createdAt: true,
+  owner: {
+    select: {
+      id: true,
+      businessName: true,
+      displayName: true,
+      contactName: true,
+      contactPhone: true,
+      contactEmail: true,
+      plan: true,
+      planExpiresAt: true,
+      verificationStatus: true,
+      _count: {
+        select: {
+          properties: true,
+          leads: true,
+        },
+      },
+    },
+  },
+  packageRequest: {
+    select: {
+      id: true,
+      status: true,
+      message: true,
+      createdAt: true,
+    },
+  },
+  markedBy: {
+    select: {
+      name: true,
+      email: true,
+    },
+  },
+} satisfies Prisma.OwnerPlanPaymentSelect;
+
+function withOwnerName<T extends { owner: {
+  businessName: string | null;
+  displayName: string | null;
+  contactName: string | null;
+} }>(payment: T) {
+  return {
+    ...payment,
+    ownerName:
+      payment.owner.businessName ??
+      payment.owner.displayName ??
+      payment.owner.contactName ??
+      "Owner",
+  };
+}
+
+export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters = {}) {
   const now = new Date();
   const renewalWindowEnd = addDays(now, 15);
+  const where = buildPaymentWhere(filters);
 
   const [
     payments,
@@ -27,74 +214,29 @@ export async function getAdminPaymentOperationsData() {
     expiredOwners,
   ] = await Promise.all([
     db.ownerPlanPayment.findMany({
+      where,
       orderBy: {
         createdAt: "desc",
       },
       take: 80,
-      select: {
-        id: true,
-        receiptNumber: true,
-        plan: true,
-        billingCycle: true,
-        baseAmount: true,
-        discountType: true,
-        discountValue: true,
-        discountAmount: true,
-        finalAmount: true,
-        status: true,
-        provider: true,
-        adminNote: true,
-        paidAt: true,
-        expiresAt: true,
-        createdAt: true,
-        owner: {
-          select: {
-            id: true,
-            businessName: true,
-            displayName: true,
-            contactName: true,
-            contactPhone: true,
-            contactEmail: true,
-            plan: true,
-            planExpiresAt: true,
-            verificationStatus: true,
-            _count: {
-              select: {
-                properties: true,
-                leads: true,
-              },
-            },
-          },
-        },
-        packageRequest: {
-          select: {
-            id: true,
-            status: true,
-            message: true,
-            createdAt: true,
-          },
-        },
-        markedBy: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-      },
+      select: paymentSelect,
     }),
-    db.ownerPlanPayment.count(),
+    db.ownerPlanPayment.count({ where }),
     db.ownerPlanPayment.count({
       where: {
+        ...where,
         status: "PENDING",
       },
     }),
     db.ownerPlanPayment.count({
       where: {
+        ...where,
         status: "PAID",
       },
     }),
     db.ownerPlanPayment.count({
       where: {
+        ...where,
         status: {
           in: ["FAILED", "CANCELLED", "EXPIRED"],
         },
@@ -102,6 +244,7 @@ export async function getAdminPaymentOperationsData() {
     }),
     db.ownerPlanPayment.aggregate({
       where: {
+        ...where,
         status: "PAID",
       },
       _sum: {
@@ -110,6 +253,7 @@ export async function getAdminPaymentOperationsData() {
     }),
     db.ownerPlanPayment.aggregate({
       where: {
+        ...where,
         status: "PENDING",
       },
       _sum: {
@@ -118,6 +262,7 @@ export async function getAdminPaymentOperationsData() {
     }),
     db.ownerPlanPayment.aggregate({
       where: {
+        ...where,
         status: "PAID",
       },
       _sum: {
@@ -127,6 +272,7 @@ export async function getAdminPaymentOperationsData() {
     db.ownerPlanPayment.groupBy({
       by: ["plan"],
       where: {
+        ...where,
         status: "PAID",
       },
       _count: {
@@ -221,14 +367,7 @@ export async function getAdminPaymentOperationsData() {
       expiringOwners: expiringOwners.length,
       expiredOwners: expiredOwners.length,
     },
-    payments: payments.map((payment) => ({
-      ...payment,
-      ownerName:
-        payment.owner.businessName ??
-        payment.owner.displayName ??
-        payment.owner.contactName ??
-        "Owner",
-    })),
+    payments: payments.map(withOwnerName),
     planRevenue: planRevenue.map((plan) => ({
       plan: plan.plan,
       count: plan._count.id,
@@ -244,4 +383,16 @@ export async function getAdminPaymentOperationsData() {
       ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
     })),
   };
+}
+
+export async function getAdminPaymentsForExport(filters: AdminPaymentFilters = {}) {
+  const payments = await db.ownerPlanPayment.findMany({
+    where: buildPaymentWhere(filters),
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: paymentSelect,
+  });
+
+  return payments.map(withOwnerName);
 }

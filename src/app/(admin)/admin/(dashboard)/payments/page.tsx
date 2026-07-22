@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {
   AlertTriangle,
   BadgeIndianRupee,
@@ -16,8 +16,13 @@ import {
   ProgressRow,
   SectionCard,
 } from "@/features/admin/components/command-center";
+import { AdminPaymentFilters } from "@/features/admin/payments/components/admin-payment-filters";
 import { getAdminPaymentOperationsData } from "@/features/admin/payments/queries";
 import { markOwnerPlanPaymentPaidFromOperations } from "@/features/admin/payments/actions";
+import {
+  parseAdminPaymentFilters,
+  type AdminPaymentSearchParamsInput,
+} from "@/features/admin/payments/search-params";
 import {
   billingCycleLabels,
   ownerPackagePlanConfig,
@@ -25,6 +30,10 @@ import {
 } from "@/features/owner/packages/package-plans";
 import { formatDate, formatInr } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+type AdminPaymentsPageProps = {
+  searchParams?: Promise<AdminPaymentSearchParamsInput>;
+};
 
 const paymentStatusClasses: Record<string, string> = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
@@ -85,7 +94,7 @@ function OwnerRenewalRow({
             {owner.ownerName}
           </Link>
           <p className="mt-1 text-sm text-muted-foreground">
-            {ownerPackagePlanLabels[owner.plan]} · {billingCycleLabels[owner.billingCycle]} ·{" "}
+            {ownerPackagePlanLabels[owner.plan]} - {billingCycleLabels[owner.billingCycle]} -{" "}
             {formatInr(owner.planFinalAmount)}
           </p>
         </div>
@@ -111,8 +120,9 @@ function OwnerRenewalRow({
   );
 }
 
-export default async function AdminPaymentsPage() {
-  const data = await getAdminPaymentOperationsData();
+export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsPageProps) {
+  const filters = parseAdminPaymentFilters((await searchParams) ?? {});
+  const data = await getAdminPaymentOperationsData(filters);
   const totalPaymentValue = data.stats.paidAmount + data.stats.pendingAmount;
   const pendingInvoices = data.payments.filter((payment) => payment.status === "PENDING");
 
@@ -198,6 +208,8 @@ export default async function AdminPaymentsPage() {
           tone={data.stats.expiringOwners > 0 ? "amber" : "slate"}
         />
       </section>
+
+      <AdminPaymentFilters filters={filters} resultCount={data.payments.length} />
 
       <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <SectionCard
@@ -401,7 +413,7 @@ export default async function AdminPaymentsPage() {
                       {payment.ownerName}
                     </Link>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {payment.owner._count.properties} properties · {payment.owner._count.leads} leads
+                      {payment.owner._count.properties} properties - {payment.owner._count.leads} leads
                     </p>
                   </td>
                   <td className="px-3 py-4">
@@ -491,3 +503,4 @@ export default async function AdminPaymentsPage() {
     </div>
   );
 }
+
