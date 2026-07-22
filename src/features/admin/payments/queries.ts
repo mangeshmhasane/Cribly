@@ -361,6 +361,33 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
     }),
     getPlatformPaymentInstructions(),
   ]);
+  const paymentIds = payments.map((payment) => payment.id);
+  const recentPaymentAuditLogs = paymentIds.length
+    ? await db.auditLog.findMany({
+        where: {
+          entityType: "OwnerPlanPayment",
+          entityId: {
+            in: paymentIds,
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 24,
+        select: {
+          id: true,
+          action: true,
+          entityId: true,
+          createdAt: true,
+          adminUser: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
+        },
+      })
+    : [];
 
   return {
     stats: {
@@ -390,6 +417,7 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
       ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
     })),
     paymentInstructions,
+    recentPaymentAuditLogs,
   };
 }
 

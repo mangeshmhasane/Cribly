@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, CreditCard, IndianRupee, PackageCheck, ReceiptText, XCircle } from "lucide-react";
+import { CheckCircle2, CreditCard, Download, IndianRupee, PackageCheck, ReceiptText, XCircle } from "lucide-react";
 import { CommandHero, MetricCard, SectionCard } from "@/features/admin/components/command-center";
 import {
   billingCycleLabels,
@@ -9,6 +9,8 @@ import {
 import { getOwnerPaymentsPageData } from "@/features/owner/portal/queries";
 import { OwnerManualPaymentForm } from "@/features/owner/payments/components/owner-manual-payment-form";
 import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
+import { PaymentTimeline } from "@/features/payments/components/payment-timeline";
+import { getPaymentDocumentLabel } from "@/features/payments/payment-receipt";
 import { formatDate, formatInr } from "@/lib/format";
 
 export default async function OwnerPaymentsPage() {
@@ -101,6 +103,9 @@ export default async function OwnerPaymentsPage() {
                       : ""}
                   </div>
                 ) : null}
+                <div className="mt-3 rounded-md border border-amber-200 bg-white p-3">
+                  <PaymentTimeline payment={payment} />
+                </div>
                 <OwnerManualPaymentForm
                   paymentId={payment.id}
                   defaultMethod={payment.manualPaymentMethod}
@@ -154,6 +159,7 @@ export default async function OwnerPaymentsPage() {
                 <th className="px-4 py-3 font-medium">Amount</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Provider</th>
+                <th className="px-4 py-3 font-medium">Document</th>
               </tr>
             </thead>
             <tbody>
@@ -211,17 +217,55 @@ export default async function OwnerPaymentsPage() {
                       </p>
                     ) : null}
                   </td>
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/owner/payments/${payment.id}/receipt`}
+                      className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      Download {getPaymentDocumentLabel(payment.status).toLowerCase()}
+                    </Link>
+                  </td>
                 </tr>
               ))}
               {data.planPayments.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={5}>
+                  <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={6}>
                     No payment records yet. Request a plan change to create a pending invoice.
                   </td>
                 </tr>
               ) : null}
             </tbody>
           </table>
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Payment timeline"
+        description="Track invoice creation, owner reference submission, admin verification, and plan expiry."
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          {data.planPayments.slice(0, 6).map((payment) => (
+            <div key={payment.id} className="rounded-lg border bg-background p-4">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{payment.receiptNumber ?? "Receipt pending"}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {ownerPackagePlanLabels[payment.plan]} - {formatInr(payment.finalAmount)}
+                  </p>
+                </div>
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
+                  {payment.status}
+                </span>
+              </div>
+              <PaymentTimeline payment={payment} />
+            </div>
+          ))}
+          {data.planPayments.length === 0 ? (
+            <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
+              No payment timeline yet.
+            </p>
+          ) : null}
         </div>
       </SectionCard>
 

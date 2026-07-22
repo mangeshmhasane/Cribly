@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CheckCircle2,
   CreditCard,
+  Download,
   FileText,
   IndianRupee,
   ReceiptText,
@@ -33,6 +34,8 @@ import {
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
+import { PaymentTimeline } from "@/features/payments/components/payment-timeline";
+import { getPaymentDocumentLabel } from "@/features/payments/payment-receipt";
 import { formatDate, formatInr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -264,6 +267,13 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                     <td className="px-3 py-4">
                       <p className="font-semibold">{payment.receiptNumber ?? "Pending receipt"}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{payment.provider}</p>
+                      <Link
+                        href={`/admin/payments/${payment.id}/receipt`}
+                        className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-semibold hover:bg-accent"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                        {getPaymentDocumentLabel(payment.status)}
+                      </Link>
                     </td>
                     <td className="px-3 py-4">
                       <Link
@@ -437,6 +447,70 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
         </SectionCard>
       </section>
 
+      <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+        <SectionCard
+          title="Payment lifecycle timeline"
+          description="Latest invoice state across owner submission, admin verification, and plan expiry."
+        >
+          <div className="grid gap-3 md:grid-cols-2">
+            {data.payments.slice(0, 4).map((payment) => (
+              <div key={payment.id} className="rounded-lg border bg-background p-4">
+                <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{payment.receiptNumber ?? "Pending receipt"}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {payment.ownerName} - {formatInr(payment.finalAmount)}
+                    </p>
+                  </div>
+                  <PaymentStatusBadge status={payment.status} />
+                </div>
+                <PaymentTimeline payment={payment} />
+              </div>
+            ))}
+            {data.payments.length === 0 ? (
+              <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
+                No payment lifecycle activity yet.
+              </p>
+            ) : null}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Recent payment audit"
+          description="Admin/system actions recorded for the currently visible payment records."
+        >
+          <div className="grid gap-3">
+            {data.recentPaymentAuditLogs.map((log) => {
+              const payment = data.payments.find((item) => item.id === log.entityId);
+
+              return (
+                <div key={log.id} className="rounded-lg border bg-background p-3 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">
+                        {log.action.replaceAll("_", " ").toLowerCase()}
+                      </p>
+                      <p className="mt-1 text-muted-foreground">
+                        {payment?.receiptNumber ?? payment?.ownerName ?? "Payment record"}
+                      </p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">{formatDate(log.createdAt)}</span>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    By {log.adminUser?.name ?? log.adminUser?.email ?? "System"}
+                  </p>
+                </div>
+              );
+            })}
+            {data.recentPaymentAuditLogs.length === 0 ? (
+              <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
+                No payment audit entries yet.
+              </p>
+            ) : null}
+          </div>
+        </SectionCard>
+      </section>
+
       <section className="grid gap-6 xl:grid-cols-2">
         <SectionCard
           title="Renewal watchlist"
@@ -498,6 +572,13 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                   <td className="px-3 py-4">
                     <p className="font-semibold">{payment.receiptNumber ?? "Not generated"}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{payment.provider}</p>
+                    <Link
+                      href={`/admin/payments/${payment.id}/receipt`}
+                      className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-semibold hover:bg-accent"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      Download
+                    </Link>
                   </td>
                   <td className="px-3 py-4">
                     <Link
