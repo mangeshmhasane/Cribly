@@ -42,6 +42,10 @@ function getText(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+function buildReceiptNumber() {
+  return `CRB-${Date.now().toString(36).toUpperCase()}`;
+}
+
 export async function reviewAdminPackageRequest(
   _previousState: AdminPackageRequestActionState,
   formData: FormData,
@@ -83,6 +87,15 @@ export async function reviewAdminPackageRequest(
       currentPlan: true,
       billingCycle: true,
       status: true,
+      payments: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 1,
+        select: {
+          id: true,
+        },
+      },
     },
   });
 
@@ -135,6 +148,48 @@ export async function reviewAdminPackageRequest(
       },
     });
 
+    const existingPaymentId = request.payments[0]?.id;
+    const paymentData = {
+      ownerId: request.ownerId,
+      packageRequestId: request.id,
+      plan: request.requestedPlan,
+      billingCycle: parsed.data.billingCycle,
+      baseAmount: amount.baseAmount,
+      discountType: parsed.data.discountType,
+      discountValue: parsed.data.discountValue,
+      discountAmount: amount.discountAmount,
+      finalAmount: amount.finalAmount,
+      status: parsed.data.decision === "APPROVED" ? "PAID" : "CANCELLED",
+      provider: "MANUAL",
+      adminNote:
+        parsed.data.decision === "APPROVED"
+          ? parsed.data.adminNote ?? "Manual payment marked paid by admin."
+          : parsed.data.adminNote ?? "Package request rejected by admin.",
+      paidAt: parsed.data.decision === "APPROVED" ? startsAt : null,
+      expiresAt,
+      markedById: admin.id,
+    } as const;
+
+    const payment = existingPaymentId
+      ? await tx.ownerPlanPayment.update({
+          where: {
+            id: existingPaymentId,
+          },
+          data: paymentData,
+          select: {
+            id: true,
+          },
+        })
+      : await tx.ownerPlanPayment.create({
+          data: {
+            ...paymentData,
+            receiptNumber: buildReceiptNumber(),
+          },
+          select: {
+            id: true,
+          },
+        });
+
     if (parsed.data.decision === "APPROVED") {
       await tx.ownerProfile.update({
         where: {
@@ -175,6 +230,7 @@ export async function reviewAdminPackageRequest(
           baseAmount: amount.baseAmount,
           discountAmount: amount.discountAmount,
           finalAmount: amount.finalAmount,
+          paymentId: payment.id,
         },
       },
     });

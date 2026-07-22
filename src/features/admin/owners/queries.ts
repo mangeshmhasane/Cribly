@@ -214,6 +214,35 @@ export async function getAdminOwnerDetail(ownerId: string) {
           },
         },
       },
+      planPayments: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 8,
+        select: {
+          id: true,
+          plan: true,
+          billingCycle: true,
+          baseAmount: true,
+          discountAmount: true,
+          finalAmount: true,
+          status: true,
+          provider: true,
+          receiptNumber: true,
+          providerOrderId: true,
+          providerPaymentId: true,
+          adminNote: true,
+          paidAt: true,
+          expiresAt: true,
+          createdAt: true,
+          markedBy: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
+        },
+      },
       _count: {
         select: {
           properties: true,

@@ -72,6 +72,21 @@ export async function getAdminPackageRequests() {
           email: true,
         },
       },
+      payments: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 1,
+        select: {
+          id: true,
+          status: true,
+          provider: true,
+          receiptNumber: true,
+          finalAmount: true,
+          paidAt: true,
+          createdAt: true,
+        },
+      },
     },
   });
 

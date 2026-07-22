@@ -218,6 +218,66 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
               </tbody>
             </table>
           </div>
+
+          <h3 className="mt-6 font-semibold">Payment history</h3>
+          <div className="mt-4 overflow-hidden rounded-md border">
+            <table className="w-full border-collapse text-sm">
+              <thead className="bg-muted text-left">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Invoice</th>
+                  <th className="px-4 py-3 font-medium">Amount</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Provider</th>
+                </tr>
+              </thead>
+              <tbody>
+                {owner.planPayments.map((payment) => (
+                  <tr key={payment.id} className="border-t">
+                    <td className="px-4 py-3">
+                      <p className="font-medium">{payment.receiptNumber ?? payment.id}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {ownerPlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
+                      </p>
+                      {payment.markedBy ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Marked by {payment.markedBy.name ?? payment.markedBy.email}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold">{formatInr(payment.finalAmount)}</p>
+                      {payment.discountAmount > 0 ? (
+                        <p className="mt-1 text-xs text-emerald-700">
+                          {formatInr(payment.discountAmount)} off
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold">
+                        {payment.status}
+                      </span>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {payment.paidAt ? `Paid ${formatDate(payment.paidAt)}` : `Created ${formatDate(payment.createdAt)}`}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <p>{payment.provider}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {payment.providerPaymentId ?? payment.providerOrderId ?? "No provider ID"}
+                      </p>
+                    </td>
+                  </tr>
+                ))}
+                {owner.planPayments.length === 0 ? (
+                  <tr>
+                    <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={4}>
+                      No payment records yet.
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 

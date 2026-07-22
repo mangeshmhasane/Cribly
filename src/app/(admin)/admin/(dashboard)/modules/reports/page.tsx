@@ -248,11 +248,11 @@ export default async function AdminReportsPage() {
                         {request.ownerName}
                       </Link>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {request.discountNote ?? "No note"}
+                        {request.adminNote ?? "No note"}
                       </p>
                     </td>
                     <td className="px-4 py-3">
-                      {ownerPlanLabels[request.requestedPlan]}
+                      {ownerPlanLabels[request.plan]}
                       <p className="mt-1 text-xs text-muted-foreground">
                         {billingCycleLabels[request.billingCycle]}
                       </p>

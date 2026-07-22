@@ -66,6 +66,19 @@ enum DiscountType {
   FIXED
 }
 
+enum OwnerPaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentProvider {
+  MANUAL
+  RAZORPAY
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -221,6 +234,7 @@ model OwnerProfile {
   properties         Property[]
   documents          OwnerDocument[]
   packageRequests    OwnerPackageRequest[]
+  planPayments       OwnerPlanPayment[]
   leads              Lead[]
   leadNotes          LeadNote[]
   visitBookings      VisitBooking[]
@@ -253,6 +267,7 @@ model OwnerPackageRequest {
   reviewedAt      DateTime?
   owner           OwnerProfile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   reviewedBy      AdminUser?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  payments         OwnerPlanPayment[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
@@ -275,12 +290,47 @@ model AdminUser {
   leadNotes     LeadNote[]
   auditLogs     AuditLog[]
   packageReviews OwnerPackageRequest[]
+  markedPlanPayments OwnerPlanPayment[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   @@index([role])
   @@index([status])
   @@map("admin_users")
+}
+
+model OwnerPlanPayment {
+  id                String             @id @default(cuid())
+  ownerId           String
+  packageRequestId  String?
+  plan              OwnerPlan
+  billingCycle      BillingCycle
+  baseAmount        Int                @default(0)
+  discountType      DiscountType       @default(NONE)
+  discountValue     Int                @default(0)
+  discountAmount    Int                @default(0)
+  finalAmount       Int                @default(0)
+  status            OwnerPaymentStatus @default(PENDING)
+  provider          PaymentProvider    @default(MANUAL)
+  receiptNumber     String?            @unique
+  providerOrderId   String?
+  providerPaymentId String?
+  providerSignature String?
+  adminNote         String?
+  paidAt            DateTime?
+  expiresAt         DateTime?
+  markedById        String?
+  owner             OwnerProfile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  packageRequest    OwnerPackageRequest? @relation(fields: [packageRequestId], references: [id], onDelete: SetNull)
+  markedBy          AdminUser?         @relation(fields: [markedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([ownerId, status])
+  @@index([packageRequestId])
+  @@index([provider])
+  @@index([paidAt])
+  @@map("owner_plan_payments")
 }
 
 model Property {

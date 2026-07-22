@@ -15,6 +15,8 @@ export default async function OwnerPaymentsPage() {
   }
 
   const amount = data.owner.planFinalAmount;
+  const pendingPayments = data.planPayments.filter((payment) => payment.status === "PENDING").length;
+  const paidPayments = data.planPayments.filter((payment) => payment.status === "PAID").length;
 
   return (
     <div className="grid gap-6">
@@ -33,11 +35,84 @@ export default async function OwnerPaymentsPage() {
           icon={IndianRupee}
           tone="emerald"
         />
-        <MetricCard label="Active properties" value={data.activeProperties} helper={`${data.owner.propertyLimit} property limit`} icon={CreditCard} tone="blue" />
-        <MetricCard label="Total leads" value={data.totalLeads} helper="Billing context" icon={ReceiptText} tone="amber" />
+        <MetricCard label="Pending payments" value={pendingPayments} helper="Awaiting confirmation" icon={CreditCard} tone={pendingPayments > 0 ? "amber" : "blue"} />
+        <MetricCard label="Paid invoices" value={paidPayments} helper={`${data.totalLeads} leads context`} icon={ReceiptText} tone="emerald" />
       </section>
 
-      <SectionCard title="Payment and package history" description="Package requests act as payment/subscription history for this MVP.">
+      <SectionCard
+        title="Payment history"
+        description="Manual payments are tracked now. Razorpay IDs will appear here once live checkout is connected."
+      >
+        <div className="overflow-hidden rounded-md border">
+          <table className="w-full border-collapse text-sm">
+            <thead className="bg-muted text-left">
+              <tr>
+                <th className="px-4 py-3 font-medium">Invoice</th>
+                <th className="px-4 py-3 font-medium">Plan</th>
+                <th className="px-4 py-3 font-medium">Amount</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Provider</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.planPayments.map((payment) => (
+                <tr key={payment.id} className="border-t">
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{payment.receiptNumber ?? "Receipt pending"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Created {formatDate(payment.createdAt)}
+                    </p>
+                    {payment.paidAt ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Paid {formatDate(payment.paidAt)}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p>{ownerPackagePlanLabels[payment.plan]}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {billingCycleLabels[payment.billingCycle]}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold">{formatInr(payment.finalAmount)}</p>
+                    {payment.discountAmount > 0 ? (
+                      <p className="mt-1 text-xs text-emerald-700">
+                        {formatInr(payment.discountAmount)} discount
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold">
+                      {payment.status}
+                    </span>
+                    {payment.expiresAt ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Expires {formatDate(payment.expiresAt)}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p>{payment.provider}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {payment.providerPaymentId ?? payment.providerOrderId ?? "Razorpay not connected"}
+                    </p>
+                  </td>
+                </tr>
+              ))}
+              {data.planPayments.length === 0 ? (
+                <tr>
+                  <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={5}>
+                    No payment records yet. Request a package to create a pending invoice.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Package request history" description="Admin decisions linked to package changes.">
         <div className="grid gap-3">
           {data.packageRequests.map((request) => (
             <div key={request.id} className="rounded-lg border p-4 text-sm">
@@ -50,17 +125,7 @@ export default async function OwnerPaymentsPage() {
               <p className="mt-1 text-muted-foreground">
                 {billingCycleLabels[request.billingCycle]} - requested {formatDate(request.createdAt)}
               </p>
-              <p className="mt-2 font-semibold">
-                {formatInr(request.finalAmount ?? request.baseAmount ?? 0)}
-                {request.discountAmount ? (
-                  <span className="ml-2 text-xs font-medium text-emerald-700">
-                    {formatInr(request.discountAmount)} discount
-                  </span>
-                ) : null}
-              </p>
-              {request.expiresAt ? (
-                <p className="mt-1 text-muted-foreground">Expires {formatDate(request.expiresAt)}</p>
-              ) : null}
+              <p className="mt-2 font-semibold">{formatInr(request.finalAmount ?? request.baseAmount ?? 0)}</p>
               {request.adminNote ? <p className="mt-2 text-muted-foreground">{request.adminNote}</p> : null}
             </div>
           ))}

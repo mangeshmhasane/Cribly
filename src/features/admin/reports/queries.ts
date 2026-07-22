@@ -146,9 +146,9 @@ export async function getAdminReportsData() {
         },
       },
     }),
-    db.ownerPackageRequest.aggregate({
+    db.ownerPlanPayment.aggregate({
       where: {
-        status: "APPROVED",
+        status: "PAID",
       },
       _count: {
         _all: true,
@@ -206,7 +206,7 @@ export async function getAdminReportsData() {
         planExpiresAt: true,
       },
     }),
-    db.ownerPackageRequest.findMany({
+    db.ownerPlanPayment.findMany({
       where: {
         discountAmount: {
           gt: 0,
@@ -214,7 +214,7 @@ export async function getAdminReportsData() {
       },
       orderBy: [
         {
-          reviewedAt: "desc",
+          paidAt: "desc",
         },
         {
           createdAt: "desc",
@@ -223,16 +223,16 @@ export async function getAdminReportsData() {
       take: 8,
       select: {
         id: true,
-        requestedPlan: true,
+        plan: true,
         billingCycle: true,
         baseAmount: true,
         discountType: true,
         discountValue: true,
         discountAmount: true,
         finalAmount: true,
-        discountNote: true,
+        adminNote: true,
         status: true,
-        reviewedAt: true,
+        paidAt: true,
         createdAt: true,
         owner: {
           select: {

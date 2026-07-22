@@ -27,6 +27,10 @@ function getText(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+function buildReceiptNumber() {
+  return `CRB-${Date.now().toString(36).toUpperCase()}`;
+}
+
 export async function requestOwnerPackageUpgrade(
   _previousState: OwnerPackageActionState,
   formData: FormData,
@@ -92,17 +96,35 @@ export async function requestOwnerPackageUpgrade(
     billingCycle: parsed.data.billingCycle,
   });
 
-  await db.ownerPackageRequest.create({
-    data: {
-      ownerId: owner.id,
-      currentPlan: owner.plan,
-      requestedPlan: parsed.data.requestedPlan,
-      billingCycle: parsed.data.billingCycle,
-      baseAmount: amount.baseAmount,
-      discountAmount: 0,
-      finalAmount: amount.finalAmount,
-      message: parsed.data.message,
-    },
+  await db.$transaction(async (tx) => {
+    const request = await tx.ownerPackageRequest.create({
+      data: {
+        ownerId: owner.id,
+        currentPlan: owner.plan,
+        requestedPlan: parsed.data.requestedPlan,
+        billingCycle: parsed.data.billingCycle,
+        baseAmount: amount.baseAmount,
+        discountAmount: 0,
+        finalAmount: amount.finalAmount,
+        message: parsed.data.message,
+      },
+    });
+
+    await tx.ownerPlanPayment.create({
+      data: {
+        ownerId: owner.id,
+        packageRequestId: request.id,
+        plan: parsed.data.requestedPlan,
+        billingCycle: parsed.data.billingCycle,
+        baseAmount: amount.baseAmount,
+        discountAmount: 0,
+        finalAmount: amount.finalAmount,
+        status: "PENDING",
+        provider: "MANUAL",
+        receiptNumber: buildReceiptNumber(),
+        adminNote: "Pending admin payment confirmation. Razorpay order can be attached later.",
+      },
+    });
   });
 
   revalidatePath("/owner/packages");

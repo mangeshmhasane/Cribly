@@ -42,6 +42,7 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
       {requests.map((request) => {
         const requestedConfig = ownerPackagePlanConfig[request.requestedPlan];
         const isPending = request.status === "PENDING";
+        const payment = request.payments[0];
 
         return (
           <article key={request.id} className="grid gap-4 rounded-lg border bg-card p-5 lg:grid-cols-[1fr_340px]">
@@ -82,7 +83,7 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                 <div className="rounded-md bg-muted p-3">
                   <p className="text-muted-foreground">Amount</p>
                   <p className="mt-1 font-semibold">
-                    ₹{(request.finalAmount ?? request.baseAmount ?? 0).toLocaleString("en-IN")}
+                    ₹{(payment?.finalAmount ?? request.finalAmount ?? request.baseAmount ?? 0).toLocaleString("en-IN")}
                   </p>
                   {request.discountAmount ? (
                     <p className="mt-1 text-xs text-emerald-700">
@@ -92,16 +93,32 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                 </div>
               </div>
 
-              <div className="grid gap-2 text-sm text-muted-foreground md:grid-cols-4">
+              <div className="grid gap-2 text-sm text-muted-foreground md:grid-cols-5">
                 <span>
                   Usage: {request.owner._count.properties} properties, {request.owner._count.leads} leads
                 </span>
                 <span>{requestedConfig.propertyLimit} listing limit</span>
                 <span>WhatsApp: {requestedConfig.whatsappLeadAccess ? "Enabled" : "Disabled"}</span>
                 <span>
+                  Payment: {payment ? `${payment.status} via ${payment.provider}` : "Not created"}
+                </span>
+                <span>
                   Expires: {request.owner.planExpiresAt ? formatDate(request.owner.planExpiresAt) : "Not set"}
                 </span>
               </div>
+
+              {payment ? (
+                <div className="rounded-md border bg-background p-3 text-sm">
+                  <p className="font-medium">
+                    Invoice {payment.receiptNumber ?? payment.id} - {payment.status}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {payment.paidAt
+                      ? `Paid ${formatDate(payment.paidAt)}`
+                      : `Created ${formatDate(payment.createdAt)}`}
+                  </p>
+                </div>
+              ) : null}
 
               {request.message ? (
                 <p className="rounded-md border bg-background p-3 text-sm text-muted-foreground">

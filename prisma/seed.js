@@ -338,6 +338,10 @@ function buildOwners() {
 
 const ownerSeeds = buildOwners();
 
+function buildReceiptNumber(prefix, serial) {
+  return `CRB-${prefix}-${pad(serial, 4)}`;
+}
+
 function buildFoodMenu(index) {
   const breakfast = [
     ["Poha", "Tea", "Banana"],
@@ -702,6 +706,36 @@ async function seedOwnerDocumentsAndPackages() {
     }
   }
 
+  for (const owner of ownerSeeds.filter((entry) => entry.plan !== "FREE")) {
+    const paidAt = new Date(Date.now() - owner.serial * 7200000);
+    await prisma.ownerPlanPayment.create({
+      data: {
+        ownerId: owner.ownerId,
+        plan: owner.plan,
+        billingCycle: owner.billingCycle,
+        baseAmount: owner.planBaseAmount,
+        discountType: owner.discountType,
+        discountValue: owner.discountValue,
+        discountAmount: owner.planDiscountAmount,
+        finalAmount: owner.planFinalAmount,
+        status: owner.serial % 13 === 0 ? "EXPIRED" : "PAID",
+        provider: owner.serial % 5 === 0 ? "RAZORPAY" : "MANUAL",
+        receiptNumber: buildReceiptNumber("SUB", owner.serial),
+        providerOrderId: owner.serial % 5 === 0 ? `order_seed_${owner.serial}` : null,
+        providerPaymentId: owner.serial % 5 === 0 ? `pay_seed_${owner.serial}` : null,
+        adminNote: owner.planDiscountAmount > 0 ? "Seed discount for demo revenue workflow." : "Seed subscription payment.",
+        paidAt,
+        expiresAt:
+          owner.serial % 13 === 0
+            ? new Date(Date.now() - 2 * 86400000)
+            : owner.serial % 8 === 0
+              ? new Date(Date.now() + 7 * 86400000)
+              : addMonths(new Date(Date.now() - 20 * 86400000), billingCycleMonths[owner.billingCycle]),
+        markedById: "seed_admin_1",
+      },
+    });
+  }
+
   for (const owner of ownerSeeds.filter((entry, index) => index % 6 === 0)) {
     const requestedPlan = owner.plan === "ENTERPRISE" ? "PREMIUM" : owner.plan === "PREMIUM" ? "GROWTH" : "PREMIUM";
     const billingCycle = billingCycles[owner.serial % billingCycles.length];
@@ -709,7 +743,7 @@ async function seedOwnerDocumentsAndPackages() {
     const discount = getPlanDiscount(owner.serial + 3, baseAmount);
     const status = owner.serial % 12 === 0 ? "APPROVED" : owner.serial % 18 === 0 ? "REJECTED" : "PENDING";
     const reviewedAt = status === "APPROVED" ? new Date(Date.now() - owner.serial * 3600000) : null;
-    await prisma.ownerPackageRequest.create({
+    const request = await prisma.ownerPackageRequest.create({
       data: {
         ownerId: owner.ownerId,
         currentPlan: owner.plan,
@@ -728,6 +762,27 @@ async function seedOwnerDocumentsAndPackages() {
         adminNote: status === "APPROVED" ? "Approved in seed data." : null,
         reviewedById: status === "APPROVED" ? "seed_admin_1" : null,
         reviewedAt,
+      },
+    });
+
+    await prisma.ownerPlanPayment.create({
+      data: {
+        ownerId: owner.ownerId,
+        packageRequestId: request.id,
+        plan: requestedPlan,
+        billingCycle,
+        baseAmount,
+        discountType: discount.discountType,
+        discountValue: discount.discountValue,
+        discountAmount: discount.discountAmount,
+        finalAmount: Math.max(baseAmount - discount.discountAmount, 0),
+        status: status === "APPROVED" ? "PAID" : status === "REJECTED" ? "CANCELLED" : "PENDING",
+        provider: "MANUAL",
+        receiptNumber: buildReceiptNumber("REQ", owner.serial),
+        adminNote: status === "APPROVED" ? "Approved seed request payment." : "Seed request payment.",
+        paidAt: reviewedAt,
+        expiresAt: reviewedAt ? addMonths(reviewedAt, billingCycleMonths[billingCycle]) : null,
+        markedById: status === "APPROVED" ? "seed_admin_1" : null,
       },
     });
   }
