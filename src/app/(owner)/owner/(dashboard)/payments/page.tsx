@@ -7,6 +7,7 @@ import {
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { getOwnerPaymentsPageData } from "@/features/owner/portal/queries";
+import { OwnerManualPaymentForm } from "@/features/owner/payments/components/owner-manual-payment-form";
 import { formatDate, formatInr } from "@/lib/format";
 
 export default async function OwnerPaymentsPage() {
@@ -86,8 +87,23 @@ export default async function OwnerPaymentsPage() {
                   <p className="font-semibold">{formatInr(payment.finalAmount)}</p>
                 </div>
                 <p className="mt-3 text-xs text-amber-900/75">
-                  Share payment details with CRIBLY support or wait for admin confirmation.
+                  Submit your payment reference below after paying by UPI, bank transfer, cash, or another manual mode.
                 </p>
+                {payment.paymentReference ? (
+                  <div className="mt-3 rounded-md bg-emerald-50 p-3 text-xs text-emerald-800">
+                    Reference submitted: {payment.paymentReference}
+                    {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                    {payment.paymentSubmittedAt
+                      ? ` on ${formatDate(payment.paymentSubmittedAt)}`
+                      : ""}
+                  </div>
+                ) : null}
+                <OwnerManualPaymentForm
+                  paymentId={payment.id}
+                  defaultMethod={payment.manualPaymentMethod}
+                  defaultReference={payment.paymentReference}
+                  defaultNote={payment.ownerPaymentNote}
+                />
               </div>
             ))}
           </div>
@@ -184,6 +200,12 @@ export default async function OwnerPaymentsPage() {
                       <span className="mt-2 inline-flex h-8 items-center rounded-md border px-3 text-xs font-semibold text-muted-foreground">
                         Pay now coming soon
                       </span>
+                    ) : null}
+                    {payment.paymentReference ? (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Manual ref: {payment.paymentReference}
+                        {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                      </p>
                     ) : null}
                   </td>
                 </tr>

@@ -150,6 +150,20 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                       Access expiry after approval: {formatDate(payment.expiresAt)}
                     </p>
                   ) : null}
+                  {payment.paymentReference ? (
+                    <p className="text-xs text-muted-foreground md:col-span-4">
+                      Owner reference: {payment.paymentReference}
+                      {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                      {payment.paymentSubmittedAt
+                        ? ` - submitted ${formatDate(payment.paymentSubmittedAt)}`
+                        : ""}
+                    </p>
+                  ) : null}
+                  {payment.ownerPaymentNote ? (
+                    <p className="text-xs text-muted-foreground md:col-span-4">
+                      Owner note: {payment.ownerPaymentNote}
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <div className="rounded-md border bg-background p-3 text-sm text-muted-foreground">

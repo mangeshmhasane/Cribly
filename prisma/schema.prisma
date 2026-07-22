@@ -79,6 +79,13 @@ enum PaymentProvider {
   RAZORPAY
 }
 
+enum ManualPaymentMethod {
+  UPI
+  BANK_TRANSFER
+  CASH
+  OTHER
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -179,28 +186,28 @@ enum ActorType {
 }
 
 model User {
-  id              String          @id @default(cuid())
-  name            String?
-  email           String?         @unique
-  phone           String?         @unique
-  passwordHash    String?
-  role            UserRole        @default(SEEKER)
-  status          AccountStatus   @default(ACTIVE)
-  gender          UserGender?
-  dateOfBirth     DateTime?
-  state           String?
-  city            String?
-  occupation      String?
+  id                   String          @id @default(cuid())
+  name                 String?
+  email                String?         @unique
+  phone                String?         @unique
+  passwordHash         String?
+  role                 UserRole        @default(SEEKER)
+  status               AccountStatus   @default(ACTIVE)
+  gender               UserGender?
+  dateOfBirth          DateTime?
+  state                String?
+  city                 String?
+  occupation           String?
   preferredSharingType SharingType?
-  lastLoginAt     DateTime?
-  ownerProfile    OwnerProfile?
-  leads           Lead[]
-  visitBookings   VisitBooking[]
-  savedProperties SavedProperty[]
-  reviews         Review[]
-  leadNotes       LeadNote[]
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  lastLoginAt          DateTime?
+  ownerProfile         OwnerProfile?
+  leads                Lead[]
+  visitBookings        VisitBooking[]
+  savedProperties      SavedProperty[]
+  reviews              Review[]
+  leadNotes            LeadNote[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   @@index([role])
   @@index([status])
@@ -247,29 +254,29 @@ model OwnerProfile {
 }
 
 model OwnerPackageRequest {
-  id              String               @id @default(cuid())
-  ownerId         String
-  requestedPlan   OwnerPlan
-  currentPlan     OwnerPlan
-  status          PackageRequestStatus @default(PENDING)
-  billingCycle    BillingCycle         @default(MONTHLY)
-  baseAmount      Int?
-  discountType    DiscountType         @default(NONE)
-  discountValue   Int                  @default(0)
-  discountAmount  Int?
-  finalAmount     Int?
-  discountNote    String?
-  startsAt        DateTime?
-  expiresAt       DateTime?
-  message         String?
-  adminNote       String?
-  reviewedById    String?
-  reviewedAt      DateTime?
-  owner           OwnerProfile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  reviewedBy      AdminUser?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
-  payments         OwnerPlanPayment[]
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id             String               @id @default(cuid())
+  ownerId        String
+  requestedPlan  OwnerPlan
+  currentPlan    OwnerPlan
+  status         PackageRequestStatus @default(PENDING)
+  billingCycle   BillingCycle         @default(MONTHLY)
+  baseAmount     Int?
+  discountType   DiscountType         @default(NONE)
+  discountValue  Int                  @default(0)
+  discountAmount Int?
+  finalAmount    Int?
+  discountNote   String?
+  startsAt       DateTime?
+  expiresAt      DateTime?
+  message        String?
+  adminNote      String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  owner          OwnerProfile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  reviewedBy     AdminUser?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  payments       OwnerPlanPayment[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   @@index([ownerId])
   @@index([status])
@@ -279,20 +286,20 @@ model OwnerPackageRequest {
 }
 
 model AdminUser {
-  id            String        @id @default(cuid())
-  name          String?
-  email         String        @unique
-  passwordHash  String
-  role          AdminRole     @default(ADMIN)
-  status        AccountStatus @default(ACTIVE)
-  lastLoginAt   DateTime?
-  assignedLeads Lead[]        @relation("LeadAssignedAdmin")
-  leadNotes     LeadNote[]
-  auditLogs     AuditLog[]
-  packageReviews OwnerPackageRequest[]
+  id                 String                @id @default(cuid())
+  name               String?
+  email              String                @unique
+  passwordHash       String
+  role               AdminRole             @default(ADMIN)
+  status             AccountStatus         @default(ACTIVE)
+  lastLoginAt        DateTime?
+  assignedLeads      Lead[]                @relation("LeadAssignedAdmin")
+  leadNotes          LeadNote[]
+  auditLogs          AuditLog[]
+  packageReviews     OwnerPackageRequest[]
   markedPlanPayments OwnerPlanPayment[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
 
   @@index([role])
   @@index([status])
@@ -300,31 +307,35 @@ model AdminUser {
 }
 
 model OwnerPlanPayment {
-  id                String             @id @default(cuid())
-  ownerId           String
-  packageRequestId  String?
-  plan              OwnerPlan
-  billingCycle      BillingCycle
-  baseAmount        Int                @default(0)
-  discountType      DiscountType       @default(NONE)
-  discountValue     Int                @default(0)
-  discountAmount    Int                @default(0)
-  finalAmount       Int                @default(0)
-  status            OwnerPaymentStatus @default(PENDING)
-  provider          PaymentProvider    @default(MANUAL)
-  receiptNumber     String?            @unique
-  providerOrderId   String?
-  providerPaymentId String?
-  providerSignature String?
-  adminNote         String?
-  paidAt            DateTime?
-  expiresAt         DateTime?
-  markedById        String?
-  owner             OwnerProfile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  packageRequest    OwnerPackageRequest? @relation(fields: [packageRequestId], references: [id], onDelete: SetNull)
-  markedBy          AdminUser?         @relation(fields: [markedById], references: [id], onDelete: SetNull)
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  id                  String               @id @default(cuid())
+  ownerId             String
+  packageRequestId    String?
+  plan                OwnerPlan
+  billingCycle        BillingCycle
+  baseAmount          Int                  @default(0)
+  discountType        DiscountType         @default(NONE)
+  discountValue       Int                  @default(0)
+  discountAmount      Int                  @default(0)
+  finalAmount         Int                  @default(0)
+  status              OwnerPaymentStatus   @default(PENDING)
+  provider            PaymentProvider      @default(MANUAL)
+  manualPaymentMethod ManualPaymentMethod?
+  paymentReference    String?
+  ownerPaymentNote    String?
+  paymentSubmittedAt  DateTime?
+  receiptNumber       String?              @unique
+  providerOrderId     String?
+  providerPaymentId   String?
+  providerSignature   String?
+  adminNote           String?
+  paidAt              DateTime?
+  expiresAt           DateTime?
+  markedById          String?
+  owner               OwnerProfile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  packageRequest      OwnerPackageRequest? @relation(fields: [packageRequestId], references: [id], onDelete: SetNull)
+  markedBy            AdminUser?           @relation(fields: [markedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@index([ownerId, status])
   @@index([packageRequestId])
@@ -420,20 +431,20 @@ model PropertyVideo {
 }
 
 model PropertyRoomType {
-  id             String      @id @default(cuid())
-  propertyId     String
-  sharingType    SharingType
-  displayName    String?
-  monthlyRent    Decimal     @db.Decimal(10, 2)
-  depositAmount  Decimal?    @db.Decimal(10, 2)
-  totalBeds      Int?
-  availableBeds  Int?
-  hasAttachedBath Boolean    @default(false)
-  hasAc          Boolean     @default(false)
-  foodIncluded   Boolean     @default(false)
-  property       Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id              String      @id @default(cuid())
+  propertyId      String
+  sharingType     SharingType
+  displayName     String?
+  monthlyRent     Decimal     @db.Decimal(10, 2)
+  depositAmount   Decimal?    @db.Decimal(10, 2)
+  totalBeds       Int?
+  availableBeds   Int?
+  hasAttachedBath Boolean     @default(false)
+  hasAc           Boolean     @default(false)
+  foodIncluded    Boolean     @default(false)
+  property        Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   @@index([propertyId])
   @@index([sharingType])
@@ -441,13 +452,13 @@ model PropertyRoomType {
 }
 
 model Amenity {
-  id          String            @id @default(cuid())
-  name        String            @unique
-  slug        String            @unique
-  category    String?
-  properties  PropertyAmenity[]
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id         String            @id @default(cuid())
+  name       String            @unique
+  slug       String            @unique
+  category   String?
+  properties PropertyAmenity[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
 
   @@map("amenities")
 }
@@ -495,34 +506,34 @@ model OwnerDocument {
 }
 
 model Lead {
-  id              String        @id @default(cuid())
-  ownerId         String?
-  propertyId      String?
-  seekerId        String?
-  assignedAdminId String?
-  type            LeadType      @default(PROPERTY_INQUIRY)
-  status          LeadStatus    @default(NEW)
-  sourcePage      LeadSourcePage
-  sourcePath      String?
-  name            String
-  phone           String
-  email           String?
+  id                String         @id @default(cuid())
+  ownerId           String?
+  propertyId        String?
+  seekerId          String?
+  assignedAdminId   String?
+  type              LeadType       @default(PROPERTY_INQUIRY)
+  status            LeadStatus     @default(NEW)
+  sourcePage        LeadSourcePage
+  sourcePath        String?
+  name              String
+  phone             String
+  email             String?
   preferredLocality String?
-  budgetMin       Decimal?      @db.Decimal(10, 2)
-  budgetMax       Decimal?      @db.Decimal(10, 2)
-  gender          GenderAllowed?
-  sharingType     SharingType?
-  moveInDate      DateTime?
-  message         String?
-  inquiryDetails  Json?
-  owner           OwnerProfile? @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  property        Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
-  seeker          User?         @relation(fields: [seekerId], references: [id], onDelete: SetNull)
-  assignedAdmin   AdminUser?    @relation("LeadAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: SetNull)
-  notes           LeadNote[]
-  visitBookings   VisitBooking[]
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  budgetMin         Decimal?       @db.Decimal(10, 2)
+  budgetMax         Decimal?       @db.Decimal(10, 2)
+  gender            GenderAllowed?
+  sharingType       SharingType?
+  moveInDate        DateTime?
+  message           String?
+  inquiryDetails    Json?
+  owner             OwnerProfile?  @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  property          Property?      @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  seeker            User?          @relation(fields: [seekerId], references: [id], onDelete: SetNull)
+  assignedAdmin     AdminUser?     @relation("LeadAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  notes             LeadNote[]
+  visitBookings     VisitBooking[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   @@index([ownerId, status])
   @@index([propertyId, status])
@@ -554,22 +565,22 @@ model LeadNote {
 }
 
 model VisitBooking {
-  id            String        @id @default(cuid())
-  leadId        String?
-  propertyId    String
-  ownerId       String
-  seekerId      String?
-  name          String
-  phone         String
-  preferredAt   DateTime?
-  status        VisitStatus   @default(REQUESTED)
-  notes         String?
-  lead          Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  property      Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  owner         OwnerProfile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  seeker        User?         @relation(fields: [seekerId], references: [id], onDelete: SetNull)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id          String       @id @default(cuid())
+  leadId      String?
+  propertyId  String
+  ownerId     String
+  seekerId    String?
+  name        String
+  phone       String
+  preferredAt DateTime?
+  status      VisitStatus  @default(REQUESTED)
+  notes       String?
+  lead        Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  property    Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  owner       OwnerProfile @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  seeker      User?        @relation(fields: [seekerId], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   @@index([propertyId])
   @@index([ownerId])
@@ -592,17 +603,17 @@ model SavedProperty {
 }
 
 model Review {
-  id          String       @id @default(cuid())
-  propertyId  String
-  userId      String?
-  rating      Int
-  title       String?
-  comment     String?
-  status      ReviewStatus @default(PENDING)
-  property    Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id         String       @id @default(cuid())
+  propertyId String
+  userId     String?
+  rating     Int
+  title      String?
+  comment    String?
+  status     ReviewStatus @default(PENDING)
+  property   Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
 
   @@index([propertyId])
   @@index([userId])

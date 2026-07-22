@@ -237,6 +237,15 @@ export default async function OwnerPackagesPage() {
                 <p className="mt-3 text-xs text-muted-foreground">
                   Pay now button is Razorpay-ready and will be enabled after live keys are connected.
                 </p>
+                {payment.paymentReference ? (
+                  <p className="mt-2 rounded-md bg-emerald-50 p-2 text-xs text-emerald-700">
+                    Reference submitted: {payment.paymentReference}
+                    {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                    {payment.paymentSubmittedAt
+                      ? ` on ${formatDateValue(payment.paymentSubmittedAt)}`
+                      : ""}
+                  </p>
+                ) : null}
               </div>
             ))}
           </div>

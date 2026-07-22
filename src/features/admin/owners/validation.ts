@@ -52,6 +52,28 @@ export const adminOwnerDocumentReviewSchema = z.object({
 
 export const adminMarkOwnerPaymentPaidSchema = z.object({
   paymentId: z.string().min(1),
+  manualPaymentMethod: z
+    .enum(["UPI", "BANK_TRANSFER", "CASH", "OTHER"])
+    .optional()
+    .or(z.literal(""))
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
+  paymentReference: z
+    .string()
+    .trim()
+    .max(120, "Payment reference should be 120 characters or less.")
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
+  adminNote: z
+    .string()
+    .trim()
+    .max(300, "Admin note should be 300 characters or less.")
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
+});
+
+export const adminUpdateOwnerPaymentStatusSchema = z.object({
+  paymentId: z.string().min(1),
+  status: z.enum(["FAILED", "CANCELLED", "EXPIRED"]),
   adminNote: z
     .string()
     .trim()

@@ -168,6 +168,10 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
                   plan: payment.plan,
                   billingCycle: payment.billingCycle,
                   finalAmount: payment.finalAmount,
+                  manualPaymentMethod: payment.manualPaymentMethod,
+                  paymentReference: payment.paymentReference,
+                  ownerPaymentNote: payment.ownerPaymentNote,
+                  paymentSubmittedAt: payment.paymentSubmittedAt,
                   createdAt: payment.createdAt,
                 }))}
             />
@@ -258,6 +262,12 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
                       {payment.markedBy ? (
                         <p className="mt-1 text-xs text-muted-foreground">
                           Marked by {payment.markedBy.name ?? payment.markedBy.email}
+                        </p>
+                      ) : null}
+                      {payment.paymentReference ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Ref {payment.paymentReference}
+                          {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
                         </p>
                       ) : null}
                     </td>

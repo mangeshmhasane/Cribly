@@ -18,7 +18,10 @@ import {
 } from "@/features/admin/components/command-center";
 import { AdminPaymentFilters } from "@/features/admin/payments/components/admin-payment-filters";
 import { getAdminPaymentOperationsData } from "@/features/admin/payments/queries";
-import { markOwnerPlanPaymentPaidFromOperations } from "@/features/admin/payments/actions";
+import {
+  markOwnerPlanPaymentPaidFromOperations,
+  updateOwnerPlanPaymentStatusFromOperations,
+} from "@/features/admin/payments/actions";
 import {
   parseAdminPaymentFilters,
   type AdminPaymentSearchParamsInput,
@@ -42,6 +45,17 @@ const paymentStatusClasses: Record<string, string> = {
   CANCELLED: "bg-slate-100 text-slate-700 border-slate-200",
   EXPIRED: "bg-rose-50 text-rose-700 border-rose-200",
 };
+
+const manualPaymentMethodLabels: Record<string, string> = {
+  UPI: "UPI",
+  BANK_TRANSFER: "Bank transfer",
+  CASH: "Cash",
+  OTHER: "Other",
+};
+
+function getManualMethodLabel(value: string | null) {
+  return value ? manualPaymentMethodLabels[value] ?? value : "Not shared";
+}
 
 function daysUntil(date: Date | null) {
   if (!date) {
@@ -224,7 +238,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                   <th className="px-3 py-3 font-semibold">Owner</th>
                   <th className="px-3 py-3 font-semibold">Plan</th>
                   <th className="px-3 py-3 font-semibold">Amount</th>
-                  <th className="px-3 py-3 font-semibold">Created</th>
+                  <th className="px-3 py-3 font-semibold">Reference</th>
                   <th className="px-3 py-3 font-semibold">Action</th>
                 </tr>
               </thead>
@@ -260,24 +274,87 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-3 py-4 text-muted-foreground">
-                      {formatDate(payment.createdAt)}
+                    <td className="px-3 py-4">
+                      <p className="font-medium">
+                        {payment.paymentReference ?? "Reference not submitted"}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {getManualMethodLabel(payment.manualPaymentMethod)}
+                      </p>
+                      {payment.paymentSubmittedAt ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Submitted {formatDate(payment.paymentSubmittedAt)}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Invoice created {formatDate(payment.createdAt)}
+                        </p>
+                      )}
+                      {payment.ownerPaymentNote ? (
+                        <p className="mt-2 max-w-56 text-xs text-muted-foreground">
+                          {payment.ownerPaymentNote}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-3 py-4">
                       <form action={markOwnerPlanPaymentPaidFromOperations} className="grid gap-2">
                         <input type="hidden" name="paymentId" value={payment.id} />
+                        <div className="grid gap-2 sm:grid-cols-[120px_1fr]">
+                          <select
+                            name="manualPaymentMethod"
+                            defaultValue={payment.manualPaymentMethod ?? ""}
+                            className="h-9 rounded-md border bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring"
+                          >
+                            <option value="">Mode</option>
+                            <option value="UPI">UPI</option>
+                            <option value="BANK_TRANSFER">Bank</option>
+                            <option value="CASH">Cash</option>
+                            <option value="OTHER">Other</option>
+                          </select>
+                          <input
+                            name="paymentReference"
+                            defaultValue={payment.paymentReference ?? ""}
+                            className="h-9 rounded-md border bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring"
+                            placeholder="UTR / ref"
+                          />
+                        </div>
                         <input
                           name="adminNote"
-                          className="h-9 w-52 rounded-md border bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring"
+                          className="h-9 w-full rounded-md border bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring"
                           placeholder="Admin note"
                         />
-                        <button
-                          type="submit"
-                          className="inline-flex h-9 w-fit items-center rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
-                        >
-                          Mark paid
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="submit"
+                            className="inline-flex h-9 w-fit items-center rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                          >
+                            Mark paid
+                          </button>
+                        </div>
                       </form>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {(["FAILED", "CANCELLED", "EXPIRED"] as const).map((status) => (
+                          <form key={status} action={updateOwnerPlanPaymentStatusFromOperations}>
+                            <input type="hidden" name="paymentId" value={payment.id} />
+                            <input type="hidden" name="status" value={status} />
+                            <input
+                              type="hidden"
+                              name="adminNote"
+                              value={`Payment marked ${status.toLowerCase()} from payment desk.`}
+                            />
+                            <button
+                              type="submit"
+                              className="inline-flex h-8 items-center rounded-md border px-2 text-xs font-semibold text-muted-foreground hover:bg-accent"
+                            >
+                              {status === "FAILED"
+                                ? "Fail"
+                                : status === "CANCELLED"
+                                  ? "Cancel"
+                                  : "Expire"}
+                            </button>
+                          </form>
+                        ))}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -394,6 +471,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                 <th className="px-3 py-3 font-semibold">Discount</th>
                 <th className="px-3 py-3 font-semibold">Final</th>
                 <th className="px-3 py-3 font-semibold">Status</th>
+                <th className="px-3 py-3 font-semibold">Reference</th>
                 <th className="px-3 py-3 font-semibold">Paid / Expiry</th>
                 <th className="px-3 py-3 font-semibold">Admin</th>
               </tr>
@@ -444,6 +522,17 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                     <PaymentStatusBadge status={payment.status} />
                   </td>
                   <td className="px-3 py-4">
+                    <p>{payment.paymentReference ?? "Not shared"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {getManualMethodLabel(payment.manualPaymentMethod)}
+                    </p>
+                    {payment.paymentSubmittedAt ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Submitted {formatDate(payment.paymentSubmittedAt)}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-4">
                     <p>{payment.paidAt ? formatDate(payment.paidAt) : "Not paid"}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {payment.expiresAt ? `Expires ${formatDate(payment.expiresAt)}` : "No expiry"}
@@ -462,7 +551,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
               ))}
               {data.payments.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">
+                  <td colSpan={10} className="px-3 py-8 text-center text-muted-foreground">
                     No owner payment records yet.
                   </td>
                 </tr>

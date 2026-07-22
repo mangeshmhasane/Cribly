@@ -17,6 +17,7 @@ import {
   extendOwnerPlanValidity,
   markOwnerPlanPaymentPaid,
   renewOwnerPlanManually,
+  updateOwnerPlanPaymentStatus,
   type AdminOwnerActionState,
 } from "../actions";
 
@@ -29,6 +30,10 @@ type AdminOwnerPaymentControlsProps = {
     plan: OwnerPackagePlan;
     billingCycle: BillingCycleValue;
     finalAmount: number;
+    manualPaymentMethod: string | null;
+    paymentReference: string | null;
+    ownerPaymentNote: string | null;
+    paymentSubmittedAt: Date | null;
     createdAt: Date;
   }>;
 };
@@ -66,6 +71,7 @@ export function AdminOwnerPaymentControls({
   pendingPayments,
 }: AdminOwnerPaymentControlsProps) {
   const [markPaidState, markPaidAction] = useActionState(markOwnerPlanPaymentPaid, initialState);
+  const [statusState, statusAction] = useActionState(updateOwnerPlanPaymentStatus, initialState);
   const [renewState, renewAction] = useActionState(renewOwnerPlanManually, initialState);
   const [extendState, extendAction] = useActionState(extendOwnerPlanValidity, initialState);
 
@@ -94,6 +100,39 @@ export function AdminOwnerPaymentControls({
             <option>No pending payment</option>
           )}
         </select>
+        {pendingPayments.length > 0 ? (
+          <div className="grid gap-2 rounded-md bg-muted p-3 text-xs text-muted-foreground">
+            {pendingPayments.map((payment) => (
+              <div key={payment.id}>
+                <p className="font-semibold text-foreground">
+                  {payment.receiptNumber ?? payment.id}
+                </p>
+                <p>
+                  Owner reference: {payment.paymentReference ?? "Not submitted"}{" "}
+                  {payment.manualPaymentMethod ? `(${payment.manualPaymentMethod})` : ""}
+                </p>
+                {payment.ownerPaymentNote ? <p>{payment.ownerPaymentNote}</p> : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
+          <select
+            name="manualPaymentMethod"
+            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="">Payment mode</option>
+            <option value="UPI">UPI</option>
+            <option value="BANK_TRANSFER">Bank transfer</option>
+            <option value="CASH">Cash</option>
+            <option value="OTHER">Other</option>
+          </select>
+          <input
+            name="paymentReference"
+            placeholder="UTR / transaction / receipt reference"
+            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
         <input
           name="adminNote"
           placeholder="Admin note, optional"
@@ -102,6 +141,49 @@ export function AdminOwnerPaymentControls({
         <div className="flex items-center justify-between gap-3">
           <ActionMessage state={markPaidState} />
           <SubmitButton label="Mark paid" />
+        </div>
+      </form>
+
+      <form action={statusAction} className="grid gap-3 rounded-lg border bg-background p-4">
+        <div>
+          <h3 className="font-semibold">Close pending invoice</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Use this when payment is invalid, cancelled, or expired.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <select
+            name="paymentId"
+            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            disabled={pendingPayments.length === 0}
+          >
+            {pendingPayments.length > 0 ? (
+              pendingPayments.map((payment) => (
+                <option key={payment.id} value={payment.id}>
+                  {payment.receiptNumber ?? payment.id} - {formatInr(payment.finalAmount)}
+                </option>
+              ))
+            ) : (
+              <option>No pending payment</option>
+            )}
+          </select>
+          <select
+            name="status"
+            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="FAILED">Failed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="EXPIRED">Expired</option>
+          </select>
+        </div>
+        <input
+          name="adminNote"
+          placeholder="Reason, optional"
+          className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+        />
+        <div className="flex items-center justify-between gap-3">
+          <ActionMessage state={statusState} />
+          <SubmitButton label="Update status" />
         </div>
       </form>
 

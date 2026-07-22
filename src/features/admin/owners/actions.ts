@@ -15,6 +15,7 @@ import {
   adminOwnerControlsSchema,
   adminOwnerDocumentReviewSchema,
   adminRenewOwnerPlanSchema,
+  adminUpdateOwnerPaymentStatusSchema,
   createAdminOwnerSchema,
 } from "./validation";
 
@@ -383,6 +384,8 @@ export async function markOwnerPlanPaymentPaid(
 
   const parsed = adminMarkOwnerPaymentPaidSchema.safeParse({
     paymentId: getText(formData, "paymentId"),
+    manualPaymentMethod: getText(formData, "manualPaymentMethod"),
+    paymentReference: getText(formData, "paymentReference"),
     adminNote: getText(formData, "adminNote"),
   });
 
@@ -437,6 +440,8 @@ export async function markOwnerPlanPaymentPaid(
       },
       data: {
         status: "PAID",
+        manualPaymentMethod: parsed.data.manualPaymentMethod,
+        paymentReference: parsed.data.paymentReference,
         adminNote: parsed.data.adminNote ?? "Manual payment marked paid by admin.",
         paidAt,
         expiresAt,
@@ -511,6 +516,120 @@ export async function markOwnerPlanPaymentPaid(
   return {
     ok: true,
     message: "Payment marked paid and owner plan activated.",
+  };
+}
+
+export async function updateOwnerPlanPaymentStatus(
+  _previousState: AdminOwnerActionState,
+  formData: FormData,
+): Promise<AdminOwnerActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminUpdateOwnerPaymentStatusSchema.safeParse({
+    paymentId: getText(formData, "paymentId"),
+    status: getText(formData, "status"),
+    adminNote: getText(formData, "adminNote"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().formErrors[0] ?? "Please check payment status.",
+    };
+  }
+
+  const payment = await db.ownerPlanPayment.findUnique({
+    where: {
+      id: parsed.data.paymentId,
+    },
+    select: {
+      id: true,
+      ownerId: true,
+      packageRequestId: true,
+      status: true,
+      plan: true,
+      billingCycle: true,
+      finalAmount: true,
+    },
+  });
+
+  if (!payment) {
+    return {
+      ok: false,
+      message: "Payment record not found.",
+    };
+  }
+
+  if (payment.status !== "PENDING") {
+    return {
+      ok: false,
+      message: "Only pending payments can be closed.",
+    };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.ownerPlanPayment.update({
+      where: {
+        id: payment.id,
+      },
+      data: {
+        status: parsed.data.status,
+        adminNote:
+          parsed.data.adminNote ??
+          `Payment marked ${parsed.data.status.toLowerCase()} by admin.`,
+        markedById: admin.id,
+      },
+    });
+
+    if (payment.packageRequestId && parsed.data.status !== "FAILED") {
+      await tx.ownerPackageRequest.update({
+        where: {
+          id: payment.packageRequestId,
+        },
+        data: {
+          status: "CANCELLED",
+          adminNote:
+            parsed.data.adminNote ??
+            `Payment ${parsed.data.status.toLowerCase()}; plan request closed.`,
+          reviewedById: admin.id,
+          reviewedAt: new Date(),
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "OWNER_PLAN_PAYMENT_STATUS_UPDATED",
+        entityType: "OwnerPlanPayment",
+        entityId: payment.id,
+        metadata: {
+          ownerId: payment.ownerId,
+          packageRequestId: payment.packageRequestId,
+          previousStatus: payment.status,
+          nextStatus: parsed.data.status,
+          plan: payment.plan,
+          billingCycle: payment.billingCycle,
+          finalAmount: payment.finalAmount,
+        },
+      },
+    });
+  });
+
+  revalidateOwnerCommercialPaths(payment.ownerId);
+
+  return {
+    ok: true,
+    message: `Payment marked ${parsed.data.status.toLowerCase()}.`,
   };
 }
 
