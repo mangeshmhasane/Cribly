@@ -37,6 +37,7 @@ function revalidateOwnerCommercialPaths(ownerId: string) {
   revalidatePath("/admin/modules/reports");
   revalidatePath("/admin/owners");
   revalidatePath("/admin/owners/package-requests");
+  revalidatePath("/admin/payments");
   revalidatePath(`/admin/owners/${ownerId}`);
   revalidatePath("/owner/dashboard");
   revalidatePath("/owner/packages");

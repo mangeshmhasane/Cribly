@@ -3,6 +3,7 @@ import {
   Building2,
   CircleAlert,
   ClipboardCheck,
+  CreditCard,
   Megaphone,
   PackageCheck,
   ShieldCheck,
@@ -334,6 +335,13 @@ export default async function AdminDashboardPage() {
           description="Approve package requests and control plan entitlements."
           icon={PackageCheck}
           tone="purple"
+        />
+        <QuickActionCard
+          href="/admin/payments"
+          label="Payment desk"
+          description="Track invoices, confirmations, renewals, and revenue operations."
+          icon={CreditCard}
+          tone="emerald"
         />
         <QuickActionCard
           href="/admin/modules/content"

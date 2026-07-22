@@ -9,6 +9,7 @@ const adminNavItems = [
   { href: "/admin/leads", label: "Leads" },
   { href: "/admin/owners", label: "Owners" },
   { href: "/admin/owners/package-requests", label: "Packages" },
+  { href: "/admin/payments", label: "Payments" },
   { href: "/admin/history", label: "History" },
   ...adminCommandCenterNavItems,
 ];
