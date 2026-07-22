@@ -5,8 +5,16 @@ import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { hashPassword } from "@/server/auth/password";
 import { db } from "@/server/db";
 import {
+  calculatePackageAmount,
+  getPlanExpiryDate,
+  ownerPackagePlanConfig,
+} from "@/features/owner/packages/package-plans";
+import {
+  adminExtendOwnerPlanSchema,
+  adminMarkOwnerPaymentPaidSchema,
   adminOwnerControlsSchema,
   adminOwnerDocumentReviewSchema,
+  adminRenewOwnerPlanSchema,
   createAdminOwnerSchema,
 } from "./validation";
 
@@ -18,6 +26,22 @@ export type AdminOwnerActionState = {
 function getText(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
+}
+
+function buildReceiptNumber(prefix = "ADM") {
+  return `CRB-${prefix}-${Date.now().toString(36).toUpperCase()}`;
+}
+
+function revalidateOwnerCommercialPaths(ownerId: string) {
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/modules/reports");
+  revalidatePath("/admin/owners");
+  revalidatePath("/admin/owners/package-requests");
+  revalidatePath(`/admin/owners/${ownerId}`);
+  revalidatePath("/owner/dashboard");
+  revalidatePath("/owner/packages");
+  revalidatePath("/owner/payments");
+  revalidatePath("/owner/profile");
 }
 
 export async function updateAdminOwnerControls(
@@ -340,5 +364,408 @@ export async function reviewAdminOwnerDocument(
   return {
     ok: true,
     message: "Document review saved.",
+  };
+}
+
+export async function markOwnerPlanPaymentPaid(
+  _previousState: AdminOwnerActionState,
+  formData: FormData,
+): Promise<AdminOwnerActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminMarkOwnerPaymentPaidSchema.safeParse({
+    paymentId: getText(formData, "paymentId"),
+    adminNote: getText(formData, "adminNote"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.flatten().formErrors[0] ?? "Please check payment details.",
+    };
+  }
+
+  const payment = await db.ownerPlanPayment.findUnique({
+    where: {
+      id: parsed.data.paymentId,
+    },
+    select: {
+      id: true,
+      ownerId: true,
+      packageRequestId: true,
+      plan: true,
+      billingCycle: true,
+      baseAmount: true,
+      discountType: true,
+      discountValue: true,
+      discountAmount: true,
+      finalAmount: true,
+      status: true,
+    },
+  });
+
+  if (!payment) {
+    return {
+      ok: false,
+      message: "Payment record not found.",
+    };
+  }
+
+  if (payment.status !== "PENDING") {
+    return {
+      ok: false,
+      message: "Only pending payments can be marked as paid.",
+    };
+  }
+
+  const planConfig = ownerPackagePlanConfig[payment.plan];
+  const paidAt = new Date();
+  const expiresAt = getPlanExpiryDate(paidAt, payment.billingCycle);
+
+  await db.$transaction(async (tx) => {
+    await tx.ownerPlanPayment.update({
+      where: {
+        id: payment.id,
+      },
+      data: {
+        status: "PAID",
+        adminNote: parsed.data.adminNote ?? "Manual payment marked paid by admin.",
+        paidAt,
+        expiresAt,
+        markedById: admin.id,
+      },
+    });
+
+    if (payment.packageRequestId) {
+      await tx.ownerPackageRequest.update({
+        where: {
+          id: payment.packageRequestId,
+        },
+        data: {
+          status: "APPROVED",
+          billingCycle: payment.billingCycle,
+          baseAmount: payment.baseAmount,
+          discountType: payment.discountType,
+          discountValue: payment.discountValue,
+          discountAmount: payment.discountAmount,
+          finalAmount: payment.finalAmount,
+          startsAt: paidAt,
+          expiresAt,
+          adminNote: parsed.data.adminNote ?? "Payment received and package activated.",
+          reviewedById: admin.id,
+          reviewedAt: paidAt,
+        },
+      });
+    }
+
+    await tx.ownerProfile.update({
+      where: {
+        id: payment.ownerId,
+      },
+      data: {
+        plan: payment.plan,
+        propertyLimit: planConfig.propertyLimit,
+        whatsappLeadAccess: planConfig.whatsappLeadAccess,
+        leadExportAccess: planConfig.leadExportAccess,
+        billingCycle: payment.billingCycle,
+        planBaseAmount: payment.baseAmount,
+        planDiscountAmount: payment.discountAmount,
+        planFinalAmount: payment.finalAmount,
+        discountType: payment.discountType,
+        discountValue: payment.discountValue,
+        discountNote: parsed.data.adminNote ?? null,
+        planStartedAt: paidAt,
+        planExpiresAt: expiresAt,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "OWNER_PLAN_PAYMENT_MARKED_PAID",
+        entityType: "OwnerPlanPayment",
+        entityId: payment.id,
+        metadata: {
+          ownerId: payment.ownerId,
+          packageRequestId: payment.packageRequestId,
+          plan: payment.plan,
+          billingCycle: payment.billingCycle,
+          finalAmount: payment.finalAmount,
+        },
+      },
+    });
+  });
+
+  revalidateOwnerCommercialPaths(payment.ownerId);
+
+  return {
+    ok: true,
+    message: "Payment marked paid and owner plan activated.",
+  };
+}
+
+export async function renewOwnerPlanManually(
+  _previousState: AdminOwnerActionState,
+  formData: FormData,
+): Promise<AdminOwnerActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminRenewOwnerPlanSchema.safeParse({
+    ownerId: getText(formData, "ownerId"),
+    plan: getText(formData, "plan"),
+    billingCycle: getText(formData, "billingCycle"),
+    discountType: getText(formData, "discountType"),
+    discountValue: getText(formData, "discountValue"),
+    adminNote: getText(formData, "adminNote"),
+  });
+
+  if (!parsed.success) {
+    const flattened = parsed.error.flatten();
+    const fieldMessage = Object.values(flattened.fieldErrors).flat()[0];
+
+    return {
+      ok: false,
+      message: fieldMessage ?? flattened.formErrors[0] ?? "Please check renewal details.",
+    };
+  }
+
+  const owner = await db.ownerProfile.findUnique({
+    where: {
+      id: parsed.data.ownerId,
+    },
+    select: {
+      id: true,
+      plan: true,
+      propertyLimit: true,
+      planExpiresAt: true,
+    },
+  });
+
+  if (!owner) {
+    return {
+      ok: false,
+      message: "Owner not found.",
+    };
+  }
+
+  const planConfig = ownerPackagePlanConfig[parsed.data.plan];
+  const amount = calculatePackageAmount({
+    plan: parsed.data.plan,
+    billingCycle: parsed.data.billingCycle,
+    discountType: parsed.data.discountType,
+    discountValue: parsed.data.discountValue,
+  });
+  const paidAt = new Date();
+  const expiresAt = getPlanExpiryDate(paidAt, parsed.data.billingCycle);
+
+  await db.$transaction(async (tx) => {
+    const payment = await tx.ownerPlanPayment.create({
+      data: {
+        ownerId: owner.id,
+        plan: parsed.data.plan,
+        billingCycle: parsed.data.billingCycle,
+        baseAmount: amount.baseAmount,
+        discountType: parsed.data.discountType,
+        discountValue: parsed.data.discountValue,
+        discountAmount: amount.discountAmount,
+        finalAmount: amount.finalAmount,
+        status: "PAID",
+        provider: "MANUAL",
+        receiptNumber: buildReceiptNumber("REN"),
+        adminNote: parsed.data.adminNote ?? "Manual renewal recorded by admin.",
+        paidAt,
+        expiresAt,
+        markedById: admin.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await tx.ownerProfile.update({
+      where: {
+        id: owner.id,
+      },
+      data: {
+        plan: parsed.data.plan,
+        propertyLimit: planConfig.propertyLimit,
+        whatsappLeadAccess: planConfig.whatsappLeadAccess,
+        leadExportAccess: planConfig.leadExportAccess,
+        billingCycle: parsed.data.billingCycle,
+        planBaseAmount: amount.baseAmount,
+        planDiscountAmount: amount.discountAmount,
+        planFinalAmount: amount.finalAmount,
+        discountType: parsed.data.discountType,
+        discountValue: parsed.data.discountValue,
+        discountNote: parsed.data.adminNote ?? null,
+        planStartedAt: paidAt,
+        planExpiresAt: expiresAt,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "OWNER_PLAN_RENEWED_MANUALLY",
+        entityType: "OwnerPlanPayment",
+        entityId: payment.id,
+        metadata: {
+          ownerId: owner.id,
+          previousPlan: owner.plan,
+          previousPlanExpiresAt: owner.planExpiresAt,
+          nextPlan: parsed.data.plan,
+          billingCycle: parsed.data.billingCycle,
+          finalAmount: amount.finalAmount,
+        },
+      },
+    });
+  });
+
+  revalidateOwnerCommercialPaths(owner.id);
+
+  return {
+    ok: true,
+    message: "Manual renewal saved and owner plan activated.",
+  };
+}
+
+export async function extendOwnerPlanValidity(
+  _previousState: AdminOwnerActionState,
+  formData: FormData,
+): Promise<AdminOwnerActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = adminExtendOwnerPlanSchema.safeParse({
+    ownerId: getText(formData, "ownerId"),
+    days: getText(formData, "days"),
+    adminNote: getText(formData, "adminNote"),
+  });
+
+  if (!parsed.success) {
+    const flattened = parsed.error.flatten();
+    const fieldMessage = Object.values(flattened.fieldErrors).flat()[0];
+
+    return {
+      ok: false,
+      message: fieldMessage ?? flattened.formErrors[0] ?? "Please check extension details.",
+    };
+  }
+
+  const owner = await db.ownerProfile.findUnique({
+    where: {
+      id: parsed.data.ownerId,
+    },
+    select: {
+      id: true,
+      plan: true,
+      planExpiresAt: true,
+    },
+  });
+
+  if (!owner) {
+    return {
+      ok: false,
+      message: "Owner not found.",
+    };
+  }
+
+  if (owner.plan === "FREE") {
+    return {
+      ok: false,
+      message: "Free plan does not have paid validity to extend.",
+    };
+  }
+
+  const baseDate =
+    owner.planExpiresAt && owner.planExpiresAt.getTime() > Date.now()
+      ? owner.planExpiresAt
+      : new Date();
+  const nextExpiry = new Date(baseDate);
+  nextExpiry.setDate(nextExpiry.getDate() + parsed.data.days);
+
+  await db.$transaction(async (tx) => {
+    await tx.ownerProfile.update({
+      where: {
+        id: owner.id,
+      },
+      data: {
+        planExpiresAt: nextExpiry,
+      },
+    });
+
+    const latestPayment = await tx.ownerPlanPayment.findFirst({
+      where: {
+        ownerId: owner.id,
+        status: "PAID",
+      },
+      orderBy: {
+        paidAt: "desc",
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (latestPayment) {
+      await tx.ownerPlanPayment.update({
+        where: {
+          id: latestPayment.id,
+        },
+        data: {
+          expiresAt: nextExpiry,
+          adminNote: parsed.data.adminNote ?? "Validity extended by admin.",
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "ADMIN",
+        actorId: admin.id,
+        adminUserId: admin.id,
+        action: "OWNER_PLAN_VALIDITY_EXTENDED",
+        entityType: "OwnerProfile",
+        entityId: owner.id,
+        metadata: {
+          ownerId: owner.id,
+          previousPlanExpiresAt: owner.planExpiresAt,
+          nextPlanExpiresAt: nextExpiry,
+          days: parsed.data.days,
+          adminNote: parsed.data.adminNote,
+        },
+      },
+    });
+  });
+
+  revalidateOwnerCommercialPaths(owner.id);
+
+  return {
+    ok: true,
+    message: "Owner plan validity extended.",
   };
 }

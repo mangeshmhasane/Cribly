@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { AdminOwnerControlsForm } from "@/features/admin/owners/components/admin-owner-controls-form";
 import { AdminOwnerDocumentReviewForm } from "@/features/admin/owners/components/admin-owner-document-review-form";
+import { AdminOwnerPaymentControls } from "@/features/admin/owners/components/admin-owner-payment-controls";
 import {
   ownerPlanLabels,
   ownerVerificationStatusLabels,
@@ -155,6 +156,22 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
               Discount note: {owner.discountNote}
             </p>
           ) : null}
+          <div className="mt-4">
+            <AdminOwnerPaymentControls
+              ownerId={owner.id}
+              currentPlan={owner.plan}
+              pendingPayments={owner.planPayments
+                .filter((payment) => payment.status === "PENDING")
+                .map((payment) => ({
+                  id: payment.id,
+                  receiptNumber: payment.receiptNumber,
+                  plan: payment.plan,
+                  billingCycle: payment.billingCycle,
+                  finalAmount: payment.finalAmount,
+                  createdAt: payment.createdAt,
+                }))}
+            />
+          </div>
         </div>
 
         <div>
