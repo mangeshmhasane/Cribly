@@ -239,6 +239,7 @@ export async function reviewAdminPackageRequest(
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/owners");
   revalidatePath("/admin/owners/package-requests");
+  revalidatePath("/admin/payments");
   revalidatePath(`/admin/owners/${request.ownerId}`);
   revalidatePath("/owner/packages");
   revalidatePath("/owner/profile");

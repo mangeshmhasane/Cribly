@@ -31,6 +31,38 @@ const initialState: AdminPackageRequestActionState = {
   message: "",
 };
 
+const discountPresets: Array<{
+  label: string;
+  discountType: DiscountTypeValue;
+  discountValue: number;
+  helper: string;
+}> = [
+  {
+    label: "No discount",
+    discountType: "NONE",
+    discountValue: 0,
+    helper: "Standard price",
+  },
+  {
+    label: "Launch 10%",
+    discountType: "PERCENT",
+    discountValue: 10,
+    helper: "Common first-sale offer",
+  },
+  {
+    label: "Growth 15%",
+    discountType: "PERCENT",
+    discountValue: 15,
+    helper: "For serious multi-month buyers",
+  },
+  {
+    label: "Rs 500 off",
+    discountType: "FIXED",
+    discountValue: 500,
+    helper: "Small manual adjustment",
+  },
+];
+
 function SubmitButton({
   decision,
   disabled,
@@ -78,6 +110,12 @@ export function AdminPackageRequestReviewForm({
   return (
     <form action={formAction} className="grid gap-3 rounded-md border bg-background p-3">
       <input type="hidden" name="requestId" value={requestId} />
+      <div>
+        <h3 className="text-sm font-semibold">Plan approval</h3>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          Approving creates or updates the invoice and activates owner rights.
+        </p>
+      </div>
       <div className="grid gap-2">
         <label className="text-xs font-medium text-muted-foreground" htmlFor={`${requestId}-cycle`}>
           Billing cycle
@@ -96,6 +134,26 @@ export function AdminPackageRequestReviewForm({
             </option>
           ))}
         </select>
+      </div>
+      <div className="grid gap-2">
+        <p className="text-xs font-medium text-muted-foreground">Discount presets</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {discountPresets.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                setDiscountType(preset.discountType);
+                setDiscountValue(preset.discountValue);
+              }}
+              className="rounded-md border bg-card p-2 text-left text-xs transition hover:border-primary/60 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="font-semibold">{preset.label}</span>
+              <span className="mt-0.5 block text-muted-foreground">{preset.helper}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-[1fr_100px]">
         <div className="grid gap-2">
@@ -138,6 +196,9 @@ export function AdminPackageRequestReviewForm({
         <p className="mt-1 text-xs text-muted-foreground">
           Base {formatInr(amount.baseAmount)}
           {amount.discountAmount > 0 ? `, discount ${formatInr(amount.discountAmount)}` : ""}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Owner access starts after approval and follows the selected billing cycle.
         </p>
       </div>
       <input
