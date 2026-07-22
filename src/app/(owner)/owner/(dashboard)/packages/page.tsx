@@ -19,6 +19,7 @@ import {
 import { OwnerPackageRequestForm } from "@/features/owner/packages/components/owner-package-request-form";
 import { OwnerPackageRequestHistory } from "@/features/owner/packages/components/owner-package-request-history";
 import { getOwnerPackagePageData } from "@/features/owner/packages/queries";
+import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
 import {
   billingCycleLabels,
   getOwnerPlanFeatureRows,
@@ -209,47 +210,54 @@ export default async function OwnerPackagesPage() {
       </SectionCard>
 
       {data.pendingPayments.length > 0 ? (
-        <SectionCard
-          title="Pending payment"
-          description="Your plan request has created an invoice. Razorpay checkout will be connected later; for now CRIBLY admin confirms manual payment."
-          action={
-            <Link href="/owner/payments" className="text-sm font-medium text-primary hover:underline">
-              Open payments
-            </Link>
-          }
-        >
-          <div className="grid gap-3 md:grid-cols-2">
-            {data.pendingPayments.map((payment) => (
-              <div key={payment.id} className="rounded-lg border bg-amber-50/60 p-4 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">
-                      {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
-                    </p>
-                    <p className="mt-1 text-muted-foreground">
-                      {payment.receiptNumber ?? "Receipt pending"} - {formatInr(payment.finalAmount)}
-                    </p>
+        <div className="grid gap-6">
+          <PaymentInstructionsCard
+            instructions={data.paymentInstructions}
+            title="Payment instructions"
+            description="Use these official CRIBLY details for your pending invoice, then submit the reference from Payments."
+          />
+          <SectionCard
+            title="Pending payment"
+            description="Your plan request has created an invoice. Razorpay checkout will be connected later; for now CRIBLY admin confirms manual payment."
+            action={
+              <Link href="/owner/payments" className="text-sm font-medium text-primary hover:underline">
+                Open payments
+              </Link>
+            }
+          >
+            <div className="grid gap-3 md:grid-cols-2">
+              {data.pendingPayments.map((payment) => (
+                <div key={payment.id} className="rounded-lg border bg-amber-50/60 p-4 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">
+                        {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
+                      </p>
+                      <p className="mt-1 text-muted-foreground">
+                        {payment.receiptNumber ?? "Receipt pending"} - {formatInr(payment.finalAmount)}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                      {payment.status}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                    {payment.status}
-                  </span>
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Pay now button is Razorpay-ready and will be enabled after live keys are connected.
-                </p>
-                {payment.paymentReference ? (
-                  <p className="mt-2 rounded-md bg-emerald-50 p-2 text-xs text-emerald-700">
-                    Reference submitted: {payment.paymentReference}
-                    {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
-                    {payment.paymentSubmittedAt
-                      ? ` on ${formatDateValue(payment.paymentSubmittedAt)}`
-                      : ""}
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Pay now button is Razorpay-ready and will be enabled after live keys are connected.
                   </p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </SectionCard>
+                  {payment.paymentReference ? (
+                    <p className="mt-2 rounded-md bg-emerald-50 p-2 text-xs text-emerald-700">
+                      Reference submitted: {payment.paymentReference}
+                      {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                      {payment.paymentSubmittedAt
+                        ? ` on ${formatDateValue(payment.paymentSubmittedAt)}`
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </SectionCard>
+        </div>
       ) : null}
 
       <SectionCard

@@ -298,6 +298,7 @@ model AdminUser {
   auditLogs          AuditLog[]
   packageReviews     OwnerPackageRequest[]
   markedPlanPayments OwnerPlanPayment[]
+  paymentSettings    PlatformPaymentSetting[]
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
 
@@ -342,6 +343,31 @@ model OwnerPlanPayment {
   @@index([provider])
   @@index([paidAt])
   @@map("owner_plan_payments")
+}
+
+model PlatformPaymentSetting {
+  id               String     @id @default(cuid())
+  key              String     @unique
+  isActive         Boolean    @default(true)
+  upiId            String?
+  accountName      String?
+  bankName         String?
+  accountNumber    String?
+  ifscCode         String?
+  branchName       String?
+  paymentQrUrl     String?
+  supportPhone     String?
+  supportEmail     String?
+  instructions     String?
+  cashInstructions String?
+  updatedById      String?
+  updatedBy        AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([isActive])
+  @@index([updatedById])
+  @@map("platform_payment_settings")
 }
 
 model Property {

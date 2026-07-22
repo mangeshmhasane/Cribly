@@ -1,5 +1,6 @@
 import "server-only";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
+import { getPlatformPaymentInstructions } from "@/features/payments/platform-payment-settings";
 import { db } from "@/server/db";
 
 export type OwnerPackagePageData = NonNullable<
@@ -13,7 +14,14 @@ export async function getOwnerPackagePageData() {
     return null;
   }
 
-  const [packageRequests, planPayments, activeProperties, totalLeads, exportedReadyLeads] = await Promise.all([
+  const [
+    packageRequests,
+    planPayments,
+    activeProperties,
+    totalLeads,
+    exportedReadyLeads,
+    paymentInstructions,
+  ] = await Promise.all([
     db.ownerPackageRequest.findMany({
       where: {
         ownerId: owner.id,
@@ -86,6 +94,7 @@ export async function getOwnerPackagePageData() {
         },
       },
     }),
+    getPlatformPaymentInstructions(),
   ]);
 
   return {
@@ -99,5 +108,6 @@ export async function getOwnerPackagePageData() {
       totalLeads,
       exportedReadyLeads,
     },
+    paymentInstructions,
   };
 }

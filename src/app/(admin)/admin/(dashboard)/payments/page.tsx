@@ -16,6 +16,7 @@ import {
   ProgressRow,
   SectionCard,
 } from "@/features/admin/components/command-center";
+import { AdminPaymentSettingsForm } from "@/features/admin/payments/components/admin-payment-settings-form";
 import { AdminPaymentFilters } from "@/features/admin/payments/components/admin-payment-filters";
 import { getAdminPaymentOperationsData } from "@/features/admin/payments/queries";
 import {
@@ -31,6 +32,7 @@ import {
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
+import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
 import { formatDate, formatInr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -224,6 +226,20 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
       </section>
 
       <AdminPaymentFilters filters={filters} resultCount={data.payments.length} />
+
+      <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+        <PaymentInstructionsCard
+          instructions={data.paymentInstructions}
+          title="Owner-facing payment instructions"
+          description="This is exactly what owners see before submitting a manual payment reference."
+        />
+        <SectionCard
+          title="Edit payment destination"
+          description="Update CRIBLY UPI, bank, QR/link, cash, and support details shown to all owners."
+        >
+          <AdminPaymentSettingsForm instructions={data.paymentInstructions} />
+        </SectionCard>
+      </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <SectionCard

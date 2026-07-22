@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
+import { getPlatformPaymentInstructions } from "@/features/payments/platform-payment-settings";
 import { db } from "@/server/db";
 import type { AdminPaymentFilters } from "./search-params";
 
@@ -216,6 +217,7 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
     planRevenue,
     expiringOwners,
     expiredOwners,
+    paymentInstructions,
   ] = await Promise.all([
     db.ownerPlanPayment.findMany({
       where,
@@ -357,6 +359,7 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
         },
       },
     }),
+    getPlatformPaymentInstructions(),
   ]);
 
   return {
@@ -386,6 +389,7 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
       ...owner,
       ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
     })),
+    paymentInstructions,
   };
 }
 

@@ -8,6 +8,7 @@ import {
 } from "@/features/owner/packages/package-plans";
 import { getOwnerPaymentsPageData } from "@/features/owner/portal/queries";
 import { OwnerManualPaymentForm } from "@/features/owner/payments/components/owner-manual-payment-form";
+import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
 import { formatDate, formatInr } from "@/lib/format";
 
 export default async function OwnerPaymentsPage() {
@@ -60,6 +61,8 @@ export default async function OwnerPaymentsPage() {
         <MetricCard label="Pending payments" value={pendingPayments} helper={pendingAmount > 0 ? formatInr(pendingAmount) : "Awaiting confirmation"} icon={CreditCard} tone={pendingPayments > 0 ? "amber" : "blue"} />
         <MetricCard label="Paid invoices" value={paidPayments} helper={`${data.totalLeads} leads context`} icon={ReceiptText} tone="emerald" />
       </section>
+
+      <PaymentInstructionsCard instructions={data.paymentInstructions} />
 
       {pendingPayments > 0 ? (
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950">
