@@ -276,36 +276,72 @@ export function getOwnerPlanNotifications(owner: {
   pendingPaymentCount?: number;
   pendingPaymentAmount?: number;
 }) {
-  const notifications: Array<{
-    title: string;
-    message: string;
-    tone: "amber" | "rose" | "blue";
-  }> = [];
+  return getOwnerBillingNotifications(owner).map((notification) => ({
+    title: notification.title,
+    message: notification.message,
+    tone: notification.tone,
+  }));
+}
+
+export type OwnerBillingNotification = {
+  key: string;
+  title: string;
+  message: string;
+  tone: "amber" | "rose" | "blue" | "emerald";
+  href: string;
+  actionLabel: string;
+  priority: "high" | "medium" | "low";
+};
+
+export function getOwnerBillingNotifications(owner: {
+  plan: OwnerPackagePlan;
+  planExpiresAt?: Date | null;
+  pendingPaymentCount?: number;
+  pendingPaymentAmount?: number;
+}) {
+  const notifications: OwnerBillingNotification[] = [];
   const now = Date.now();
 
   if (owner.pendingPaymentCount && owner.pendingPaymentCount > 0) {
+    const amountText =
+      owner.pendingPaymentAmount && owner.pendingPaymentAmount > 0
+        ? ` worth Rs ${owner.pendingPaymentAmount.toLocaleString("en-IN")}`
+        : "";
+
     notifications.push({
+      key: "pending-payment",
       title: "Payment pending",
       message: `${owner.pendingPaymentCount} invoice${
         owner.pendingPaymentCount === 1 ? "" : "s"
-      } awaiting confirmation. Complete payment or wait for admin confirmation.`,
+      }${amountText} awaiting confirmation. Submit payment reference to activate plan access faster.`,
       tone: "amber",
+      href: "/owner/payments",
+      actionLabel: "Open payments",
+      priority: "high",
     });
   }
 
   if (owner.plan === "FREE") {
     notifications.push({
+      key: "activate-paid-plan",
       title: "Activate a paid plan",
       message: "Paid plans unlock map visibility, CRIBLY support, and lead access based on package.",
       tone: "blue",
+      href: "/owner/packages#request-package",
+      actionLabel: "View plans",
+      priority: "medium",
     });
   }
 
   if (owner.plan === "STARTER") {
     notifications.push({
+      key: "upgrade-for-leads",
       title: "Upgrade for leads",
       message: "Growth and above unlock WhatsApp/callback access and CRIBLY lead flow.",
       tone: "blue",
+      href: "/owner/packages#request-package",
+      actionLabel: "Upgrade plan",
+      priority: "low",
     });
   }
 
@@ -314,15 +350,23 @@ export function getOwnerPlanNotifications(owner: {
 
     if (daysLeft < 0) {
       notifications.push({
+        key: "plan-expired",
         title: "Plan expired",
         message: "Renew the package to keep paid visibility and lead access active.",
         tone: "rose",
+        href: "/owner/packages#request-package",
+        actionLabel: "Renew now",
+        priority: "high",
       });
     } else if (daysLeft <= 15) {
       notifications.push({
+        key: "plan-expiring-soon",
         title: "Plan expiring soon",
         message: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left. Renew early to avoid lead access interruption.`,
         tone: "amber",
+        href: "/owner/packages#request-package",
+        actionLabel: "Renew early",
+        priority: "medium",
       });
     }
   }

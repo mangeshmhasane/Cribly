@@ -3,6 +3,7 @@ import { CheckCircle2, CreditCard, Download, IndianRupee, PackageCheck, ReceiptT
 import { CommandHero, MetricCard, SectionCard } from "@/features/admin/components/command-center";
 import {
   billingCycleLabels,
+  getOwnerBillingNotifications,
   getOwnerPlanFeatureRows,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
@@ -26,6 +27,12 @@ export default async function OwnerPaymentsPage() {
   const paidPayments = data.planPayments.filter((payment) => payment.status === "PAID").length;
   const pendingAmount = pendingPaymentRecords.reduce((total, payment) => total + payment.finalAmount, 0);
   const currentPlanFeatures = getOwnerPlanFeatureRows(data.owner.plan);
+  const billingNotifications = getOwnerBillingNotifications({
+    plan: data.owner.plan,
+    planExpiresAt: data.owner.planExpiresAt,
+    pendingPaymentCount: pendingPayments,
+    pendingPaymentAmount: pendingAmount,
+  });
 
   return (
     <div className="grid gap-6">
@@ -65,6 +72,35 @@ export default async function OwnerPaymentsPage() {
       </section>
 
       <PaymentInstructionsCard instructions={data.paymentInstructions} />
+
+      {billingNotifications.length > 0 ? (
+        <section className="grid gap-3 md:grid-cols-2">
+          {billingNotifications.map((notification) => (
+            <Link
+              key={notification.key}
+              href={notification.href}
+              className={`rounded-lg border p-4 transition-colors hover:border-primary/60 ${
+                notification.tone === "rose"
+                  ? "border-rose-200 bg-rose-50 text-rose-950"
+                  : notification.tone === "amber"
+                    ? "border-amber-200 bg-amber-50 text-amber-950"
+                    : notification.tone === "emerald"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+                      : "border-blue-200 bg-blue-50 text-blue-950"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="font-semibold">{notification.title}</p>
+                <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">
+                  {notification.priority}
+                </span>
+              </div>
+              <p className="mt-1 text-sm opacity-80">{notification.message}</p>
+              <p className="mt-3 text-sm font-semibold">{notification.actionLabel}</p>
+            </Link>
+          ))}
+        </section>
+      ) : null}
 
       {pendingPayments > 0 ? (
         <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950">

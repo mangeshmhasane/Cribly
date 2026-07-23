@@ -20,7 +20,7 @@ import {
   ownerLeadStatusLabels,
 } from "@/features/owner/leads/lead-status";
 import {
-  getOwnerPlanNotifications,
+  getOwnerBillingNotifications,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { formatDate, formatInr } from "@/lib/format";
@@ -68,7 +68,7 @@ export default async function OwnerDashboardPage() {
     "Owner";
   const monthlyLeadValue = stats.totalLeads * 299;
   const propertyLimit = Math.max(dashboard.owner.propertyLimit, 1);
-  const planNotifications = getOwnerPlanNotifications({
+  const planNotifications = getOwnerBillingNotifications({
     plan: dashboard.owner.plan,
     planExpiresAt: dashboard.owner.planExpiresAt,
     pendingPaymentCount: dashboard.pendingPlanPayments.length,
@@ -107,8 +107,8 @@ export default async function OwnerDashboardPage() {
         <section className="grid gap-3 md:grid-cols-2">
           {planNotifications.map((notification) => (
             <Link
-              key={notification.title}
-              href="/owner/packages"
+              key={notification.key}
+              href={notification.href}
               className={`rounded-lg border p-4 transition-colors hover:border-primary/60 ${
                 notification.tone === "rose"
                   ? "border-rose-200 bg-rose-50 text-rose-950"
@@ -117,8 +117,14 @@ export default async function OwnerDashboardPage() {
                     : "border-blue-200 bg-blue-50 text-blue-950"
               }`}
             >
-              <p className="font-semibold">{notification.title}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="font-semibold">{notification.title}</p>
+                <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">
+                  {notification.priority}
+                </span>
+              </div>
               <p className="mt-1 text-sm opacity-80">{notification.message}</p>
+              <p className="mt-3 text-sm font-semibold">{notification.actionLabel}</p>
             </Link>
           ))}
         </section>

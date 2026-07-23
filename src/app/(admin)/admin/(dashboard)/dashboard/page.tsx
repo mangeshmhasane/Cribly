@@ -4,6 +4,7 @@ import {
   CircleAlert,
   ClipboardCheck,
   CreditCard,
+  IndianRupee,
   Megaphone,
   PackageCheck,
   ShieldCheck,
@@ -20,7 +21,7 @@ import {
 } from "@/features/admin/components/command-center";
 import { getAdminDashboardData } from "@/features/admin/dashboard/queries";
 import { adminLeadStatusLabels, leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatInr } from "@/lib/format";
 
 function getOwnerName(owner: {
   displayName: string | null;
@@ -138,6 +139,37 @@ export default async function AdminDashboardPage() {
         />
       </section>
 
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Pending invoices"
+          value={stats.pendingPlanPayments}
+          helper={formatInr(stats.pendingPlanPaymentAmount)}
+          icon={CreditCard}
+          tone={stats.pendingPlanPayments > 0 ? "amber" : "slate"}
+        />
+        <MetricCard
+          label="Expiring plans"
+          value={stats.expiringPaidOwners}
+          helper="Next 15 days"
+          icon={PackageCheck}
+          tone={stats.expiringPaidOwners > 0 ? "amber" : "emerald"}
+        />
+        <MetricCard
+          label="Expired paid plans"
+          value={stats.expiredPaidOwners}
+          helper="Renewal follow-up"
+          icon={CircleAlert}
+          tone={stats.expiredPaidOwners > 0 ? "rose" : "slate"}
+        />
+        <MetricCard
+          label="Upgrade targets"
+          value={stats.freeOwners + stats.starterOwners}
+          helper={`${stats.freeOwners} free, ${stats.starterOwners} starter`}
+          icon={IndianRupee}
+          tone="blue"
+        />
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <SectionCard
           title="Property pipeline"
@@ -193,6 +225,61 @@ export default async function AdminDashboardPage() {
           </div>
         </SectionCard>
       </section>
+
+      <SectionCard
+        title="Billing notification queue"
+        description="Owners who need payment reminders, renewal warnings, or upgrade nudges."
+        action={
+          <Link href="/admin/payments" className="text-sm font-medium text-primary hover:underline">
+            Open payment desk
+          </Link>
+        }
+      >
+        {dashboard.billingNotificationOwners.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {dashboard.billingNotificationOwners.slice(0, 8).map((owner) => (
+              <Link
+                key={owner.id}
+                href={`/admin/owners/${owner.id}`}
+                className={`rounded-lg border p-4 transition-colors hover:border-primary/60 ${
+                  owner.topNotification?.tone === "rose"
+                    ? "border-rose-200 bg-rose-50 text-rose-950"
+                    : owner.topNotification?.tone === "amber"
+                      ? "border-amber-200 bg-amber-50 text-amber-950"
+                      : "border-blue-200 bg-blue-50 text-blue-950"
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{owner.ownerName}</p>
+                    <p className="mt-1 text-sm opacity-80">
+                      {owner.contactPhone ?? owner.contactEmail ?? "No contact"}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-white/70 px-2 py-1 text-xs font-semibold">
+                    {owner.plan}
+                  </span>
+                </div>
+                {owner.topNotification ? (
+                  <div className="mt-3">
+                    <p className="text-sm font-semibold">{owner.topNotification.title}</p>
+                    <p className="mt-1 text-sm opacity-80">{owner.topNotification.message}</p>
+                  </div>
+                ) : null}
+                {owner.pendingPaymentAmount > 0 ? (
+                  <p className="mt-3 text-sm font-semibold">
+                    Pending value: {formatInr(owner.pendingPaymentAmount)}
+                  </p>
+                ) : null}
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+            No owner billing notifications need follow-up right now.
+          </p>
+        )}
+      </SectionCard>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <SectionCard

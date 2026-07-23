@@ -22,8 +22,8 @@ import { getOwnerPackagePageData } from "@/features/owner/packages/queries";
 import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
 import {
   billingCycleLabels,
+  getOwnerBillingNotifications,
   getOwnerPlanFeatureRows,
-  getOwnerPlanNotifications,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
   ownerPackagePlans,
@@ -52,7 +52,7 @@ export default async function OwnerPackagesPage() {
       />
     );
   }
-  const notifications = getOwnerPlanNotifications({
+  const notifications = getOwnerBillingNotifications({
     plan: data.owner.plan,
     planExpiresAt: data.owner.planExpiresAt,
     pendingPaymentCount: data.pendingPayments.length,
@@ -125,6 +125,12 @@ export default async function OwnerPackagesPage() {
             >
               <p className="font-semibold">{notification.title}</p>
               <p className="mt-1 text-sm opacity-80">{notification.message}</p>
+              <Link
+                href={notification.href}
+                className="mt-3 inline-flex text-sm font-semibold underline-offset-4 hover:underline"
+              >
+                {notification.actionLabel}
+              </Link>
             </div>
           ))}
         </section>
