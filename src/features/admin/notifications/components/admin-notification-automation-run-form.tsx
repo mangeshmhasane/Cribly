@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import {
   runNotificationAutomationNow,
+  runNotificationRetryQueueNow,
   type AdminNotificationTemplateActionState,
 } from "@/features/admin/notifications/actions";
 
@@ -16,9 +17,13 @@ export function AdminNotificationAutomationRunForm() {
     runNotificationAutomationNow,
     initialState,
   );
+  const [retryState, retryAction, retryPending] = useActionState(
+    runNotificationRetryQueueNow,
+    initialState,
+  );
 
   return (
-    <form action={formAction} className="grid gap-3 rounded-lg border bg-blue-50 p-4 text-blue-950">
+    <div className="grid gap-3 rounded-lg border bg-blue-50 p-4 text-blue-950">
       <div>
         <p className="font-semibold">Run reminder automation now</p>
         <p className="mt-1 text-sm leading-6">
@@ -26,7 +31,7 @@ export function AdminNotificationAutomationRunForm() {
           not send external SMS, WhatsApp, or email yet.
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <form action={formAction} className="flex flex-wrap items-center justify-between gap-3">
         {state.message ? (
           <p className={state.ok ? "text-sm font-medium text-emerald-700" : "text-sm font-medium text-rose-700"}>
             {state.message}
@@ -44,7 +49,25 @@ export function AdminNotificationAutomationRunForm() {
         >
           {pending ? "Running..." : "Run automation"}
         </button>
-      </div>
-    </form>
+      </form>
+      <form action={retryAction} className="flex flex-wrap items-center justify-between gap-3 border-t border-blue-200 pt-3">
+        {retryState.message ? (
+          <p className={retryState.ok ? "text-sm font-medium text-emerald-700" : "text-sm font-medium text-rose-700"}>
+            {retryState.message}
+          </p>
+        ) : (
+          <p className="text-xs text-blue-800">
+            Failed provider records can be re-queued for another delivery attempt.
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={retryPending}
+          className="inline-flex h-10 items-center rounded-md border border-blue-300 bg-white px-4 text-sm font-semibold text-blue-950 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {retryPending ? "Checking..." : "Run retry queue"}
+        </button>
+      </form>
+    </div>
   );
 }

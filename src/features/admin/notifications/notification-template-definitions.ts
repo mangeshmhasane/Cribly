@@ -5,12 +5,25 @@ import type {
   OwnerPlan,
 } from "@prisma/client";
 
-export const notificationTemplateKeys: NotificationTemplateKey[] = [
+export const notificationTemplateKeyValues = [
   "PAYMENT_REMINDER",
   "PLAN_EXPIRING",
   "PLAN_EXPIRED",
   "RENEWAL_OFFER",
   "UPGRADE_NUDGE",
+  "PROPERTY_APPROVED",
+  "PROPERTY_REJECTED",
+  "KYC_APPROVED",
+  "KYC_REJECTED",
+  "NEW_LEAD",
+  "VISIT_SCHEDULED",
+  "CALLBACK_REQUEST_UPDATE",
+  "REQUEST_PG_UPDATE",
+  "SAVED_PG_UPDATE",
+] as const;
+
+export const notificationTemplateKeys: NotificationTemplateKey[] = [
+  ...notificationTemplateKeyValues,
 ];
 
 export const notificationChannels: NotificationChannel[] = [
@@ -26,6 +39,15 @@ export const notificationTemplateKeyLabels: Record<NotificationTemplateKey, stri
   PLAN_EXPIRED: "Plan expired",
   RENEWAL_OFFER: "Renewal offer",
   UPGRADE_NUDGE: "Upgrade nudge",
+  PROPERTY_APPROVED: "Property approved",
+  PROPERTY_REJECTED: "Property rejected",
+  KYC_APPROVED: "KYC approved",
+  KYC_REJECTED: "KYC rejected",
+  NEW_LEAD: "New lead",
+  VISIT_SCHEDULED: "Visit scheduled",
+  CALLBACK_REQUEST_UPDATE: "Callback update",
+  REQUEST_PG_UPDATE: "Request PG update",
+  SAVED_PG_UPDATE: "Saved PG update",
 };
 
 export const notificationChannelLabels: Record<NotificationChannel, string> = {
@@ -48,6 +70,15 @@ export const notificationTemplateHelpers: Record<NotificationTemplateKey, string
   PLAN_EXPIRED: "Sent after paid access expires and lead/visibility benefits may stop.",
   RENEWAL_OFFER: "Sent when admin wants to push a renewal discount or plan continuation offer.",
   UPGRADE_NUDGE: "Sent to Free/Starter owners to move them toward paid lead access.",
+  PROPERTY_APPROVED: "Sent when admin approves a submitted property listing.",
+  PROPERTY_REJECTED: "Sent when admin rejects or requests changes for a property.",
+  KYC_APPROVED: "Sent when owner KYC is approved.",
+  KYC_REJECTED: "Sent when owner KYC needs correction.",
+  NEW_LEAD: "Sent to owners when a new seeker lead is generated.",
+  VISIT_SCHEDULED: "Sent when a visit is scheduled or updated.",
+  CALLBACK_REQUEST_UPDATE: "Sent to seekers when callback request status changes.",
+  REQUEST_PG_UPDATE: "Sent to seekers when CRIBLY updates their Request PG tracking.",
+  SAVED_PG_UPDATE: "Sent to seekers when a saved PG has an important update.",
 };
 
 export const templateVariables = [
@@ -59,6 +90,10 @@ export const templateVariables = [
   "{{expiryDate}}",
   "{{discountOffer}}",
   "{{supportPhone}}",
+  "{{propertyName}}",
+  "{{leadName}}",
+  "{{requestStatus}}",
+  "{{visitDate}}",
 ];
 
 export const notificationAudiencePlanLabels: Record<OwnerPlan | "ALL", string> = {
@@ -192,6 +227,69 @@ const defaultByKey: Record<NotificationTemplateKey, DefaultTemplate> = {
       "Hi {{ownerName}}, upgrade from {{planName}} to unlock stronger lead access, callback support, and visibility benefits on CRIBLY.",
     ctaLabel: "View plans",
     ctaUrl: "/owner/packages#request-package",
+  },
+  PROPERTY_APPROVED: {
+    title: "{{propertyName}} is approved",
+    body:
+      "Hi {{ownerName}}, {{propertyName}} is now approved on CRIBLY. Keep photos, pricing, and availability updated to get better leads.",
+    ctaLabel: "View property",
+    ctaUrl: "/owner/properties",
+  },
+  PROPERTY_REJECTED: {
+    title: "{{propertyName}} needs changes",
+    body:
+      "Hi {{ownerName}}, admin has requested changes for {{propertyName}}. Please review the remarks and resubmit the listing.",
+    ctaLabel: "Fix listing",
+    ctaUrl: "/owner/properties",
+  },
+  KYC_APPROVED: {
+    title: "KYC approved",
+    body:
+      "Hi {{ownerName}}, your CRIBLY KYC is approved. You can continue managing listings and leads with verified-owner confidence.",
+    ctaLabel: "Open profile",
+    ctaUrl: "/owner/profile",
+  },
+  KYC_REJECTED: {
+    title: "KYC needs correction",
+    body:
+      "Hi {{ownerName}}, your CRIBLY KYC needs correction. Please upload the requested document again from Profile & KYC.",
+    ctaLabel: "Update KYC",
+    ctaUrl: "/owner/profile",
+  },
+  NEW_LEAD: {
+    title: "New lead from {{leadName}}",
+    body:
+      "Hi {{ownerName}}, you have a new CRIBLY lead for {{propertyName}}. Review the requirement and respond quickly.",
+    ctaLabel: "View leads",
+    ctaUrl: "/owner/leads",
+  },
+  VISIT_SCHEDULED: {
+    title: "Visit scheduled for {{propertyName}}",
+    body:
+      "Hi {{ownerName}}, a visit is scheduled for {{propertyName}} on {{visitDate}}. Please confirm availability and keep the room ready.",
+    ctaLabel: "View bookings",
+    ctaUrl: "/owner/bookings",
+  },
+  CALLBACK_REQUEST_UPDATE: {
+    title: "Callback request {{requestStatus}}",
+    body:
+      "Hi {{ownerName}}, your callback request status is {{requestStatus}}. CRIBLY will keep you updated on the next step.",
+    ctaLabel: "Track request",
+    ctaUrl: "/account/requests",
+  },
+  REQUEST_PG_UPDATE: {
+    title: "Request PG status: {{requestStatus}}",
+    body:
+      "Hi {{ownerName}}, your CRIBLY Request PG status is {{requestStatus}}. We will share suitable PG options as they are matched.",
+    ctaLabel: "Track request",
+    ctaUrl: "/account/requests",
+  },
+  SAVED_PG_UPDATE: {
+    title: "Saved PG update",
+    body:
+      "Hi {{ownerName}}, one of your saved PGs has an important update. Open saved PGs to review availability and pricing.",
+    ctaLabel: "Open saved PGs",
+    ctaUrl: "/account/saved",
   },
 };
 

@@ -8,6 +8,7 @@ import { UserAuthPopup } from "@/features/public/auth/components/user-auth-popup
 type PublicAuthShellProps = {
   isAuthenticated: boolean;
   accountLabel?: string;
+  unreadNotificationCount?: number;
   children: ReactNode;
 };
 
@@ -50,6 +51,7 @@ function publishPromptDismissedChange() {
 export function PublicAuthShell({
   isAuthenticated,
   accountLabel,
+  unreadNotificationCount = 0,
   children,
 }: PublicAuthShellProps) {
   const isHydrated = useSyncExternalStore(
@@ -83,6 +85,7 @@ export function PublicAuthShell({
       <PublicHeader
         accountLabel={accountLabel}
         isAuthenticated={isAuthenticated}
+        unreadNotificationCount={unreadNotificationCount}
         onOpenLogin={openLogin}
       />
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">

@@ -1,0 +1,5 @@
+-- RenameIndex
+ALTER INDEX "platform_notification_delivery_logs_visibleToOwner_ownerReadAt_" RENAME TO "platform_notification_delivery_logs_visibleToOwner_ownerRea_idx";
+
+-- RenameIndex
+ALTER INDEX "platform_notification_delivery_logs_visibleToUser_userReadAt_id" RENAME TO "platform_notification_delivery_logs_visibleToUser_userReadA_idx";

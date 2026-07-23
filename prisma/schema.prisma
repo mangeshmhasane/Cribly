@@ -92,6 +92,15 @@ enum NotificationTemplateKey {
   PLAN_EXPIRED
   RENEWAL_OFFER
   UPGRADE_NUDGE
+  PROPERTY_APPROVED
+  PROPERTY_REJECTED
+  KYC_APPROVED
+  KYC_REJECTED
+  NEW_LEAD
+  VISIT_SCHEDULED
+  CALLBACK_REQUEST_UPDATE
+  REQUEST_PG_UPDATE
+  SAVED_PG_UPDATE
 }
 
 enum NotificationChannel {
@@ -215,28 +224,30 @@ enum ActorType {
 }
 
 model User {
-  id                   String          @id @default(cuid())
-  name                 String?
-  email                String?         @unique
-  phone                String?         @unique
-  passwordHash         String?
-  role                 UserRole        @default(SEEKER)
-  status               AccountStatus   @default(ACTIVE)
-  gender               UserGender?
-  dateOfBirth          DateTime?
-  state                String?
-  city                 String?
-  occupation           String?
-  preferredSharingType SharingType?
-  lastLoginAt          DateTime?
-  ownerProfile         OwnerProfile?
-  leads                Lead[]
-  visitBookings        VisitBooking[]
-  savedProperties      SavedProperty[]
-  reviews              Review[]
-  leadNotes            LeadNote[]
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
+  id                     String                            @id @default(cuid())
+  name                   String?
+  email                  String?                           @unique
+  phone                  String?                           @unique
+  passwordHash           String?
+  role                   UserRole                          @default(SEEKER)
+  status                 AccountStatus                     @default(ACTIVE)
+  gender                 UserGender?
+  dateOfBirth            DateTime?
+  state                  String?
+  city                   String?
+  occupation             String?
+  preferredSharingType   SharingType?
+  lastLoginAt            DateTime?
+  ownerProfile           OwnerProfile?
+  leads                  Lead[]
+  visitBookings          VisitBooking[]
+  savedProperties        SavedProperty[]
+  notificationDeliveries PlatformNotificationDeliveryLog[]
+  notificationPreference PlatformNotificationPreference?
+  reviews                Review[]
+  leadNotes              LeadNote[]
+  createdAt              DateTime                          @default(now())
+  updatedAt              DateTime                          @updatedAt
 
   @@index([role])
   @@index([status])
@@ -272,6 +283,7 @@ model OwnerProfile {
   packageRequests        OwnerPackageRequest[]
   planPayments           OwnerPlanPayment[]
   notificationDeliveries PlatformNotificationDeliveryLog[]
+  notificationPreference PlatformNotificationPreference?
   leads                  Lead[]
   leadNotes              LeadNote[]
   visitBookings          VisitBooking[]
@@ -426,35 +438,70 @@ model PlatformNotificationTemplate {
 }
 
 model PlatformNotificationDeliveryLog {
-  id             String                        @id @default(cuid())
-  templateId     String?
-  key            NotificationTemplateKey
-  channel        NotificationChannel
-  ownerId        String?
-  recipientName  String?
-  recipientPhone String?
-  recipientEmail String?
-  renderedTitle  String
-  renderedBody   String
-  ctaLabel       String?
-  ctaUrl         String?
-  status         NotificationDeliveryStatus    @default(LOGGED)
-  provider       String                        @default("MANUAL")
-  adminNote      String?
-  sentById       String?
-  sentAt         DateTime?
-  template       PlatformNotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  owner          OwnerProfile?                 @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  sentBy         AdminUser?                    @relation(fields: [sentById], references: [id], onDelete: SetNull)
-  createdAt      DateTime                      @default(now())
+  id                String                        @id @default(cuid())
+  templateId        String?
+  key               NotificationTemplateKey
+  channel           NotificationChannel
+  ownerId           String?
+  userId            String?
+  recipientName     String?
+  recipientPhone    String?
+  recipientEmail    String?
+  renderedTitle     String
+  renderedBody      String
+  ctaLabel          String?
+  ctaUrl            String?
+  status            NotificationDeliveryStatus    @default(LOGGED)
+  provider          String                        @default("MANUAL")
+  providerMessageId String?
+  providerResponse  Json?
+  errorMessage      String?
+  retryCount        Int                           @default(0)
+  nextRetryAt       DateTime?
+  visibleToOwner    Boolean                       @default(true)
+  visibleToUser     Boolean                       @default(false)
+  ownerReadAt       DateTime?
+  userReadAt        DateTime?
+  adminNote         String?
+  sentById          String?
+  sentAt            DateTime?
+  template          PlatformNotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  owner             OwnerProfile?                 @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  user              User?                         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sentBy            AdminUser?                    @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  createdAt         DateTime                      @default(now())
 
   @@index([templateId])
   @@index([ownerId])
+  @@index([userId])
   @@index([sentById])
   @@index([key, channel])
   @@index([status])
+  @@index([visibleToOwner, ownerReadAt])
+  @@index([visibleToUser, userReadAt])
+  @@index([nextRetryAt])
   @@index([createdAt])
   @@map("platform_notification_delivery_logs")
+}
+
+model PlatformNotificationPreference {
+  id                   String        @id @default(cuid())
+  userId               String?       @unique
+  ownerId              String?       @unique
+  inAppEnabled         Boolean       @default(true)
+  smsEnabled           Boolean       @default(true)
+  whatsappEnabled      Boolean       @default(true)
+  emailEnabled         Boolean       @default(true)
+  promotionalEnabled   Boolean       @default(false)
+  transactionalEnabled Boolean       @default(true)
+  user                 User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  owner                OwnerProfile? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@index([ownerId])
+  @@index([userId])
+  @@map("platform_notification_preferences")
 }
 
 model PlatformNotificationProviderSetting {

@@ -9,6 +9,7 @@ import {
   Settings2,
   Smartphone,
 } from "lucide-react";
+import Link from "next/link";
 import {
   CommandHero,
   MetricCard,
@@ -419,6 +420,12 @@ export default async function AdminNotificationsPage({
                   By {log.sentBy?.name ?? log.sentBy?.email ?? "System"} -{" "}
                   {formatDate(log.sentAt ?? log.createdAt)}
                 </p>
+                <Link
+                  href={`/admin/modules/notifications/${log.id}`}
+                  className="mt-3 inline-flex text-xs font-semibold text-primary hover:underline"
+                >
+                  View delivery detail
+                </Link>
               </div>
             ))}
             {data.recentDeliveryLogs.length === 0 ? (

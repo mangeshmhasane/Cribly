@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Heart, LogOut, UserRound } from "lucide-react";
+import { Bell, ClipboardList, Heart, LogOut, UserRound } from "lucide-react";
 import { CriblyLogo } from "@/components/brand/cribly-logo";
 
 type PublicHeaderProps = {
   isAuthenticated: boolean;
   accountLabel?: string;
+  unreadNotificationCount?: number;
   onOpenLogin: () => void;
 };
 
 export function PublicHeader({
   isAuthenticated,
   accountLabel,
+  unreadNotificationCount = 0,
   onOpenLogin,
 }: PublicHeaderProps) {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
@@ -91,6 +93,22 @@ export function PublicHeader({
                     className="rounded-md px-2 py-2 hover:bg-accent"
                   >
                     Profile
+                  </Link>
+                  <Link
+                    href="/account/notifications"
+                    role="menuitem"
+                    onClick={() => setIsAccountOpen(false)}
+                    className="flex items-center justify-between gap-2 rounded-md px-2 py-2 hover:bg-accent"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Bell className="h-4 w-4" aria-hidden="true" />
+                      Notifications
+                    </span>
+                    {unreadNotificationCount > 0 ? (
+                      <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+                        {unreadNotificationCount}
+                      </span>
+                    ) : null}
                   </Link>
                   <Link
                     href="/account/requests"

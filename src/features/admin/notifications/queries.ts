@@ -179,6 +179,8 @@ export async function getAdminNotificationTemplatesData(
         channel: true,
         status: true,
         provider: true,
+        retryCount: true,
+        errorMessage: true,
         recipientName: true,
         recipientPhone: true,
         recipientEmail: true,
@@ -361,4 +363,71 @@ export async function getAdminNotificationTemplatesData(
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, 8),
   };
+}
+
+export async function getAdminNotificationDeliveryDetail(id: string) {
+  return db.platformNotificationDeliveryLog.findUnique({
+    where: {
+      id,
+    },
+    select: {
+      id: true,
+      key: true,
+      channel: true,
+      status: true,
+      provider: true,
+      providerMessageId: true,
+      providerResponse: true,
+      errorMessage: true,
+      retryCount: true,
+      nextRetryAt: true,
+      recipientName: true,
+      recipientPhone: true,
+      recipientEmail: true,
+      renderedTitle: true,
+      renderedBody: true,
+      ctaLabel: true,
+      ctaUrl: true,
+      visibleToOwner: true,
+      visibleToUser: true,
+      ownerReadAt: true,
+      userReadAt: true,
+      adminNote: true,
+      sentAt: true,
+      createdAt: true,
+      owner: {
+        select: {
+          id: true,
+          businessName: true,
+          displayName: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          plan: true,
+        },
+      },
+      user: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+        },
+      },
+      template: {
+        select: {
+          id: true,
+          title: true,
+          body: true,
+          isActive: true,
+        },
+      },
+      sentBy: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
 }

@@ -24,6 +24,14 @@ type AutomationOwner = {
   contactEmail: string | null;
   plan: OwnerPlan;
   planExpiresAt: Date | null;
+  notificationPreference: {
+    inAppEnabled: boolean;
+    smsEnabled: boolean;
+    whatsappEnabled: boolean;
+    emailEnabled: boolean;
+    promotionalEnabled: boolean;
+    transactionalEnabled: boolean;
+  } | null;
   planPayments: Array<{
     finalAmount: number;
   }>;
@@ -76,6 +84,44 @@ function buildAudienceWhere(rule: AutomationRule): Prisma.OwnerProfileWhereInput
   return rule.audiencePlan ? { plan: rule.audiencePlan } : {};
 }
 
+function isPromotionalKey(key: NotificationTemplateKey) {
+  return key === "RENEWAL_OFFER" || key === "UPGRADE_NUDGE" || key === "SAVED_PG_UPDATE";
+}
+
+function canUseChannel(owner: AutomationOwner, channel: NotificationChannel, key: NotificationTemplateKey) {
+  const preference = owner.notificationPreference;
+
+  if (!preference) {
+    return !isPromotionalKey(key);
+  }
+
+  if (isPromotionalKey(key) && !preference.promotionalEnabled) {
+    return false;
+  }
+
+  if (!isPromotionalKey(key) && !preference.transactionalEnabled) {
+    return false;
+  }
+
+  if (channel === "IN_APP") {
+    return preference.inAppEnabled;
+  }
+
+  if (channel === "SMS") {
+    return preference.smsEnabled;
+  }
+
+  if (channel === "WHATSAPP") {
+    return preference.whatsappEnabled;
+  }
+
+  if (channel === "EMAIL") {
+    return preference.emailEnabled;
+  }
+
+  return false;
+}
+
 async function getEligibleOwners(rule: AutomationRule, now: Date): Promise<AutomationOwner[]> {
   const audienceWhere = buildAudienceWhere(rule);
   const ownerSelect = {
@@ -87,6 +133,16 @@ async function getEligibleOwners(rule: AutomationRule, now: Date): Promise<Autom
     contactEmail: true,
     plan: true,
     planExpiresAt: true,
+    notificationPreference: {
+      select: {
+        inAppEnabled: true,
+        smsEnabled: true,
+        whatsappEnabled: true,
+        emailEnabled: true,
+        promotionalEnabled: true,
+        transactionalEnabled: true,
+      },
+    },
     planPayments: {
       where: {
         status: "PENDING",
@@ -287,6 +343,12 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
     eligibleCount += owners.length;
 
     for (const owner of owners) {
+      if (!canUseChannel(owner, rule.channel, rule.key)) {
+        skippedCount += 1;
+        ruleSkippedCount += 1;
+        continue;
+      }
+
       const reachedLimit = await hasReachedDailyAttemptLimit(owner.id, rule, todayStart);
 
       if (reachedLimit) {
@@ -363,5 +425,109 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
     skippedCount,
     disabledProviderCount,
     ruleSummaries,
+  };
+}
+
+export async function runNotificationRetryQueue(admin: AutomationRunAdmin) {
+  const now = new Date();
+  const failedLogs = await db.platformNotificationDeliveryLog.findMany({
+    where: {
+      status: "FAILED",
+      retryCount: {
+        lt: 3,
+      },
+      OR: [
+        {
+          nextRetryAt: null,
+        },
+        {
+          nextRetryAt: {
+            lte: now,
+          },
+        },
+      ],
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+    take: 100,
+    select: {
+      id: true,
+      templateId: true,
+      key: true,
+      channel: true,
+      ownerId: true,
+      userId: true,
+      recipientName: true,
+      recipientPhone: true,
+      recipientEmail: true,
+      renderedTitle: true,
+      renderedBody: true,
+      ctaLabel: true,
+      ctaUrl: true,
+      provider: true,
+      retryCount: true,
+      visibleToOwner: true,
+      visibleToUser: true,
+    },
+  });
+  let retriedCount = 0;
+
+  for (const failedLog of failedLogs) {
+    const nextRetryCount = failedLog.retryCount + 1;
+
+    await db.platformNotificationDeliveryLog.create({
+      data: {
+        templateId: failedLog.templateId,
+        key: failedLog.key,
+        channel: failedLog.channel,
+        ownerId: failedLog.ownerId,
+        userId: failedLog.userId,
+        recipientName: failedLog.recipientName,
+        recipientPhone: failedLog.recipientPhone,
+        recipientEmail: failedLog.recipientEmail,
+        renderedTitle: failedLog.renderedTitle,
+        renderedBody: failedLog.renderedBody,
+        ctaLabel: failedLog.ctaLabel,
+        ctaUrl: failedLog.ctaUrl,
+        status: "LOGGED",
+        provider: "RETRY_QUEUE",
+        retryCount: nextRetryCount,
+        visibleToOwner: failedLog.visibleToOwner,
+        visibleToUser: failedLog.visibleToUser,
+        adminNote: `Retry ${nextRetryCount} queued from failed delivery ${failedLog.id}.`,
+        sentById: admin.id,
+      },
+    });
+
+    await db.platformNotificationDeliveryLog.update({
+      where: {
+        id: failedLog.id,
+      },
+      data: {
+        nextRetryAt: addDays(now, 1),
+      },
+    });
+
+    retriedCount += 1;
+  }
+
+  await db.auditLog.create({
+    data: {
+      actorType: "ADMIN",
+      actorId: admin.id,
+      adminUserId: admin.id,
+      action: "NOTIFICATION_RETRY_QUEUE_RUN",
+      entityType: "PlatformNotificationDeliveryLog",
+      metadata: {
+        failedChecked: failedLogs.length,
+        retriedCount,
+      },
+    },
+  });
+
+  return {
+    failedChecked: failedLogs.length,
+    retriedCount,
   };
 }

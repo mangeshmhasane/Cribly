@@ -9,9 +9,13 @@ import {
   defaultProviderSettings,
   getDefaultNotificationTemplate,
   notificationChannels,
+  notificationTemplateKeyValues,
   notificationTemplateKeys,
 } from "./notification-template-definitions";
-import { runNotificationAutomation } from "./notification-automation-runner";
+import {
+  runNotificationAutomation,
+  runNotificationRetryQueue,
+} from "./notification-automation-runner";
 import { renderNotificationTemplate } from "./notification-rendering";
 
 export type AdminNotificationTemplateActionState = {
@@ -20,13 +24,7 @@ export type AdminNotificationTemplateActionState = {
 };
 
 const notificationTemplateSchema = z.object({
-  key: z.enum([
-    "PAYMENT_REMINDER",
-    "PLAN_EXPIRING",
-    "PLAN_EXPIRED",
-    "RENEWAL_OFFER",
-    "UPGRADE_NUDGE",
-  ]),
+  key: z.enum(notificationTemplateKeyValues),
   channel: z.enum(["IN_APP", "SMS", "WHATSAPP", "EMAIL"]),
   title: z.string().trim().min(2, "Enter template title.").max(160),
   body: z.string().trim().min(10, "Enter template body.").max(1200),
@@ -47,13 +45,7 @@ const notificationTemplateSchema = z.object({
 
 const manualDeliverySchema = z.object({
   ownerId: z.string().min(1, "Select owner."),
-  key: z.enum([
-    "PAYMENT_REMINDER",
-    "PLAN_EXPIRING",
-    "PLAN_EXPIRED",
-    "RENEWAL_OFFER",
-    "UPGRADE_NUDGE",
-  ]),
+  key: z.enum(notificationTemplateKeyValues),
   channel: z.enum(["IN_APP", "SMS", "WHATSAPP", "EMAIL"]),
   status: z.enum(["LOGGED", "SENT", "FAILED", "SKIPPED"]),
   adminNote: z
@@ -91,13 +83,7 @@ const providerSettingSchema = z.object({
 });
 
 const automationRuleSchema = z.object({
-  key: z.enum([
-    "PAYMENT_REMINDER",
-    "PLAN_EXPIRING",
-    "PLAN_EXPIRED",
-    "RENEWAL_OFFER",
-    "UPGRADE_NUDGE",
-  ]),
+  key: z.enum(notificationTemplateKeyValues),
   channel: z.enum(["IN_APP", "SMS", "WHATSAPP", "EMAIL"]),
   isEnabled: z.enum(["true", "false"]).transform((value) => value === "true"),
   triggerOffsetDays: z.coerce
@@ -132,8 +118,10 @@ function revalidateNotificationPaths() {
   revalidatePath("/admin/modules/notifications");
   revalidatePath("/admin/dashboard");
   revalidatePath("/owner/dashboard");
+  revalidatePath("/owner/notifications");
   revalidatePath("/owner/packages");
   revalidatePath("/owner/payments");
+  revalidatePath("/account/notifications");
 }
 
 export async function updateNotificationTemplate(
@@ -511,6 +499,32 @@ export async function runNotificationAutomationNow(
   return {
     ok: true,
     message: `Automation checked ${result.eligibleCount} owners and logged ${result.createdCount} reminders. Skipped ${result.skippedCount}.`,
+  };
+}
+
+export async function runNotificationRetryQueueNow(
+  previousState: AdminNotificationTemplateActionState,
+  formData?: FormData,
+): Promise<AdminNotificationTemplateActionState> {
+  void previousState;
+  void formData;
+
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const result = await runNotificationRetryQueue(admin);
+
+  revalidateNotificationPaths();
+
+  return {
+    ok: true,
+    message: `Retry queue checked ${result.failedChecked} failed records and queued ${result.retriedCount} retries.`,
   };
 }
 
