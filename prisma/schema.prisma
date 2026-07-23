@@ -101,6 +101,13 @@ enum NotificationChannel {
   EMAIL
 }
 
+enum NotificationDeliveryStatus {
+  LOGGED
+  SENT
+  FAILED
+  SKIPPED
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -230,38 +237,39 @@ model User {
 }
 
 model OwnerProfile {
-  id                 String                  @id @default(cuid())
-  userId             String                  @unique
-  displayName        String?
-  businessName       String?
-  contactName        String?
-  contactPhone       String?
-  contactEmail       String?
-  verificationStatus OwnerVerificationStatus @default(PENDING)
-  plan               OwnerPlan               @default(FREE)
-  propertyLimit      Int                     @default(1)
-  whatsappLeadAccess Boolean                 @default(false)
-  leadExportAccess   Boolean                 @default(false)
-  billingCycle       BillingCycle            @default(MONTHLY)
-  planBaseAmount     Int                     @default(0)
-  planDiscountAmount Int                     @default(0)
-  planFinalAmount    Int                     @default(0)
-  discountType       DiscountType            @default(NONE)
-  discountValue      Int                     @default(0)
-  discountNote       String?
-  planStartedAt      DateTime?
-  planExpiresAt      DateTime?
-  verifiedAt         DateTime?
-  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  properties         Property[]
-  documents          OwnerDocument[]
-  packageRequests    OwnerPackageRequest[]
-  planPayments       OwnerPlanPayment[]
-  leads              Lead[]
-  leadNotes          LeadNote[]
-  visitBookings      VisitBooking[]
-  createdAt          DateTime                @default(now())
-  updatedAt          DateTime                @updatedAt
+  id                     String                            @id @default(cuid())
+  userId                 String                            @unique
+  displayName            String?
+  businessName           String?
+  contactName            String?
+  contactPhone           String?
+  contactEmail           String?
+  verificationStatus     OwnerVerificationStatus           @default(PENDING)
+  plan                   OwnerPlan                         @default(FREE)
+  propertyLimit          Int                               @default(1)
+  whatsappLeadAccess     Boolean                           @default(false)
+  leadExportAccess       Boolean                           @default(false)
+  billingCycle           BillingCycle                      @default(MONTHLY)
+  planBaseAmount         Int                               @default(0)
+  planDiscountAmount     Int                               @default(0)
+  planFinalAmount        Int                               @default(0)
+  discountType           DiscountType                      @default(NONE)
+  discountValue          Int                               @default(0)
+  discountNote           String?
+  planStartedAt          DateTime?
+  planExpiresAt          DateTime?
+  verifiedAt             DateTime?
+  user                   User                              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  properties             Property[]
+  documents              OwnerDocument[]
+  packageRequests        OwnerPackageRequest[]
+  planPayments           OwnerPlanPayment[]
+  notificationDeliveries PlatformNotificationDeliveryLog[]
+  leads                  Lead[]
+  leadNotes              LeadNote[]
+  visitBookings          VisitBooking[]
+  createdAt              DateTime                          @default(now())
+  updatedAt              DateTime                          @updatedAt
 
   @@index([userId])
   @@index([verificationStatus])
@@ -301,22 +309,23 @@ model OwnerPackageRequest {
 }
 
 model AdminUser {
-  id                    String                         @id @default(cuid())
-  name                  String?
-  email                 String                         @unique
-  passwordHash          String
-  role                  AdminRole                      @default(ADMIN)
-  status                AccountStatus                  @default(ACTIVE)
-  lastLoginAt           DateTime?
-  assignedLeads         Lead[]                         @relation("LeadAssignedAdmin")
-  leadNotes             LeadNote[]
-  auditLogs             AuditLog[]
-  packageReviews        OwnerPackageRequest[]
-  markedPlanPayments    OwnerPlanPayment[]
-  paymentSettings       PlatformPaymentSetting[]
-  notificationTemplates PlatformNotificationTemplate[]
-  createdAt             DateTime                       @default(now())
-  updatedAt             DateTime                       @updatedAt
+  id                     String                            @id @default(cuid())
+  name                   String?
+  email                  String                            @unique
+  passwordHash           String
+  role                   AdminRole                         @default(ADMIN)
+  status                 AccountStatus                     @default(ACTIVE)
+  lastLoginAt            DateTime?
+  assignedLeads          Lead[]                            @relation("LeadAssignedAdmin")
+  leadNotes              LeadNote[]
+  auditLogs              AuditLog[]
+  packageReviews         OwnerPackageRequest[]
+  markedPlanPayments     OwnerPlanPayment[]
+  paymentSettings        PlatformPaymentSetting[]
+  notificationTemplates  PlatformNotificationTemplate[]
+  notificationDeliveries PlatformNotificationDeliveryLog[]
+  createdAt              DateTime                          @default(now())
+  updatedAt              DateTime                          @updatedAt
 
   @@index([role])
   @@index([status])
@@ -387,23 +396,56 @@ model PlatformPaymentSetting {
 }
 
 model PlatformNotificationTemplate {
-  id          String                  @id @default(cuid())
+  id          String                            @id @default(cuid())
   key         NotificationTemplateKey
   channel     NotificationChannel
   title       String
   body        String
   ctaLabel    String?
   ctaUrl      String?
-  isActive    Boolean                 @default(true)
+  isActive    Boolean                           @default(true)
   updatedById String?
-  updatedBy   AdminUser?              @relation(fields: [updatedById], references: [id], onDelete: SetNull)
-  createdAt   DateTime                @default(now())
-  updatedAt   DateTime                @updatedAt
+  updatedBy   AdminUser?                        @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  deliveries  PlatformNotificationDeliveryLog[]
+  createdAt   DateTime                          @default(now())
+  updatedAt   DateTime                          @updatedAt
 
   @@unique([key, channel])
   @@index([isActive])
   @@index([updatedById])
   @@map("platform_notification_templates")
+}
+
+model PlatformNotificationDeliveryLog {
+  id             String                        @id @default(cuid())
+  templateId     String?
+  key            NotificationTemplateKey
+  channel        NotificationChannel
+  ownerId        String?
+  recipientName  String?
+  recipientPhone String?
+  recipientEmail String?
+  renderedTitle  String
+  renderedBody   String
+  ctaLabel       String?
+  ctaUrl         String?
+  status         NotificationDeliveryStatus    @default(LOGGED)
+  provider       String                        @default("MANUAL")
+  adminNote      String?
+  sentById       String?
+  sentAt         DateTime?
+  template       PlatformNotificationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  owner          OwnerProfile?                 @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  sentBy         AdminUser?                    @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  createdAt      DateTime                      @default(now())
+
+  @@index([templateId])
+  @@index([ownerId])
+  @@index([sentById])
+  @@index([key, channel])
+  @@index([status])
+  @@index([createdAt])
+  @@map("platform_notification_delivery_logs")
 }
 
 model Property {

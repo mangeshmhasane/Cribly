@@ -1,10 +1,13 @@
 import "server-only";
+import type { NotificationChannel, NotificationTemplateKey } from "@prisma/client";
 import { db } from "@/server/db";
 import {
   getDefaultNotificationTemplate,
+  notificationChannelLabels,
   notificationChannels,
   notificationTemplateKeys,
 } from "./notification-template-definitions";
+import { renderNotificationTemplate } from "./notification-rendering";
 
 function addDays(date: Date, days: number) {
   const next = new Date(date);
@@ -16,9 +19,37 @@ export type AdminNotificationTemplatesData = Awaited<
   ReturnType<typeof getAdminNotificationTemplatesData>
 >;
 
-export async function getAdminNotificationTemplatesData() {
+export type AdminNotificationTemplateSearch = {
+  ownerId?: string;
+  templateKey?: string;
+  channel?: string;
+};
+
+function isTemplateKey(value: string | undefined): value is NotificationTemplateKey {
+  return notificationTemplateKeys.includes(value as NotificationTemplateKey);
+}
+
+function isNotificationChannel(value: string | undefined): value is NotificationChannel {
+  return notificationChannels.includes(value as NotificationChannel);
+}
+
+function ownerName(owner: {
+  businessName: string | null;
+  displayName: string | null;
+  contactName: string | null;
+}) {
+  return owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner";
+}
+
+export async function getAdminNotificationTemplatesData(
+  search: AdminNotificationTemplateSearch = {},
+) {
   const now = new Date();
   const expiryWindowEnd = addDays(now, 15);
+  const selectedTemplateKey = isTemplateKey(search.templateKey)
+    ? search.templateKey
+    : "PAYMENT_REMINDER";
+  const selectedChannel = isNotificationChannel(search.channel) ? search.channel : "IN_APP";
 
   const [
     storedTemplates,
@@ -29,6 +60,11 @@ export async function getAdminNotificationTemplatesData() {
     expiredOwnerCount,
     upgradeTargetCount,
     pendingPackageRequests,
+    ownerOptions,
+    recentDeliveryLogs,
+    loggedDeliveryCount,
+    sentDeliveryCount,
+    failedDeliveryCount,
   ] = await Promise.all([
     db.platformNotificationTemplate.findMany({
       orderBy: [
@@ -96,6 +132,70 @@ export async function getAdminNotificationTemplatesData() {
       },
     }),
     db.ownerPackageRequest.count({ where: { status: "PENDING" } }),
+    db.ownerProfile.findMany({
+      orderBy: {
+        updatedAt: "desc",
+      },
+      take: 80,
+      select: {
+        id: true,
+        businessName: true,
+        displayName: true,
+        contactName: true,
+        contactPhone: true,
+        contactEmail: true,
+        plan: true,
+        planExpiresAt: true,
+        planPayments: {
+          where: {
+            status: "PENDING",
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 5,
+          select: {
+            finalAmount: true,
+          },
+        },
+      },
+    }),
+    db.platformNotificationDeliveryLog.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 12,
+      select: {
+        id: true,
+        key: true,
+        channel: true,
+        status: true,
+        provider: true,
+        recipientName: true,
+        recipientPhone: true,
+        recipientEmail: true,
+        renderedTitle: true,
+        sentAt: true,
+        createdAt: true,
+        owner: {
+          select: {
+            id: true,
+            businessName: true,
+            displayName: true,
+            contactName: true,
+          },
+        },
+        sentBy: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    }),
+    db.platformNotificationDeliveryLog.count({ where: { status: "LOGGED" } }),
+    db.platformNotificationDeliveryLog.count({ where: { status: "SENT" } }),
+    db.platformNotificationDeliveryLog.count({ where: { status: "FAILED" } }),
   ]);
 
   const templates = notificationTemplateKeys.flatMap((key) =>
@@ -123,8 +223,49 @@ export async function getAdminNotificationTemplatesData() {
       expiredOwnerCount,
       upgradeTargetCount,
       pendingPackageRequests,
+      loggedDeliveryCount,
+      sentDeliveryCount,
+      failedDeliveryCount,
     },
     templates,
+    ownerOptions: ownerOptions.map((owner) => ({
+      ...owner,
+      ownerName: ownerName(owner),
+      pendingInvoiceAmount: owner.planPayments.reduce(
+        (total, payment) => total + payment.finalAmount,
+        0,
+      ),
+    })),
+    selected: {
+      ownerId: search.ownerId ?? ownerOptions[0]?.id ?? "",
+      templateKey: selectedTemplateKey,
+      channel: selectedChannel,
+    },
+    preview: (() => {
+      const selectedOwner =
+        ownerOptions.find((owner) => owner.id === search.ownerId) ?? ownerOptions[0] ?? null;
+
+      if (!selectedOwner) {
+        return null;
+      }
+
+      const template =
+        storedTemplates.find(
+          (item) => item.key === selectedTemplateKey && item.channel === selectedChannel,
+        ) ?? getDefaultNotificationTemplate(selectedTemplateKey, selectedChannel);
+      const rendered = renderNotificationTemplate(template, selectedOwner);
+
+      return {
+        owner: {
+          ...selectedOwner,
+          ownerName: ownerName(selectedOwner),
+        },
+        template,
+        rendered,
+        channelLabel: notificationChannelLabels[selectedChannel],
+      };
+    })(),
+    recentDeliveryLogs,
     recentUpdates: storedTemplates
       .filter((template) => template.updatedAt)
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())

@@ -14,10 +14,12 @@ import {
   ProgressRow,
   SectionCard,
 } from "@/features/admin/components/command-center";
+import { AdminNotificationDeliveryForm } from "@/features/admin/notifications/components/admin-notification-delivery-form";
 import { AdminNotificationTemplateForm } from "@/features/admin/notifications/components/admin-notification-template-form";
 import { createMissingNotificationDefaults } from "@/features/admin/notifications/actions";
 import {
   notificationChannelLabels,
+  notificationChannels,
   notificationTemplateHelpers,
   notificationTemplateKeyLabels,
   notificationTemplateKeys,
@@ -26,8 +28,23 @@ import {
 import { getAdminNotificationTemplatesData } from "@/features/admin/notifications/queries";
 import { formatDate, formatInr } from "@/lib/format";
 
-export default async function AdminNotificationsPage() {
-  const data = await getAdminNotificationTemplatesData();
+type AdminNotificationsPageProps = {
+  searchParams?: Promise<{
+    ownerId?: string;
+    templateKey?: string;
+    channel?: string;
+  }>;
+};
+
+function formatStatus(value: string) {
+  return value.replaceAll("_", " ").toLowerCase();
+}
+
+export default async function AdminNotificationsPage({
+  searchParams,
+}: AdminNotificationsPageProps) {
+  const params = (await searchParams) ?? {};
+  const data = await getAdminNotificationTemplatesData(params);
 
   return (
     <div className="grid gap-6">
@@ -110,6 +127,30 @@ export default async function AdminNotificationsPage() {
         />
       </section>
 
+      <section className="grid gap-4 sm:grid-cols-3">
+        <MetricCard
+          label="Logged attempts"
+          value={data.stats.loggedDeliveryCount}
+          helper="Manual records"
+          icon={MessageSquareText}
+          tone="blue"
+        />
+        <MetricCard
+          label="Manual sent"
+          value={data.stats.sentDeliveryCount}
+          helper="Marked as sent"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
+        <MetricCard
+          label="Failed attempts"
+          value={data.stats.failedDeliveryCount}
+          helper="Needs follow-up"
+          icon={BellRing}
+          tone={data.stats.failedDeliveryCount > 0 ? "rose" : "slate"}
+        />
+      </section>
+
       <section className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
         <SectionCard
           title="Trigger strategy"
@@ -185,6 +226,141 @@ export default async function AdminNotificationsPage() {
             {data.recentUpdates.length === 0 ? (
               <p className="rounded-md border bg-background p-3 text-sm text-muted-foreground">
                 No saved template edits yet.
+              </p>
+            ) : null}
+          </div>
+        </SectionCard>
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1fr_0.85fr]">
+        <SectionCard
+          title="Manual send preview"
+          description="Pick an owner and template to preview the final message, then record the manual delivery attempt."
+          action={<MessageSquareText className="h-5 w-5 text-primary" aria-hidden="true" />}
+        >
+          <form action="/admin/modules/notifications" className="grid gap-3 rounded-lg border bg-background p-4 md:grid-cols-3">
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Owner</span>
+              <select
+                name="ownerId"
+                defaultValue={data.selected.ownerId}
+                className="h-10 rounded-md border bg-card px-3 outline-none focus:ring-2 focus:ring-ring"
+              >
+                {data.ownerOptions.map((owner) => (
+                  <option key={owner.id} value={owner.id}>
+                    {owner.ownerName} - {owner.plan}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Template</span>
+              <select
+                name="templateKey"
+                defaultValue={data.selected.templateKey}
+                className="h-10 rounded-md border bg-card px-3 outline-none focus:ring-2 focus:ring-ring"
+              >
+                {notificationTemplateKeys.map((key) => (
+                  <option key={key} value={key}>
+                    {notificationTemplateKeyLabels[key]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm">
+              <span className="font-medium">Channel</span>
+              <select
+                name="channel"
+                defaultValue={data.selected.channel}
+                className="h-10 rounded-md border bg-card px-3 outline-none focus:ring-2 focus:ring-ring"
+              >
+                {notificationChannels.map((channel) => (
+                  <option key={channel} value={channel}>
+                    {notificationChannelLabels[channel]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="md:col-span-3">
+              <button
+                type="submit"
+                className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-semibold hover:bg-accent"
+              >
+                Update preview
+              </button>
+            </div>
+          </form>
+
+          {data.preview ? (
+            <div className="mt-4 grid gap-4">
+              <div className="rounded-lg border bg-blue-50 p-4 text-blue-950">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-blue-800">
+                      {data.preview.channelLabel} preview for {data.preview.owner.ownerName}
+                    </p>
+                    <h3 className="mt-2 text-xl font-semibold">{data.preview.rendered.title}</h3>
+                  </div>
+                  <span className="rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold">
+                    {data.preview.owner.contactPhone ?? data.preview.owner.contactEmail ?? "No contact"}
+                  </span>
+                </div>
+                <p className="mt-3 whitespace-pre-line text-sm leading-6">
+                  {data.preview.rendered.body}
+                </p>
+                {data.preview.rendered.ctaLabel ? (
+                  <p className="mt-3 text-sm font-semibold">
+                    CTA: {data.preview.rendered.ctaLabel} ({data.preview.rendered.ctaUrl ?? "No URL"})
+                  </p>
+                ) : null}
+                <p className="mt-3 text-xs text-blue-800">
+                  Pending invoices: {data.preview.owner.planPayments.length} -{" "}
+                  {formatInr(data.preview.rendered.pendingInvoiceAmount)}
+                </p>
+              </div>
+              <AdminNotificationDeliveryForm
+                ownerId={data.preview.owner.id}
+                templateKey={data.selected.templateKey}
+                channel={data.selected.channel}
+              />
+            </div>
+          ) : (
+            <p className="mt-4 rounded-lg border bg-background p-4 text-sm text-muted-foreground">
+              Create an owner account first to preview notification delivery.
+            </p>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title="Recent delivery log"
+          description="Manual attempts recorded before provider integrations are connected."
+        >
+          <div className="grid max-h-[680px] gap-3 overflow-y-auto pr-1">
+            {data.recentDeliveryLogs.map((log) => (
+              <div key={log.id} className="rounded-lg border bg-background p-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{log.renderedTitle}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {notificationTemplateKeyLabels[log.key]} - {notificationChannelLabels[log.channel]}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold">
+                    {formatStatus(log.status)}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  To {log.recipientName ?? "Owner"} - {log.recipientPhone ?? log.recipientEmail ?? "No contact"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  By {log.sentBy?.name ?? log.sentBy?.email ?? "System"} -{" "}
+                  {formatDate(log.sentAt ?? log.createdAt)}
+                </p>
+              </div>
+            ))}
+            {data.recentDeliveryLogs.length === 0 ? (
+              <p className="rounded-md border bg-background p-3 text-sm text-muted-foreground">
+                No delivery attempts recorded yet.
               </p>
             ) : null}
           </div>

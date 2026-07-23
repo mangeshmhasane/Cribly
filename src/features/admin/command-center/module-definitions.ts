@@ -357,7 +357,8 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     ],
     controls: [
       "Configure notification templates",
-      "Track delivery and retry",
+      "Preview owner-specific billing messages",
+      "Record manual delivery attempts",
       "Respect consent and opt-out",
       "Trigger owner/user/admin messages",
     ],
@@ -367,9 +368,9 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Review decision notifications",
     ],
     nextSteps: [
-      "Add delivery log",
       "Connect SMS/email/WhatsApp providers",
-      "Add consent and retry controls",
+      "Add automated retry controls",
+      "Add owner consent and opt-out controls",
     ],
     relatedLinks: [
       { href: "/admin/modules/notifications", label: "Open notification templates" },

@@ -9,6 +9,7 @@ import {
   notificationChannels,
   notificationTemplateKeys,
 } from "./notification-template-definitions";
+import { renderNotificationTemplate } from "./notification-rendering";
 
 export type AdminNotificationTemplateActionState = {
   ok: boolean;
@@ -39,6 +40,25 @@ const notificationTemplateSchema = z.object({
     .optional()
     .transform((value) => (value && value.length > 0 ? value : undefined)),
   isActive: z.enum(["true", "false"]).transform((value) => value === "true"),
+});
+
+const manualDeliverySchema = z.object({
+  ownerId: z.string().min(1, "Select owner."),
+  key: z.enum([
+    "PAYMENT_REMINDER",
+    "PLAN_EXPIRING",
+    "PLAN_EXPIRED",
+    "RENEWAL_OFFER",
+    "UPGRADE_NUDGE",
+  ]),
+  channel: z.enum(["IN_APP", "SMS", "WHATSAPP", "EMAIL"]),
+  status: z.enum(["LOGGED", "SENT", "FAILED", "SKIPPED"]),
+  adminNote: z
+    .string()
+    .trim()
+    .max(300, "Admin note should be 300 characters or less.")
+    .optional()
+    .transform((value) => (value && value.length > 0 ? value : undefined)),
 });
 
 function getText(formData: FormData, key: string) {
@@ -195,4 +215,136 @@ export async function createMissingNotificationDefaults() {
   });
 
   revalidateNotificationPaths();
+}
+
+export async function recordManualNotificationDelivery(
+  _previousState: AdminNotificationTemplateActionState,
+  formData: FormData,
+): Promise<AdminNotificationTemplateActionState> {
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const parsed = manualDeliverySchema.safeParse({
+    ownerId: getText(formData, "ownerId"),
+    key: getText(formData, "key"),
+    channel: getText(formData, "channel"),
+    status: getText(formData, "status") || "LOGGED",
+    adminNote: getText(formData, "adminNote"),
+  });
+
+  if (!parsed.success) {
+    const flattened = parsed.error.flatten();
+
+    return {
+      ok: false,
+      message:
+        Object.values(flattened.fieldErrors).flat()[0] ??
+        flattened.formErrors[0] ??
+        "Please check delivery details.",
+    };
+  }
+
+  const owner = await db.ownerProfile.findUnique({
+    where: {
+      id: parsed.data.ownerId,
+    },
+    select: {
+      id: true,
+      businessName: true,
+      displayName: true,
+      contactName: true,
+      contactPhone: true,
+      contactEmail: true,
+      plan: true,
+      planExpiresAt: true,
+      planPayments: {
+        where: {
+          status: "PENDING",
+        },
+        select: {
+          finalAmount: true,
+        },
+      },
+    },
+  });
+
+  if (!owner) {
+    return {
+      ok: false,
+      message: "Owner not found.",
+    };
+  }
+
+  const template =
+    await db.platformNotificationTemplate.findUnique({
+      where: {
+        key_channel: {
+          key: parsed.data.key,
+          channel: parsed.data.channel,
+        },
+      },
+      select: {
+        id: true,
+        key: true,
+        channel: true,
+        title: true,
+        body: true,
+        ctaLabel: true,
+        ctaUrl: true,
+      },
+    });
+  const selectedTemplate =
+    template ?? getDefaultNotificationTemplate(parsed.data.key, parsed.data.channel);
+  const rendered = renderNotificationTemplate(selectedTemplate, owner);
+
+  const delivery = await db.platformNotificationDeliveryLog.create({
+    data: {
+      templateId: template?.id ?? null,
+      key: parsed.data.key,
+      channel: parsed.data.channel,
+      ownerId: owner.id,
+      recipientName: rendered.recipientName,
+      recipientPhone: rendered.recipientPhone,
+      recipientEmail: rendered.recipientEmail,
+      renderedTitle: rendered.title,
+      renderedBody: rendered.body,
+      ctaLabel: rendered.ctaLabel,
+      ctaUrl: rendered.ctaUrl,
+      status: parsed.data.status,
+      provider: "MANUAL",
+      adminNote: parsed.data.adminNote ?? null,
+      sentById: admin.id,
+      sentAt: ["SENT", "LOGGED"].includes(parsed.data.status) ? new Date() : null,
+    },
+  });
+
+  await db.auditLog.create({
+    data: {
+      actorType: "ADMIN",
+      actorId: admin.id,
+      adminUserId: admin.id,
+      action: "NOTIFICATION_DELIVERY_MANUAL_LOGGED",
+      entityType: "PlatformNotificationDeliveryLog",
+      entityId: delivery.id,
+      metadata: {
+        key: parsed.data.key,
+        channel: parsed.data.channel,
+        ownerId: owner.id,
+        status: parsed.data.status,
+      },
+    },
+  });
+
+  revalidateNotificationPaths();
+
+  return {
+    ok: true,
+    message: "Manual notification delivery recorded.",
+  };
 }
