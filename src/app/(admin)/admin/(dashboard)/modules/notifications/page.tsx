@@ -5,6 +5,7 @@ import {
   CreditCard,
   MessageSquareText,
   PackageCheck,
+  PlugZap,
   Settings2,
   Smartphone,
 } from "lucide-react";
@@ -15,6 +16,8 @@ import {
   SectionCard,
 } from "@/features/admin/components/command-center";
 import { AdminNotificationDeliveryForm } from "@/features/admin/notifications/components/admin-notification-delivery-form";
+import { AdminNotificationAutomationForm } from "@/features/admin/notifications/components/admin-notification-automation-form";
+import { AdminNotificationProviderForm } from "@/features/admin/notifications/components/admin-notification-provider-form";
 import { AdminNotificationTemplateForm } from "@/features/admin/notifications/components/admin-notification-template-form";
 import { createMissingNotificationDefaults } from "@/features/admin/notifications/actions";
 import {
@@ -127,7 +130,7 @@ export default async function AdminNotificationsPage({
         />
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard
           label="Logged attempts"
           value={data.stats.loggedDeliveryCount}
@@ -148,6 +151,20 @@ export default async function AdminNotificationsPage({
           helper="Needs follow-up"
           icon={BellRing}
           tone={data.stats.failedDeliveryCount > 0 ? "rose" : "slate"}
+        />
+        <MetricCard
+          label="Providers ready"
+          value={`${data.stats.readyProviderCount} / ${notificationChannels.length}`}
+          helper={`${data.stats.enabledProviderCount} enabled`}
+          icon={PlugZap}
+          tone={data.stats.readyProviderCount > 0 ? "emerald" : "slate"}
+        />
+        <MetricCard
+          label="Automation rules"
+          value={data.stats.enabledAutomationCount}
+          helper="Enabled billing rules"
+          icon={Settings2}
+          tone={data.stats.enabledAutomationCount > 0 ? "blue" : "slate"}
         />
       </section>
 
@@ -228,6 +245,42 @@ export default async function AdminNotificationsPage({
                 No saved template edits yet.
               </p>
             ) : null}
+          </div>
+        </SectionCard>
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        <SectionCard
+          title="Provider readiness"
+          description="Configure visible provider metadata and delivery health. Keep actual API keys in environment variables."
+          action={<PlugZap className="h-5 w-5 text-emerald-600" aria-hidden="true" />}
+        >
+          <div className="grid gap-4">
+            {data.providerSettings.map((setting) => (
+              <AdminNotificationProviderForm key={setting.channel} setting={setting} />
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Automation rules"
+          description="Control which billing reminders should run once background jobs/providers are connected."
+          action={<Clock3 className="h-5 w-5 text-amber-600" aria-hidden="true" />}
+        >
+          <div className="mb-4 grid gap-3 rounded-lg border bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+            <p className="font-semibold">Recommended first automation sequence</p>
+            <p>
+              Payment reminder on pending invoice, plan expiring 7 days before expiry,
+              plan expired 1 day after expiry, and upgrade nudge for Free owners.
+            </p>
+          </div>
+          <div className="grid gap-4">
+            {data.automationRules.map((rule) => (
+              <AdminNotificationAutomationForm
+                key={`${rule.key}-${rule.channel}`}
+                rule={rule}
+              />
+            ))}
           </div>
         </SectionCard>
       </section>

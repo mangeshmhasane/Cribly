@@ -108,6 +108,13 @@ enum NotificationDeliveryStatus {
   SKIPPED
 }
 
+enum NotificationProviderHealth {
+  NOT_CONFIGURED
+  READY
+  DEGRADED
+  DISABLED
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -309,14 +316,14 @@ model OwnerPackageRequest {
 }
 
 model AdminUser {
-  id                     String                            @id @default(cuid())
+  id                     String                                @id @default(cuid())
   name                   String?
-  email                  String                            @unique
+  email                  String                                @unique
   passwordHash           String
-  role                   AdminRole                         @default(ADMIN)
-  status                 AccountStatus                     @default(ACTIVE)
+  role                   AdminRole                             @default(ADMIN)
+  status                 AccountStatus                         @default(ACTIVE)
   lastLoginAt            DateTime?
-  assignedLeads          Lead[]                            @relation("LeadAssignedAdmin")
+  assignedLeads          Lead[]                                @relation("LeadAssignedAdmin")
   leadNotes              LeadNote[]
   auditLogs              AuditLog[]
   packageReviews         OwnerPackageRequest[]
@@ -324,8 +331,10 @@ model AdminUser {
   paymentSettings        PlatformPaymentSetting[]
   notificationTemplates  PlatformNotificationTemplate[]
   notificationDeliveries PlatformNotificationDeliveryLog[]
-  createdAt              DateTime                          @default(now())
-  updatedAt              DateTime                          @updatedAt
+  notificationProviders  PlatformNotificationProviderSetting[]
+  notificationRules      PlatformNotificationAutomationRule[]
+  createdAt              DateTime                              @default(now())
+  updatedAt              DateTime                              @updatedAt
 
   @@index([role])
   @@index([status])
@@ -446,6 +455,52 @@ model PlatformNotificationDeliveryLog {
   @@index([status])
   @@index([createdAt])
   @@map("platform_notification_delivery_logs")
+}
+
+model PlatformNotificationProviderSetting {
+  id            String                     @id @default(cuid())
+  channel       NotificationChannel        @unique
+  providerName  String                     @default("Manual")
+  senderLabel   String?
+  supportFrom   String?
+  webhookUrl    String?
+  isEnabled     Boolean                    @default(false)
+  isSandboxMode Boolean                    @default(true)
+  health        NotificationProviderHealth @default(NOT_CONFIGURED)
+  failureCount  Int                        @default(0)
+  lastTestedAt  DateTime?
+  updatedById   String?
+  updatedBy     AdminUser?                 @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+
+  @@index([isEnabled])
+  @@index([health])
+  @@index([updatedById])
+  @@map("platform_notification_provider_settings")
+}
+
+model PlatformNotificationAutomationRule {
+  id                String                  @id @default(cuid())
+  key               NotificationTemplateKey
+  channel           NotificationChannel
+  isEnabled         Boolean                 @default(false)
+  triggerOffsetDays Int                     @default(0)
+  audiencePlan      OwnerPlan?
+  maxAttempts       Int                     @default(1)
+  quietHoursStart   String?
+  quietHoursEnd     String?
+  lastRunAt         DateTime?
+  updatedById       String?
+  updatedBy         AdminUser?              @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  @@unique([key, channel])
+  @@index([isEnabled])
+  @@index([audiencePlan])
+  @@index([updatedById])
+  @@map("platform_notification_automation_rules")
 }
 
 model Property {

@@ -2,6 +2,8 @@ import "server-only";
 import type { NotificationChannel, NotificationTemplateKey } from "@prisma/client";
 import { db } from "@/server/db";
 import {
+  defaultAutomationRules,
+  defaultProviderSettings,
   getDefaultNotificationTemplate,
   notificationChannelLabels,
   notificationChannels,
@@ -65,6 +67,11 @@ export async function getAdminNotificationTemplatesData(
     loggedDeliveryCount,
     sentDeliveryCount,
     failedDeliveryCount,
+    providerSettings,
+    automationRules,
+    enabledProviderCount,
+    readyProviderCount,
+    enabledAutomationCount,
   ] = await Promise.all([
     db.platformNotificationTemplate.findMany({
       orderBy: [
@@ -196,6 +203,63 @@ export async function getAdminNotificationTemplatesData(
     db.platformNotificationDeliveryLog.count({ where: { status: "LOGGED" } }),
     db.platformNotificationDeliveryLog.count({ where: { status: "SENT" } }),
     db.platformNotificationDeliveryLog.count({ where: { status: "FAILED" } }),
+    db.platformNotificationProviderSetting.findMany({
+      orderBy: {
+        channel: "asc",
+      },
+      select: {
+        id: true,
+        channel: true,
+        providerName: true,
+        senderLabel: true,
+        supportFrom: true,
+        webhookUrl: true,
+        isEnabled: true,
+        isSandboxMode: true,
+        health: true,
+        failureCount: true,
+        lastTestedAt: true,
+        updatedAt: true,
+        updatedBy: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    }),
+    db.platformNotificationAutomationRule.findMany({
+      orderBy: [
+        {
+          key: "asc",
+        },
+        {
+          channel: "asc",
+        },
+      ],
+      select: {
+        id: true,
+        key: true,
+        channel: true,
+        isEnabled: true,
+        triggerOffsetDays: true,
+        audiencePlan: true,
+        maxAttempts: true,
+        quietHoursStart: true,
+        quietHoursEnd: true,
+        lastRunAt: true,
+        updatedAt: true,
+        updatedBy: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    }),
+    db.platformNotificationProviderSetting.count({ where: { isEnabled: true } }),
+    db.platformNotificationProviderSetting.count({ where: { health: "READY", isEnabled: true } }),
+    db.platformNotificationAutomationRule.count({ where: { isEnabled: true } }),
   ]);
 
   const templates = notificationTemplateKeys.flatMap((key) =>
@@ -226,7 +290,30 @@ export async function getAdminNotificationTemplatesData(
       loggedDeliveryCount,
       sentDeliveryCount,
       failedDeliveryCount,
+      enabledProviderCount,
+      readyProviderCount,
+      enabledAutomationCount,
     },
+    providerSettings: defaultProviderSettings.map((defaultSetting) => {
+      const stored = providerSettings.find((setting) => setting.channel === defaultSetting.channel);
+
+      return {
+        ...defaultSetting,
+        ...stored,
+        isSaved: Boolean(stored),
+      };
+    }),
+    automationRules: defaultAutomationRules.map((defaultRule) => {
+      const stored = automationRules.find(
+        (rule) => rule.key === defaultRule.key && rule.channel === defaultRule.channel,
+      );
+
+      return {
+        ...defaultRule,
+        ...stored,
+        isSaved: Boolean(stored),
+      };
+    }),
     templates,
     ownerOptions: ownerOptions.map((owner) => ({
       ...owner,

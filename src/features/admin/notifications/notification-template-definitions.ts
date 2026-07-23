@@ -1,4 +1,9 @@
-import type { NotificationChannel, NotificationTemplateKey } from "@prisma/client";
+import type {
+  NotificationChannel,
+  NotificationProviderHealth,
+  NotificationTemplateKey,
+  OwnerPlan,
+} from "@prisma/client";
 
 export const notificationTemplateKeys: NotificationTemplateKey[] = [
   "PAYMENT_REMINDER",
@@ -30,6 +35,13 @@ export const notificationChannelLabels: Record<NotificationChannel, string> = {
   EMAIL: "Email",
 };
 
+export const notificationProviderHealthLabels: Record<NotificationProviderHealth, string> = {
+  NOT_CONFIGURED: "Not configured",
+  READY: "Ready",
+  DEGRADED: "Degraded",
+  DISABLED: "Disabled",
+};
+
 export const notificationTemplateHelpers: Record<NotificationTemplateKey, string> = {
   PAYMENT_REMINDER: "Sent when an owner has a pending invoice and should submit payment reference.",
   PLAN_EXPIRING: "Sent before a paid plan expires so the owner can renew early.",
@@ -48,6 +60,95 @@ export const templateVariables = [
   "{{discountOffer}}",
   "{{supportPhone}}",
 ];
+
+export const notificationAudiencePlanLabels: Record<OwnerPlan | "ALL", string> = {
+  ALL: "All plans",
+  FREE: "Free",
+  STARTER: "Starter",
+  GROWTH: "Growth",
+  PREMIUM: "Premium",
+  ENTERPRISE: "Enterprise",
+};
+
+export const ownerPlanOptions: OwnerPlan[] = [
+  "FREE",
+  "STARTER",
+  "GROWTH",
+  "PREMIUM",
+  "ENTERPRISE",
+];
+
+export const defaultProviderSettings = notificationChannels.map((channel) => ({
+  channel,
+  providerName: channel === "IN_APP" ? "CRIBLY in-app" : "Manual",
+  senderLabel: channel === "EMAIL" ? "CRIBLY" : null,
+  supportFrom: channel === "EMAIL" ? "support@cribly.in" : null,
+  webhookUrl: null,
+  isEnabled: channel === "IN_APP",
+  isSandboxMode: channel !== "IN_APP",
+  health: channel === "IN_APP" ? "READY" : "NOT_CONFIGURED",
+})) satisfies Array<{
+  channel: NotificationChannel;
+  providerName: string;
+  senderLabel: string | null;
+  supportFrom: string | null;
+  webhookUrl: string | null;
+  isEnabled: boolean;
+  isSandboxMode: boolean;
+  health: NotificationProviderHealth;
+}>;
+
+export const defaultAutomationRules = [
+  {
+    key: "PAYMENT_REMINDER",
+    channel: "IN_APP",
+    isEnabled: true,
+    triggerOffsetDays: 0,
+    audiencePlan: null,
+    maxAttempts: 2,
+    quietHoursStart: "21:00",
+    quietHoursEnd: "09:00",
+  },
+  {
+    key: "PLAN_EXPIRING",
+    channel: "IN_APP",
+    isEnabled: true,
+    triggerOffsetDays: 7,
+    audiencePlan: null,
+    maxAttempts: 2,
+    quietHoursStart: "21:00",
+    quietHoursEnd: "09:00",
+  },
+  {
+    key: "PLAN_EXPIRED",
+    channel: "IN_APP",
+    isEnabled: true,
+    triggerOffsetDays: 1,
+    audiencePlan: null,
+    maxAttempts: 2,
+    quietHoursStart: "21:00",
+    quietHoursEnd: "09:00",
+  },
+  {
+    key: "UPGRADE_NUDGE",
+    channel: "IN_APP",
+    isEnabled: true,
+    triggerOffsetDays: 14,
+    audiencePlan: "FREE",
+    maxAttempts: 1,
+    quietHoursStart: "21:00",
+    quietHoursEnd: "09:00",
+  },
+] satisfies Array<{
+  key: NotificationTemplateKey;
+  channel: NotificationChannel;
+  isEnabled: boolean;
+  triggerOffsetDays: number;
+  audiencePlan: OwnerPlan | null;
+  maxAttempts: number;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+}>;
 
 type DefaultTemplate = {
   title: string;
