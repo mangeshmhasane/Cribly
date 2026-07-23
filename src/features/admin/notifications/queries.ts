@@ -72,6 +72,7 @@ export async function getAdminNotificationTemplatesData(
     enabledProviderCount,
     readyProviderCount,
     enabledAutomationCount,
+    automationDeliveryCount,
   ] = await Promise.all([
     db.platformNotificationTemplate.findMany({
       orderBy: [
@@ -260,6 +261,7 @@ export async function getAdminNotificationTemplatesData(
     db.platformNotificationProviderSetting.count({ where: { isEnabled: true } }),
     db.platformNotificationProviderSetting.count({ where: { health: "READY", isEnabled: true } }),
     db.platformNotificationAutomationRule.count({ where: { isEnabled: true } }),
+    db.platformNotificationDeliveryLog.count({ where: { provider: "AUTOMATION" } }),
   ]);
 
   const templates = notificationTemplateKeys.flatMap((key) =>
@@ -293,6 +295,7 @@ export async function getAdminNotificationTemplatesData(
       enabledProviderCount,
       readyProviderCount,
       enabledAutomationCount,
+      automationDeliveryCount,
     },
     providerSettings: defaultProviderSettings.map((defaultSetting) => {
       const stored = providerSettings.find((setting) => setting.channel === defaultSetting.channel);

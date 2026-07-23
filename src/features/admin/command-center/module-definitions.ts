@@ -359,6 +359,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Configure notification templates",
       "Manage provider readiness by channel",
       "Configure billing reminder automation rules",
+      "Run billing reminder automation manually",
       "Preview owner-specific billing messages",
       "Record manual delivery attempts",
       "Respect consent and opt-out",
@@ -367,11 +368,12 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     queues: [
       "Failed SMS/WhatsApp messages",
       "Package expiry reminders",
+      "Automation-generated delivery logs",
       "Review decision notifications",
     ],
     nextSteps: [
       "Connect SMS/email/WhatsApp provider adapters",
-      "Add background scheduler to run saved automation rules",
+      "Add background scheduler to run saved automation rules automatically",
       "Add owner consent and opt-out controls",
     ],
     relatedLinks: [

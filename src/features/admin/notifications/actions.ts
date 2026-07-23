@@ -11,6 +11,7 @@ import {
   notificationChannels,
   notificationTemplateKeys,
 } from "./notification-template-definitions";
+import { runNotificationAutomation } from "./notification-automation-runner";
 import { renderNotificationTemplate } from "./notification-rendering";
 
 export type AdminNotificationTemplateActionState = {
@@ -484,6 +485,32 @@ export async function updateNotificationAutomationRule(
   return {
     ok: true,
     message: "Automation rule saved.",
+  };
+}
+
+export async function runNotificationAutomationNow(
+  previousState: AdminNotificationTemplateActionState,
+  formData?: FormData,
+): Promise<AdminNotificationTemplateActionState> {
+  void previousState;
+  void formData;
+
+  const admin = await getCurrentAdminUser();
+
+  if (!admin) {
+    return {
+      ok: false,
+      message: "No active admin user is available for this session.",
+    };
+  }
+
+  const result = await runNotificationAutomation(admin);
+
+  revalidateNotificationPaths();
+
+  return {
+    ok: true,
+    message: `Automation checked ${result.eligibleCount} owners and logged ${result.createdCount} reminders. Skipped ${result.skippedCount}.`,
   };
 }
 
