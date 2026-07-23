@@ -348,7 +348,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Communication controls",
     description:
       "Manage SMS, email, WhatsApp and in-app notification triggers and templates.",
-    mvpStatus: "Planned",
+    mvpStatus: "Partial",
     metrics: [
       { key: "newLeads", label: "New leads", helper: "Lead notification candidates" },
       { key: "pendingProperties", label: "Pending properties", helper: "Review notification candidates" },
@@ -367,11 +367,14 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Review decision notifications",
     ],
     nextSteps: [
-      "Add notification template schema",
       "Add delivery log",
       "Connect SMS/email/WhatsApp providers",
+      "Add consent and retry controls",
     ],
-    relatedLinks: [{ href: "/admin/history", label: "Open audit history" }],
+    relatedLinks: [
+      { href: "/admin/modules/notifications", label: "Open notification templates" },
+      { href: "/admin/history", label: "Open audit history" },
+    ],
   },
   {
     slug: "reports",

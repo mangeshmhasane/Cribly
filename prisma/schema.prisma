@@ -86,6 +86,21 @@ enum ManualPaymentMethod {
   OTHER
 }
 
+enum NotificationTemplateKey {
+  PAYMENT_REMINDER
+  PLAN_EXPIRING
+  PLAN_EXPIRED
+  RENEWAL_OFFER
+  UPGRADE_NUDGE
+}
+
+enum NotificationChannel {
+  IN_APP
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
 enum PropertyStatus {
   DRAFT
   PENDING_REVIEW
@@ -286,21 +301,22 @@ model OwnerPackageRequest {
 }
 
 model AdminUser {
-  id                 String                @id @default(cuid())
-  name               String?
-  email              String                @unique
-  passwordHash       String
-  role               AdminRole             @default(ADMIN)
-  status             AccountStatus         @default(ACTIVE)
-  lastLoginAt        DateTime?
-  assignedLeads      Lead[]                @relation("LeadAssignedAdmin")
-  leadNotes          LeadNote[]
-  auditLogs          AuditLog[]
-  packageReviews     OwnerPackageRequest[]
-  markedPlanPayments OwnerPlanPayment[]
-  paymentSettings    PlatformPaymentSetting[]
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
+  id                    String                         @id @default(cuid())
+  name                  String?
+  email                 String                         @unique
+  passwordHash          String
+  role                  AdminRole                      @default(ADMIN)
+  status                AccountStatus                  @default(ACTIVE)
+  lastLoginAt           DateTime?
+  assignedLeads         Lead[]                         @relation("LeadAssignedAdmin")
+  leadNotes             LeadNote[]
+  auditLogs             AuditLog[]
+  packageReviews        OwnerPackageRequest[]
+  markedPlanPayments    OwnerPlanPayment[]
+  paymentSettings       PlatformPaymentSetting[]
+  notificationTemplates PlatformNotificationTemplate[]
+  createdAt             DateTime                       @default(now())
+  updatedAt             DateTime                       @updatedAt
 
   @@index([role])
   @@index([status])
@@ -368,6 +384,26 @@ model PlatformPaymentSetting {
   @@index([isActive])
   @@index([updatedById])
   @@map("platform_payment_settings")
+}
+
+model PlatformNotificationTemplate {
+  id          String                  @id @default(cuid())
+  key         NotificationTemplateKey
+  channel     NotificationChannel
+  title       String
+  body        String
+  ctaLabel    String?
+  ctaUrl      String?
+  isActive    Boolean                 @default(true)
+  updatedById String?
+  updatedBy   AdminUser?              @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  @@unique([key, channel])
+  @@index([isActive])
+  @@index([updatedById])
+  @@map("platform_notification_templates")
 }
 
 model Property {

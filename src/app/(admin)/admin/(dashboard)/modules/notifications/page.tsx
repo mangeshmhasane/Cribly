@@ -1,0 +1,210 @@
+import {
+  BellRing,
+  CheckCircle2,
+  Clock3,
+  CreditCard,
+  MessageSquareText,
+  PackageCheck,
+  Settings2,
+  Smartphone,
+} from "lucide-react";
+import {
+  CommandHero,
+  MetricCard,
+  ProgressRow,
+  SectionCard,
+} from "@/features/admin/components/command-center";
+import { AdminNotificationTemplateForm } from "@/features/admin/notifications/components/admin-notification-template-form";
+import { createMissingNotificationDefaults } from "@/features/admin/notifications/actions";
+import {
+  notificationChannelLabels,
+  notificationTemplateHelpers,
+  notificationTemplateKeyLabels,
+  notificationTemplateKeys,
+  templateVariables,
+} from "@/features/admin/notifications/notification-template-definitions";
+import { getAdminNotificationTemplatesData } from "@/features/admin/notifications/queries";
+import { formatDate, formatInr } from "@/lib/format";
+
+export default async function AdminNotificationsPage() {
+  const data = await getAdminNotificationTemplatesData();
+
+  return (
+    <div className="grid gap-6">
+      <CommandHero
+        eyebrow="Communication controls"
+        title="Notifications"
+        description="Configure CRIBLY owner billing templates before connecting SMS, WhatsApp, email, and in-app delivery providers."
+        actions={
+          <form action={createMissingNotificationDefaults}>
+            <button
+              type="submit"
+              className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
+            >
+              Create missing defaults
+            </button>
+          </form>
+        }
+      >
+        <div className="grid gap-4 rounded-lg bg-white p-4 text-slate-950 md:grid-cols-3">
+          <ProgressRow
+            label="Saved templates"
+            value={data.stats.savedTemplates}
+            total={Math.max(data.stats.totalTemplates, 1)}
+            tone="bg-blue-600"
+          />
+          <ProgressRow
+            label="Active templates"
+            value={data.stats.activeTemplateCount}
+            total={Math.max(data.stats.totalTemplates, 1)}
+            tone="bg-emerald-500"
+          />
+          <ProgressRow
+            label="Billing follow-up load"
+            value={
+              data.stats.pendingInvoiceCount +
+              data.stats.expiringOwnerCount +
+              data.stats.expiredOwnerCount
+            }
+            total={Math.max(data.stats.pendingInvoiceCount + data.stats.upgradeTargetCount, 1)}
+            tone="bg-amber-500"
+          />
+        </div>
+      </CommandHero>
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <MetricCard
+          label="Templates"
+          value={`${data.stats.savedTemplates} / ${data.stats.totalTemplates}`}
+          helper="Saved trigger-channel variants"
+          icon={MessageSquareText}
+          tone="blue"
+        />
+        <MetricCard
+          label="Pending invoices"
+          value={data.stats.pendingInvoiceCount}
+          helper={formatInr(data.stats.pendingInvoiceAmount)}
+          icon={CreditCard}
+          tone={data.stats.pendingInvoiceCount > 0 ? "amber" : "slate"}
+        />
+        <MetricCard
+          label="Expiring plans"
+          value={data.stats.expiringOwnerCount}
+          helper="Next 15 days"
+          icon={Clock3}
+          tone={data.stats.expiringOwnerCount > 0 ? "amber" : "emerald"}
+        />
+        <MetricCard
+          label="Expired plans"
+          value={data.stats.expiredOwnerCount}
+          helper="Needs renewal push"
+          icon={PackageCheck}
+          tone={data.stats.expiredOwnerCount > 0 ? "rose" : "slate"}
+        />
+        <MetricCard
+          label="Upgrade targets"
+          value={data.stats.upgradeTargetCount}
+          helper="Free and Starter owners"
+          icon={BellRing}
+          tone="purple"
+        />
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
+        <SectionCard
+          title="Trigger strategy"
+          description="Current billing triggers and why they exist."
+          action={<Settings2 className="h-5 w-5 text-primary" aria-hidden="true" />}
+        >
+          <div className="grid gap-3">
+            {notificationTemplateKeys.map((key) => {
+              const savedCount = data.templates.filter((template) => template.key === key && template.isSaved).length;
+              const activeCount = data.templates.filter((template) => template.key === key && template.isActive).length;
+
+              return (
+                <div key={key} className="rounded-lg border bg-background p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{notificationTemplateKeyLabels[key]}</p>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                        {notificationTemplateHelpers[key]}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
+                      {activeCount} active
+                    </span>
+                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {savedCount} / {Object.keys(notificationChannelLabels).length} channels saved
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Template variables"
+          description="Use these placeholders in title or message body. Delivery integration will replace them at send time."
+          action={<Smartphone className="h-5 w-5 text-blue-600" aria-hidden="true" />}
+        >
+          <div className="flex flex-wrap gap-2">
+            {templateVariables.map((variable) => (
+              <span
+                key={variable}
+                className="rounded-full border bg-background px-3 py-1 text-sm font-medium"
+              >
+                {variable}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-5 rounded-lg border bg-blue-50 p-4 text-sm leading-6 text-blue-950">
+            Delivery providers are not connected yet. These templates prepare the content layer for
+            later SMS, WhatsApp, email, and in-app delivery.
+          </div>
+
+          <div className="mt-5 grid gap-3">
+            <p className="font-semibold">Recent edits</p>
+            {data.recentUpdates.map((template) => (
+              <div key={template.id} className="rounded-md border bg-background p-3 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium">
+                      {notificationTemplateKeyLabels[template.key]} -{" "}
+                      {notificationChannelLabels[template.channel]}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      By {template.updatedBy?.name ?? template.updatedBy?.email ?? "System"}
+                    </p>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{formatDate(template.updatedAt)}</span>
+                </div>
+              </div>
+            ))}
+            {data.recentUpdates.length === 0 ? (
+              <p className="rounded-md border bg-background p-3 text-sm text-muted-foreground">
+                No saved template edits yet.
+              </p>
+            ) : null}
+          </div>
+        </SectionCard>
+      </section>
+
+      <SectionCard
+        title="Template editor"
+        description="Edit each trigger-channel variant. Keep SMS concise; WhatsApp/email can carry richer text."
+        action={<CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />}
+      >
+        <div className="grid gap-4 xl:grid-cols-2">
+          {data.templates.map((template) => (
+            <AdminNotificationTemplateForm
+              key={`${template.key}-${template.channel}`}
+              template={template}
+            />
+          ))}
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
