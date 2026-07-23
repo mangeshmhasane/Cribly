@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { createUserNotification } from "@/features/notifications/server";
 import { requestPgSchema } from "./validation";
 
 export type RequestPgActionState = {
@@ -77,33 +78,47 @@ export async function createRequestPgLead(
   const input = parsed.data;
   const user = await getCurrentUser();
 
-  await db.lead.create({
-    data: {
-      seekerId: user?.id,
-      type: "REQUEST_PG",
-      status: "NEW",
-      sourcePage: "REQUEST_PG",
-      sourcePath: "/request-pg",
-      name: input.name,
-      phone: input.phone,
-      preferredLocality: input.targetArea,
-      budgetMin: input.budgetMin,
-      budgetMax: input.budgetMax,
-      gender: input.gender,
-      sharingType: input.sharingType,
-      moveInDate: input.moveInDate,
-      message: input.message ?? null,
-      inquiryDetails: {
-        city: input.city,
-        targetArea: input.targetArea,
-        officeOrCollegeLocation: input.officeOrCollegeLocation,
-        foodPreference: input.foodPreference,
+  await db.$transaction(async (tx) => {
+    await tx.lead.create({
+      data: {
+        seekerId: user?.id,
+        type: "REQUEST_PG",
+        status: "NEW",
+        sourcePage: "REQUEST_PG",
+        sourcePath: "/request-pg",
+        name: input.name,
+        phone: input.phone,
+        preferredLocality: input.targetArea,
+        budgetMin: input.budgetMin,
+        budgetMax: input.budgetMax,
+        gender: input.gender,
+        sharingType: input.sharingType,
+        moveInDate: input.moveInDate,
+        message: input.message ?? null,
+        inquiryDetails: {
+          city: input.city,
+          targetArea: input.targetArea,
+          officeOrCollegeLocation: input.officeOrCollegeLocation,
+          foodPreference: input.foodPreference,
+        },
       },
-    },
+    });
+
+    if (user) {
+      await createUserNotification(tx, user, {
+        key: "REQUEST_PG_UPDATE",
+        extraVariables: {
+          requestStatus: "received",
+          propertyName: input.targetArea,
+        },
+        adminNote: "Request PG lead received.",
+      });
+    }
   });
 
   revalidatePath("/admin/leads");
   revalidatePath("/account/requests");
+  revalidatePath("/account/notifications");
 
   return {
     ok: true,

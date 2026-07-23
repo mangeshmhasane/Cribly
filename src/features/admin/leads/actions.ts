@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { db } from "@/server/db";
+import { createUserNotification } from "@/features/notifications/server";
+import { adminLeadStatusLabels } from "./admin-lead-status";
 import {
   adminLeadAssignmentSchema,
   adminLeadIdSchema,
@@ -52,6 +54,22 @@ export async function updateAdminLeadStatus(
     },
     select: {
       id: true,
+      type: true,
+      name: true,
+      seeker: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+          notificationPreference: true,
+        },
+      },
+      property: {
+        select: {
+          title: true,
+        },
+      },
     },
   });
 
@@ -84,6 +102,25 @@ export async function updateAdminLeadStatus(
       });
     }
 
+    if (lead.seeker) {
+      await createUserNotification(tx, lead.seeker, {
+        key:
+          parsed.data.status === "VISIT_SCHEDULED"
+            ? "VISIT_SCHEDULED"
+            : lead.type === "CALLBACK_REQUEST"
+              ? "CALLBACK_REQUEST_UPDATE"
+              : "REQUEST_PG_UPDATE",
+        extraVariables: {
+          leadName: lead.name,
+          propertyName: lead.property?.title ?? "your request",
+          requestStatus: adminLeadStatusLabels[parsed.data.status] ?? parsed.data.status,
+          visitDate: "the scheduled time",
+        },
+        sentById: admin.id,
+        adminNote: parsed.data.note ?? "Lead status updated by admin.",
+      });
+    }
+
     await tx.auditLog.create({
       data: {
         actorType: "ADMIN",
@@ -102,6 +139,7 @@ export async function updateAdminLeadStatus(
 
   revalidatePath("/admin/leads");
   revalidatePath(`/admin/leads/${lead.id}`);
+  revalidatePath("/account/notifications");
 
   return {
     ok: true,

@@ -9,6 +9,7 @@ import {
   getPlanExpiryDate,
   ownerPackagePlanConfig,
 } from "@/features/owner/packages/package-plans";
+import { createOwnerNotification } from "@/features/notifications/server";
 import {
   adminExtendOwnerPlanSchema,
   adminMarkOwnerPaymentPaidSchema,
@@ -312,6 +313,27 @@ export async function reviewAdminOwnerDocument(
       ownerId: true,
       status: true,
       documentType: true,
+      owner: {
+        select: {
+          id: true,
+          businessName: true,
+          displayName: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          plan: true,
+          planExpiresAt: true,
+          notificationPreference: true,
+          planPayments: {
+            where: {
+              status: "PENDING",
+            },
+            select: {
+              finalAmount: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -341,6 +363,18 @@ export async function reviewAdminOwnerDocument(
       },
     });
 
+    await createOwnerNotification(tx, document.owner, {
+      key: parsed.data.status === "APPROVED" ? "KYC_APPROVED" : "KYC_REJECTED",
+      extraVariables: {
+        requestStatus: parsed.data.status.toLowerCase(),
+      },
+      sentById: admin.id,
+      adminNote:
+        parsed.data.status === "REJECTED"
+          ? parsed.data.rejectionReason
+          : `${document.documentType} approved by admin.`,
+    });
+
     await tx.auditLog.create({
       data: {
         actorType: "ADMIN",
@@ -362,6 +396,7 @@ export async function reviewAdminOwnerDocument(
   revalidatePath("/admin/owners");
   revalidatePath(`/admin/owners/${document.ownerId}`);
   revalidatePath("/owner/profile");
+  revalidatePath("/owner/notifications");
 
   return {
     ok: true,

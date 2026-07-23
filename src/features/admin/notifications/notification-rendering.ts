@@ -49,6 +49,7 @@ function replaceVariables(value: string, variables: Record<string, string>) {
 export function renderNotificationTemplate(
   template: NotificationRenderTemplate,
   owner: NotificationRenderOwner,
+  extraVariables: Record<string, string> = {},
 ) {
   const pendingInvoiceAmount = owner.planPayments.reduce(
     (total, payment) => total + payment.finalAmount,
@@ -63,6 +64,11 @@ export function renderNotificationTemplate(
     expiryDate: owner.planExpiresAt ? formatDate(owner.planExpiresAt) : "Not set",
     discountOffer: "a special CRIBLY renewal offer",
     supportPhone: "+91 98765 43210",
+    propertyName: "your PG",
+    leadName: "a seeker",
+    requestStatus: "updated",
+    visitDate: "the scheduled time",
+    ...extraVariables,
   };
 
   return {

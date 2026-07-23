@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { createOwnerNotification, createUserNotification } from "@/features/notifications/server";
 import { propertyInquirySchema } from "./inquiry-validation";
 
 export type InquiryActionState = {
@@ -68,6 +69,27 @@ export async function createPropertyInquiry(
       ownerId: true,
       slug: true,
       title: true,
+      owner: {
+        select: {
+          id: true,
+          businessName: true,
+          displayName: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          plan: true,
+          planExpiresAt: true,
+          notificationPreference: true,
+          planPayments: {
+            where: {
+              status: "PENDING",
+            },
+            select: {
+              finalAmount: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -100,30 +122,57 @@ export async function createPropertyInquiry(
     },
   }[parsed.data.intent];
 
-  await db.lead.create({
-    data: {
-      ownerId: property.ownerId,
-      propertyId: property.id,
-      seekerId: user?.id,
-      type: intentMessages.leadType,
-      status: "NEW",
-      sourcePage: "PG_DETAIL",
-      sourcePath: `/pgs/${property.slug}`,
-      name: parsed.data.name,
-      phone: parsed.data.phone,
-      moveInDate: parsed.data.moveInDate,
-      sharingType: parsed.data.sharingType,
-      message: parsed.data.message ?? intentMessages.note,
-      inquiryDetails: {
-        propertyTitle: property.title,
-        contactIntent: parsed.data.intent,
-        contactIntentNote: intentMessages.note,
+  await db.$transaction(async (tx) => {
+    await tx.lead.create({
+      data: {
+        ownerId: property.ownerId,
+        propertyId: property.id,
+        seekerId: user?.id,
+        type: intentMessages.leadType,
+        status: "NEW",
+        sourcePage: "PG_DETAIL",
+        sourcePath: `/pgs/${property.slug}`,
+        name: parsed.data.name,
+        phone: parsed.data.phone,
+        moveInDate: parsed.data.moveInDate,
+        sharingType: parsed.data.sharingType,
+        message: parsed.data.message ?? intentMessages.note,
+        inquiryDetails: {
+          propertyTitle: property.title,
+          contactIntent: parsed.data.intent,
+          contactIntentNote: intentMessages.note,
+        },
       },
-    },
+    });
+
+    await createOwnerNotification(tx, property.owner, {
+      key: "NEW_LEAD",
+      extraVariables: {
+        propertyName: property.title,
+        leadName: parsed.data.name,
+      },
+      adminNote: "New public PG detail lead created.",
+    });
+
+    if (user) {
+      await createUserNotification(tx, user, {
+        key:
+          parsed.data.intent === "CALLBACK" || parsed.data.intent === "WHATSAPP"
+            ? "CALLBACK_REQUEST_UPDATE"
+            : "REQUEST_PG_UPDATE",
+        extraVariables: {
+          propertyName: property.title,
+          requestStatus: "received",
+        },
+        adminNote: "Seeker inquiry received by CRIBLY.",
+      });
+    }
   });
 
   revalidatePath(`/pgs/${property.slug}`);
   revalidatePath("/account/requests");
+  revalidatePath("/account/notifications");
+  revalidatePath("/owner/notifications");
 
   return {
     ok: true,
@@ -163,6 +212,27 @@ export async function createLoggedInCallbackRequest(
       ownerId: true,
       slug: true,
       title: true,
+      owner: {
+        select: {
+          id: true,
+          businessName: true,
+          displayName: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          plan: true,
+          planExpiresAt: true,
+          notificationPreference: true,
+          planPayments: {
+            where: {
+              status: "PENDING",
+            },
+            select: {
+              finalAmount: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -173,28 +243,54 @@ export async function createLoggedInCallbackRequest(
     };
   }
 
-  await db.lead.create({
-    data: {
-      ownerId: property.ownerId,
-      propertyId: property.id,
-      seekerId: user.id,
-      type: "CALLBACK_REQUEST",
-      status: "NEW",
-      sourcePage: "PG_DETAIL",
-      sourcePath: `/pgs/${property.slug}`,
-      name: user.name?.trim() || `User ${user.phone.slice(-4)}`,
-      phone: user.phone,
-      message: "User requested a call-back through CRIBLY.",
-      inquiryDetails: {
-        propertyTitle: property.title,
-        contactIntent: "CALLBACK",
-        contactIntentNote: "Logged-in user requested a call-back through CRIBLY.",
+  const userPhone = user.phone;
+
+  await db.$transaction(async (tx) => {
+    const leadName = user.name?.trim() || `User ${userPhone.slice(-4)}`;
+
+    await tx.lead.create({
+      data: {
+        ownerId: property.ownerId,
+        propertyId: property.id,
+        seekerId: user.id,
+        type: "CALLBACK_REQUEST",
+        status: "NEW",
+        sourcePage: "PG_DETAIL",
+        sourcePath: `/pgs/${property.slug}`,
+        name: leadName,
+        phone: userPhone,
+        message: "User requested a call-back through CRIBLY.",
+        inquiryDetails: {
+          propertyTitle: property.title,
+          contactIntent: "CALLBACK",
+          contactIntentNote: "Logged-in user requested a call-back through CRIBLY.",
+        },
       },
-    },
+    });
+
+    await createOwnerNotification(tx, property.owner, {
+      key: "NEW_LEAD",
+      extraVariables: {
+        propertyName: property.title,
+        leadName,
+      },
+      adminNote: "Logged-in callback request created.",
+    });
+
+    await createUserNotification(tx, user, {
+      key: "CALLBACK_REQUEST_UPDATE",
+      extraVariables: {
+        propertyName: property.title,
+        requestStatus: "received",
+      },
+      adminNote: "Callback request received by CRIBLY.",
+    });
   });
 
   revalidatePath(`/pgs/${property.slug}`);
   revalidatePath("/account/requests");
+  revalidatePath("/account/notifications");
+  revalidatePath("/owner/notifications");
 
   return {
     ok: true,

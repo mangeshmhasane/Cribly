@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
+import { createUserNotification } from "@/features/notifications/server";
+import { ownerLeadStatusLabels } from "./lead-status";
 import { ownerLeadNoteSchema, ownerLeadStatusUpdateSchema } from "./validation";
 
 export type OwnerLeadActionState = {
@@ -48,6 +50,22 @@ export async function updateOwnerLeadStatus(
     },
     select: {
       id: true,
+      type: true,
+      name: true,
+      seeker: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+          notificationPreference: true,
+        },
+      },
+      property: {
+        select: {
+          title: true,
+        },
+      },
     },
   });
 
@@ -78,10 +96,29 @@ export async function updateOwnerLeadStatus(
         },
       });
     }
+
+    if (lead.seeker) {
+      await createUserNotification(tx, lead.seeker, {
+        key:
+          parsed.data.status === "VISIT_SCHEDULED"
+            ? "VISIT_SCHEDULED"
+            : lead.type === "CALLBACK_REQUEST"
+              ? "CALLBACK_REQUEST_UPDATE"
+              : "REQUEST_PG_UPDATE",
+        extraVariables: {
+          leadName: lead.name,
+          propertyName: lead.property?.title ?? "your request",
+          requestStatus: ownerLeadStatusLabels[parsed.data.status] ?? parsed.data.status,
+          visitDate: "the scheduled time",
+        },
+        adminNote: parsed.data.note ?? "Lead status updated by owner.",
+      });
+    }
   });
 
   revalidatePath("/owner/leads");
   revalidatePath(`/owner/leads/${lead.id}`);
+  revalidatePath("/account/notifications");
 
   return {
     ok: true,

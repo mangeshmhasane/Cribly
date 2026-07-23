@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { db } from "@/server/db";
+import { createOwnerNotification } from "@/features/notifications/server";
 import { adminPropertyModerationSchema } from "./validation";
 
 export type AdminPropertyActionState = {
@@ -50,9 +51,31 @@ export async function moderateAdminProperty(
     select: {
       id: true,
       slug: true,
+      title: true,
       status: true,
       isVerified: true,
       isFeatured: true,
+      owner: {
+        select: {
+          id: true,
+          businessName: true,
+          displayName: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          plan: true,
+          planExpiresAt: true,
+          notificationPreference: true,
+          planPayments: {
+            where: {
+              status: "PENDING",
+            },
+            select: {
+              finalAmount: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -77,6 +100,15 @@ export async function moderateAdminProperty(
           approvedAt: new Date(),
           rejectedReason: null,
         },
+      });
+
+      await createOwnerNotification(tx, property.owner, {
+        key: "PROPERTY_APPROVED",
+        extraVariables: {
+          propertyName: property.title,
+        },
+        sentById: admin.id,
+        adminNote: note ?? "Property approved by admin.",
       });
     }
 
@@ -131,6 +163,16 @@ export async function moderateAdminProperty(
               : "Rejected by admin."),
         },
       });
+
+      await createOwnerNotification(tx, property.owner, {
+        key: "PROPERTY_REJECTED",
+        extraVariables: {
+          propertyName: property.title,
+          requestStatus: action === "request_changes" ? "changes requested" : "rejected",
+        },
+        sentById: admin.id,
+        adminNote: note ?? "Property needs admin-requested changes.",
+      });
     }
 
     if (action === "toggle_verified") {
@@ -180,6 +222,7 @@ export async function moderateAdminProperty(
   revalidatePath(`/admin/properties/${property.id}`);
   revalidatePath("/pgs");
   revalidatePath(`/pgs/${property.slug}`);
+  revalidatePath("/owner/notifications");
 
   return {
     ok: true,

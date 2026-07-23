@@ -11,6 +11,7 @@ import { toSlug } from "@/lib/slug";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
+import { createUserNotification } from "@/features/notifications/server";
 import {
   buildOwnerPropertyFormValues,
   getCleanImages,
@@ -423,6 +424,20 @@ export async function updateOwnerProperty(
     select: {
       id: true,
       status: true,
+      title: true,
+      savedByUsers: {
+        select: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              email: true,
+              notificationPreference: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -480,10 +495,25 @@ export async function updateOwnerProperty(
       [...images, ...uploadedImages],
       ruleRows,
     );
+
+    if (status === "APPROVED" && existingProperty.savedByUsers.length > 0) {
+      for (const saved of existingProperty.savedByUsers) {
+        await createUserNotification(tx, saved.user, {
+          key: "SAVED_PG_UPDATE",
+          extraVariables: {
+            propertyName: input.title || existingProperty.title,
+            requestStatus: "updated",
+          },
+          isPromotional: false,
+          adminNote: "Saved PG listing was updated by owner.",
+        });
+      }
+    }
   });
 
   revalidatePath("/owner/properties");
   revalidatePath(`/owner/properties/${propertyId}/edit`);
+  revalidatePath("/account/notifications");
   redirect("/owner/properties");
 }
 
