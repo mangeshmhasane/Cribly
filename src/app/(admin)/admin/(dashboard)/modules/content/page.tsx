@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { LegalPolicyAudience, LegalPolicyStatus } from "@prisma/client";
 import {
   BookOpenCheck,
   Building2,
@@ -21,13 +22,19 @@ import { getContentModuleData } from "@/features/admin/platform-modules/queries"
 import { formatDate } from "@/lib/format";
 import { requireAdminPermission } from "@/server/auth/current-admin";
 
-const policyStatusClass = {
+type ContentModuleData = Awaited<ReturnType<typeof getContentModuleData>>;
+type ContentPolicy = ContentModuleData["policies"][number];
+type ContentCity = ContentModuleData["cities"][number];
+type FeaturedProperty = ContentModuleData["featuredProperties"][number];
+type ContentAuditLog = ContentModuleData["auditLogs"][number];
+
+const policyStatusClass: Record<LegalPolicyStatus, string> = {
   PUBLISHED: "bg-emerald-50 text-emerald-700",
   DRAFT: "bg-amber-50 text-amber-700",
   INACTIVE: "bg-slate-100 text-slate-700",
 };
 
-const audienceLabels = {
+const audienceLabels: Record<LegalPolicyAudience, string> = {
   USERS: "Users",
   OWNERS: "PG owners",
   BOTH: "Users + owners",
@@ -154,7 +161,7 @@ export default async function AdminContentModulePage() {
           action={<Link href="/admin/modules/legal" className="text-sm font-medium text-primary hover:underline">Open legal editor</Link>}
         >
           <div className="grid gap-3">
-            {data.policies.map((policy) => (
+            {data.policies.map((policy: ContentPolicy) => (
               <div key={policy.id} className="rounded-lg border bg-background p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -188,8 +195,8 @@ export default async function AdminContentModulePage() {
         >
           <div className="grid gap-3">
             {data.cities
-              .filter((city) => city.isPopular)
-              .map((city) => (
+              .filter((city: ContentCity) => city.isPopular)
+              .map((city: ContentCity) => (
                 <div key={city.id} className="rounded-lg border bg-background p-4">
                   <div className="flex items-start gap-3">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
@@ -218,7 +225,7 @@ export default async function AdminContentModulePage() {
               ))}
             {data.cityCardsMissingImages.length > 0 ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                Missing city card images: {data.cityCardsMissingImages.map((city) => city.city).join(", ")}
+                Missing city card images: {data.cityCardsMissingImages.map((city: ContentCity) => city.city).join(", ")}
               </div>
             ) : null}
           </div>
@@ -233,7 +240,7 @@ export default async function AdminContentModulePage() {
         >
           {data.featuredProperties.length > 0 ? (
             <div className="grid gap-3 md:grid-cols-2">
-              {data.featuredProperties.map((property) => {
+              {data.featuredProperties.map((property: FeaturedProperty) => {
                 const cover = property.images[0];
 
                 return (
@@ -282,7 +289,7 @@ export default async function AdminContentModulePage() {
           action={<Building2 className="h-5 w-5 text-primary" aria-hidden="true" />}
         >
           <div className="grid gap-3">
-            {data.auditLogs.map((log) => (
+            {data.auditLogs.map((log: ContentAuditLog) => (
               <div key={log.id} className="rounded-lg border bg-background p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
