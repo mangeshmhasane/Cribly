@@ -2,13 +2,17 @@
 
 import type { ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
+import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { UserAuthPopup } from "@/features/public/auth/components/user-auth-popup";
 
 type PublicAuthShellProps = {
   isAuthenticated: boolean;
   accountLabel?: string;
-  unreadNotificationCount?: number;
+  legalFooterLinks?: {
+    userLinks: Array<{ href: string; label: string }>;
+    ownerLinks: Array<{ href: string; label: string }>;
+  };
   children: ReactNode;
 };
 
@@ -51,7 +55,7 @@ function publishPromptDismissedChange() {
 export function PublicAuthShell({
   isAuthenticated,
   accountLabel,
-  unreadNotificationCount = 0,
+  legalFooterLinks,
   children,
 }: PublicAuthShellProps) {
   const isHydrated = useSyncExternalStore(
@@ -85,12 +89,15 @@ export function PublicAuthShell({
       <PublicHeader
         accountLabel={accountLabel}
         isAuthenticated={isAuthenticated}
-        unreadNotificationCount={unreadNotificationCount}
         onOpenLogin={openLogin}
       />
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         {children}
       </main>
+      <PublicFooter
+        userLinks={legalFooterLinks?.userLinks}
+        ownerLinks={legalFooterLinks?.ownerLinks}
+      />
       <UserAuthPopup isOpen={isPopupOpen} onClose={closeLogin} />
     </div>
   );

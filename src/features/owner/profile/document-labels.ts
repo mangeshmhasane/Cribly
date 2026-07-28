@@ -20,4 +20,6 @@ export const ownerDocumentTypeOptions = [
   "OTHER",
 ] as const;
 
+export const requiredOwnerDocumentTypes = ["ID_PROOF", "ADDRESS_PROOF", "PROPERTY_PROOF"] as const;
+
 export const ownerDocumentStatusOptions = ["PENDING", "APPROVED", "REJECTED"] as const;

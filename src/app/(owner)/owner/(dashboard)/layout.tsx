@@ -27,7 +27,7 @@ function getOwnerNavItems(unreadCount: number) {
     label: unreadCount > 0 ? `Notifications (${unreadCount})` : "Notifications",
     icon: Bell,
   },
-  { href: "/owner/packages", label: "Subscriptions", icon: WalletCards },
+  { href: "/owner/packages", label: "Plans & Revenue", icon: WalletCards },
   { href: "/owner/payments", label: "Payments", icon: CreditCard },
   { href: "/owner/profile", label: "Profile & KYC", icon: ShieldCheck },
   { href: "/owner/reviews", label: "Reviews", icon: Star },

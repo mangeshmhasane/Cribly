@@ -13,6 +13,7 @@ export const discountTypes = ["NONE", "PERCENT", "FIXED"] as const;
 export type OwnerPackagePlan = (typeof ownerPackagePlans)[number];
 export type BillingCycleValue = (typeof billingCycles)[number];
 export type DiscountTypeValue = (typeof discountTypes)[number];
+export type OwnerAddOnType = "PG_VERIFICATION" | "EXTRA_PROPERTY";
 
 export const ownerPackagePlanLabels: Record<OwnerPackagePlan, string> = {
   FREE: "Free",
@@ -166,6 +167,23 @@ export function getPlanPrice(plan: OwnerPackagePlan, billingCycle: BillingCycleV
   return ownerPackagePlanConfig[plan].prices[billingCycle];
 }
 
+export function getMonthlyEquivalent(plan: OwnerPackagePlan, billingCycle: BillingCycleValue) {
+  return Math.round(getPlanPrice(plan, billingCycle) / billingCycleMonths[billingCycle]);
+}
+
+export function getBillingCycleSavings(plan: OwnerPackagePlan, billingCycle: BillingCycleValue) {
+  const monthlyPrice = getPlanPrice(plan, "MONTHLY");
+  const cyclePrice = getPlanPrice(plan, billingCycle);
+  const fullMonthlyPrice = monthlyPrice * billingCycleMonths[billingCycle];
+  const savings = Math.max(fullMonthlyPrice - cyclePrice, 0);
+
+  return {
+    savings,
+    savingsPercent: fullMonthlyPrice > 0 ? Math.round((savings / fullMonthlyPrice) * 100) : 0,
+    monthlyEquivalent: getMonthlyEquivalent(plan, billingCycle),
+  };
+}
+
 export function calculateDiscountAmount(
   baseAmount: number,
   discountType: DiscountTypeValue,
@@ -204,6 +222,96 @@ export function getPlanExpiryDate(startDate: Date, billingCycle: BillingCycleVal
   const expiresAt = new Date(startDate);
   expiresAt.setMonth(expiresAt.getMonth() + billingCycleMonths[billingCycle]);
   return expiresAt;
+}
+
+export function getPlanLifecycle(owner: {
+  plan: OwnerPackagePlan;
+  planExpiresAt?: Date | null;
+  pendingPaymentCount?: number;
+}) {
+  if (owner.pendingPaymentCount && owner.pendingPaymentCount > 0) {
+    return {
+      status: "PAYMENT_PENDING" as const,
+      label: "Payment pending",
+      tone: "amber" as const,
+      daysLeft: null,
+      helper: "Submit payment reference or wait for admin confirmation.",
+    };
+  }
+
+  if (owner.plan === "FREE") {
+    return {
+      status: "FREE" as const,
+      label: "Free plan",
+      tone: "blue" as const,
+      daysLeft: null,
+      helper: "Upgrade when you are ready for paid lead access.",
+    };
+  }
+
+  if (!owner.planExpiresAt) {
+    return {
+      status: "ACTIVE_NO_EXPIRY" as const,
+      label: "Active",
+      tone: "emerald" as const,
+      daysLeft: null,
+      helper: "No expiry date is currently set.",
+    };
+  }
+
+  const daysLeft = Math.ceil((owner.planExpiresAt.getTime() - Date.now()) / 86400000);
+
+  if (daysLeft < 0) {
+    return {
+      status: "EXPIRED" as const,
+      label: "Expired",
+      tone: "rose" as const,
+      daysLeft,
+      helper: "Renew to restore paid visibility and lead access.",
+    };
+  }
+
+  if (daysLeft <= 15) {
+    return {
+      status: "EXPIRING_SOON" as const,
+      label: "Expiring soon",
+      tone: "amber" as const,
+      daysLeft,
+      helper: "Renew early to avoid lead access interruption.",
+    };
+  }
+
+  return {
+    status: "ACTIVE" as const,
+    label: "Active",
+    tone: "emerald" as const,
+    daysLeft,
+    helper: "Plan access is active.",
+  };
+}
+
+export function getRecommendedOwnerPlan(owner: {
+  plan: OwnerPackagePlan;
+  activeProperties: number;
+  totalLeads: number;
+}) {
+  if (owner.plan === "FREE") {
+    return "GROWTH" satisfies OwnerPackagePlan;
+  }
+
+  if (owner.plan === "STARTER" && owner.totalLeads >= 10) {
+    return "GROWTH" satisfies OwnerPackagePlan;
+  }
+
+  if (owner.activeProperties >= 5) {
+    return "ENTERPRISE" satisfies OwnerPackagePlan;
+  }
+
+  if (owner.activeProperties >= 2 && owner.plan !== "ENTERPRISE") {
+    return "PREMIUM" satisfies OwnerPackagePlan;
+  }
+
+  return owner.plan;
 }
 
 export function getOwnerPlanFeatureRows(plan: OwnerPackagePlan) {
@@ -251,6 +359,24 @@ export function getOwnerPlanFeatureRows(plan: OwnerPackagePlan) {
       helper: "Improves visibility in relevant listing contexts.",
     },
   ];
+}
+
+export function getOwnerAddOnAmount(plan: OwnerPackagePlan, addOnType: OwnerAddOnType) {
+  const config = ownerPackagePlanConfig[plan];
+
+  if (addOnType === "PG_VERIFICATION") {
+    return config.verifiedByCriblyFee ?? 999;
+  }
+
+  return config.extraPropertyPrice;
+}
+
+export function getOwnerAddOnLabel(addOnType: OwnerAddOnType) {
+  if (addOnType === "PG_VERIFICATION") {
+    return "PG Verification Inspection";
+  }
+
+  return "Extra Property Slot";
 }
 
 export function getOwnerPlanActionLabel(args: {

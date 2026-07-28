@@ -12,6 +12,8 @@ type AdminPropertyReviewActionsProps = {
   isVerified: boolean;
   isFeatured: boolean;
   status: string;
+  canApprove: boolean;
+  suggestedCorrectionNote: string;
 };
 
 const initialState: AdminPropertyActionState = {
@@ -62,18 +64,28 @@ export function AdminPropertyReviewActions({
   isVerified,
   isFeatured,
   status,
+  canApprove,
+  suggestedCorrectionNote,
 }: AdminPropertyReviewActionsProps) {
   const [state, formAction] = useActionState(moderateAdminProperty, initialState);
 
   return (
     <form action={formAction} className="grid gap-4 rounded-lg border bg-card p-4">
       <input type="hidden" name="propertyId" value={propertyId} />
+      <input type="hidden" name="suggestedCorrectionNote" value={suggestedCorrectionNote} />
       <div>
         <h2 className="text-lg font-semibold">Moderation</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Approve, reject, feature, hide, archive, or update trust badges.
         </p>
       </div>
+
+      {!canApprove ? (
+        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-800">
+          Required checks are still pending. Request changes is recommended unless you have
+          verified the missing details outside the system.
+        </p>
+      ) : null}
 
       <label className="grid gap-2 text-sm">
         <span className="font-medium">Admin note</span>
@@ -82,7 +94,11 @@ export function AdminPropertyReviewActions({
           rows={4}
           className="rounded-md border bg-background px-3 py-2 outline-none focus:ring-2 focus:ring-ring"
           placeholder="Reason for rejection or requested changes"
+          defaultValue={!canApprove ? suggestedCorrectionNote : ""}
         />
+        <span className="text-xs text-muted-foreground">
+          If this is blank, CRIBLY will use the checklist correction note.
+        </span>
       </label>
 
       {state.message ? (

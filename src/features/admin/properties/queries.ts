@@ -239,6 +239,7 @@ export async function getAdminPropertyDetail(propertyId: string) {
           id: true,
           url: true,
           altText: true,
+          isPrimary: true,
         },
       },
       roomTypes: {

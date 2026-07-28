@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PublicAuthShell } from "@/features/public/auth/components/public-auth-shell";
-import { getUserUnreadNotificationCount } from "@/features/notifications/queries";
+import { getPublishedLegalFooterLinks } from "@/features/legal/queries";
 import { readSession } from "@/server/auth/session";
 import { db } from "@/server/db";
 
@@ -27,16 +27,13 @@ export default async function PublicLayout({ children }: Readonly<{ children: Re
       : null;
   const isAuthenticated = session?.role === "user" && Boolean(user);
   const accountLabel = user?.name || user?.phone || "Account";
-  const unreadNotificationCount =
-    session?.role === "user" && user
-      ? await getUserUnreadNotificationCount(session.subjectId)
-      : 0;
+  const legalFooterLinks = await getPublishedLegalFooterLinks();
 
   return (
     <PublicAuthShell
       isAuthenticated={isAuthenticated}
       accountLabel={accountLabel}
-      unreadNotificationCount={unreadNotificationCount}
+      legalFooterLinks={legalFooterLinks}
     >
       {children}
     </PublicAuthShell>

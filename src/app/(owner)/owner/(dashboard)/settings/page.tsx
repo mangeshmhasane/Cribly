@@ -28,8 +28,8 @@ export default async function OwnerSettingsPage() {
             <p className="mt-1 text-sm text-muted-foreground">Update business documents and contact details.</p>
           </Link>
           <Link href="/owner/packages" className="rounded-lg border p-4 hover:border-primary/60">
-            <p className="font-semibold">Subscriptions</p>
-            <p className="mt-1 text-sm text-muted-foreground">Request package changes and paid lead access.</p>
+            <p className="font-semibold">Plans & Revenue</p>
+            <p className="mt-1 text-sm text-muted-foreground">Review plan ROI, request upgrades, and manage paid lead access.</p>
           </Link>
           <Link href="/owner/support" className="rounded-lg border p-4 hover:border-primary/60">
             <p className="font-semibold">Support</p>

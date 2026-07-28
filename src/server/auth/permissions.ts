@@ -52,9 +52,76 @@ const standardAdminPermissions = adminPermissionKeys.filter(
     ].includes(permission),
 );
 
+const operationsPermissions = [
+  "admin.dashboard.view",
+  "admin.users.view",
+  "admin.owners.view",
+  "admin.owners.create",
+  "admin.owners.update",
+  "admin.kyc.view",
+  "admin.properties.view",
+  "admin.properties.create",
+  "admin.properties.update",
+  "admin.leads.view",
+  "admin.leads.update",
+  "admin.leads.assign",
+  "admin.leads.viewContact",
+  "admin.packages.view",
+  "admin.support.view",
+  "admin.support.manage",
+  "admin.reports.view",
+  "admin.audit.view",
+] as const satisfies readonly AdminPermission[];
+
+const supportPermissions = [
+  "admin.dashboard.view",
+  "admin.users.view",
+  "admin.owners.view",
+  "admin.properties.view",
+  "admin.leads.view",
+  "admin.leads.update",
+  "admin.leads.viewContact",
+  "admin.support.view",
+  "admin.support.manage",
+  "admin.audit.view",
+] as const satisfies readonly AdminPermission[];
+
+const financePermissions = [
+  "admin.dashboard.view",
+  "admin.owners.view",
+  "admin.packages.view",
+  "admin.packages.review",
+  "admin.packages.manage",
+  "admin.revenue.view",
+  "admin.payments.manage",
+  "admin.reports.view",
+  "admin.reports.export",
+  "admin.audit.view",
+] as const satisfies readonly AdminPermission[];
+
+const propertyReviewerPermissions = [
+  "admin.dashboard.view",
+  "admin.owners.view",
+  "admin.owners.verify",
+  "admin.kyc.view",
+  "admin.kyc.review",
+  "admin.properties.view",
+  "admin.properties.update",
+  "admin.properties.review",
+  "admin.properties.feature",
+  "admin.properties.deactivate",
+  "admin.leads.view",
+  "admin.support.view",
+  "admin.audit.view",
+] as const satisfies readonly AdminPermission[];
+
 export const adminRolePermissions: Record<AdminRole, readonly AdminPermission[]> = {
   ADMIN: standardAdminPermissions,
   SUPER_ADMIN: adminPermissionKeys,
+  OPERATIONS: operationsPermissions,
+  SUPPORT: supportPermissions,
+  FINANCE: financePermissions,
+  PROPERTY_REVIEWER: propertyReviewerPermissions,
 };
 
 export function hasAdminPermission(

@@ -14,11 +14,21 @@ export async function getOwnerPackagePageData() {
     return null;
   }
 
+  const monthStart = new Date();
+  monthStart.setDate(1);
+  monthStart.setHours(0, 0, 0, 0);
+
   const [
     packageRequests,
     planPayments,
     activeProperties,
+    totalProperties,
+    pendingReviewProperties,
+    rejectedProperties,
     totalLeads,
+    leadsThisMonth,
+    newLeads,
+    convertedLeads,
     exportedReadyLeads,
     paymentInstructions,
   ] = await Promise.all([
@@ -60,6 +70,9 @@ export async function getOwnerPackagePageData() {
       take: 8,
       select: {
         id: true,
+        purchaseType: true,
+        quantity: true,
+        addOnCode: true,
         plan: true,
         billingCycle: true,
         finalAmount: true,
@@ -81,9 +94,51 @@ export async function getOwnerPackagePageData() {
         status: "APPROVED",
       },
     }),
+    db.property.count({
+      where: {
+        ownerId: owner.id,
+        status: {
+          not: "ARCHIVED",
+        },
+      },
+    }),
+    db.property.count({
+      where: {
+        ownerId: owner.id,
+        status: "PENDING_REVIEW",
+      },
+    }),
+    db.property.count({
+      where: {
+        ownerId: owner.id,
+        status: "REJECTED",
+      },
+    }),
     db.lead.count({
       where: {
         ownerId: owner.id,
+      },
+    }),
+    db.lead.count({
+      where: {
+        ownerId: owner.id,
+        createdAt: {
+          gte: monthStart,
+        },
+      },
+    }),
+    db.lead.count({
+      where: {
+        ownerId: owner.id,
+        status: "NEW",
+      },
+    }),
+    db.lead.count({
+      where: {
+        ownerId: owner.id,
+        status: {
+          in: ["BOOKED", "CONVERTED"],
+        },
       },
     }),
     db.lead.count({
@@ -105,7 +160,13 @@ export async function getOwnerPackagePageData() {
     pendingPayments: planPayments.filter((payment) => payment.status === "PENDING"),
     usage: {
       activeProperties,
+      totalProperties,
+      pendingReviewProperties,
+      rejectedProperties,
       totalLeads,
+      leadsThisMonth,
+      newLeads,
+      convertedLeads,
       exportedReadyLeads,
     },
     paymentInstructions,

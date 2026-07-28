@@ -168,6 +168,37 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
               </>
             ) : null}
           </div>
+
+          {images.length > 1 ? (
+            <div className="mx-auto mt-4 flex w-full max-w-6xl gap-2 overflow-x-auto pb-1">
+              {images.map((image, index) => {
+                const isActive = index === activeIndex;
+
+                return (
+                  <button
+                    key={image.id}
+                    type="button"
+                    onClick={() => setActiveIndex(index)}
+                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-md border transition ${
+                      isActive
+                        ? "border-white ring-2 ring-white"
+                        : "border-white/20 opacity-70 hover:opacity-100"
+                    }`}
+                    aria-label={`Show photo ${index + 1}`}
+                    aria-current={isActive ? "true" : undefined}
+                  >
+                    <Image
+                      src={image.url}
+                      alt={image.altText ?? title}
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </>

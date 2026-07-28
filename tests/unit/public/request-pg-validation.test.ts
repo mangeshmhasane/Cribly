@@ -14,6 +14,7 @@ const validRequest = {
   sharingType: "DOUBLE",
   foodPreference: "FOOD_REQUIRED",
   message: "Need WiFi and meals.",
+  acceptPolicies: "true",
 };
 
 describe("requestPgSchema", () => {

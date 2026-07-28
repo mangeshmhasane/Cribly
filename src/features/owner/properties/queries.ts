@@ -261,6 +261,18 @@ export async function getOwnerPropertyDetail(propertyId: string) {
       rejectedReason: true,
       createdAt: true,
       updatedAt: true,
+      owner: {
+        select: {
+          verificationStatus: true,
+          contactName: true,
+          contactPhone: true,
+          user: {
+            select: {
+              phone: true,
+            },
+          },
+        },
+      },
       images: {
         orderBy: {
           sortOrder: "asc",
@@ -270,6 +282,7 @@ export async function getOwnerPropertyDetail(propertyId: string) {
           url: true,
           altText: true,
           isPrimary: true,
+          sortOrder: true,
         },
       },
       roomTypes: {
@@ -364,6 +377,29 @@ export async function getOwnerPropertyDetail(propertyId: string) {
     return null;
   }
 
+  const moderationTimeline = await db.auditLog.findMany({
+    where: {
+      entityType: "Property",
+      entityId: property.id,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: 8,
+    select: {
+      id: true,
+      action: true,
+      metadata: true,
+      createdAt: true,
+      adminUser: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+
   const leadCounts = {
     total: property._count.leads,
     new: property.leads.filter((lead) => lead.status === "NEW").length,
@@ -389,6 +425,7 @@ export async function getOwnerPropertyDetail(propertyId: string) {
       depositAmountNumber: decimalToNumber(roomType.depositAmount),
     })),
     leadCounts,
+    moderationTimeline,
   };
 }
 

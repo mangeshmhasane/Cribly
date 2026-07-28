@@ -20,6 +20,7 @@ export const notificationTemplateKeyValues = [
   "CALLBACK_REQUEST_UPDATE",
   "REQUEST_PG_UPDATE",
   "SAVED_PG_UPDATE",
+  "SUPPORT_TICKET_UPDATE",
 ] as const;
 
 export const notificationTemplateKeys: NotificationTemplateKey[] = [
@@ -48,6 +49,7 @@ export const notificationTemplateKeyLabels: Record<NotificationTemplateKey, stri
   CALLBACK_REQUEST_UPDATE: "Callback update",
   REQUEST_PG_UPDATE: "Request PG update",
   SAVED_PG_UPDATE: "Saved PG update",
+  SUPPORT_TICKET_UPDATE: "Support ticket update",
 };
 
 export const notificationChannelLabels: Record<NotificationChannel, string> = {
@@ -79,6 +81,7 @@ export const notificationTemplateHelpers: Record<NotificationTemplateKey, string
   CALLBACK_REQUEST_UPDATE: "Sent to seekers when callback request status changes.",
   REQUEST_PG_UPDATE: "Sent to seekers when CRIBLY updates their Request PG tracking.",
   SAVED_PG_UPDATE: "Sent to seekers when a saved PG has an important update.",
+  SUPPORT_TICKET_UPDATE: "Sent to users and owners when CRIBLY replies to or updates a support ticket.",
 };
 
 export const templateVariables = [
@@ -290,6 +293,13 @@ const defaultByKey: Record<NotificationTemplateKey, DefaultTemplate> = {
       "Hi {{ownerName}}, one of your saved PGs has an important update. Open saved PGs to review availability and pricing.",
     ctaLabel: "Open saved PGs",
     ctaUrl: "/account/saved",
+  },
+  SUPPORT_TICKET_UPDATE: {
+    title: "Support ticket updated",
+    body:
+      "Hi {{ownerName}}, CRIBLY updated your support ticket {{ticketNumber}}. Status: {{ticketStatus}}.",
+    ctaLabel: "Open support ticket",
+    ctaUrl: "{{supportTicketUrl}}",
   },
 };
 

@@ -171,8 +171,8 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
                 <div className="mt-3 grid gap-2">
                   <ProgressRow
                     label="Document completion"
-                    value={owner.approvedDocuments}
-                    total={Math.max(owner.documents.length, 1)}
+                    value={owner.approvedRequiredDocuments}
+                    total={owner.requiredDocumentCount}
                     tone="bg-emerald-500"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -298,6 +298,14 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
               description="Approve, reject, or request corrections for owner KYC documents."
             >
               <div className="grid gap-3">
+                {selectedOwner.missingRequiredDocumentTypes.length > 0 ? (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                    Missing required documents:{" "}
+                    {selectedOwner.missingRequiredDocumentTypes
+                      .map((type) => ownerDocumentTypeLabels[type] ?? type)
+                      .join(", ")}
+                  </div>
+                ) : null}
                 {selectedOwner.documents.map((document) => (
                   <article key={document.id} className="grid gap-4 rounded-lg border p-4 lg:grid-cols-[1fr_340px]">
                     <div>
@@ -328,6 +336,11 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
                     <AdminOwnerDocumentReviewForm document={document} />
                   </article>
                 ))}
+                {selectedOwner.documents.length === 0 ? (
+                  <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+                    No KYC documents uploaded yet.
+                  </p>
+                ) : null}
               </div>
             </SectionCard>
 

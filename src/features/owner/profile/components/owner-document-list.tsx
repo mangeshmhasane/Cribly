@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { deleteOwnerDocument } from "../actions";
 import type { OwnerDocumentItem } from "../queries";
 import { ownerDocumentStatusLabels, ownerDocumentTypeLabels } from "../document-labels";
 
@@ -41,7 +42,7 @@ export function OwnerDocumentList({ documents }: OwnerDocumentListProps) {
                 <th className="px-4 py-3 font-medium">Document</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Uploaded</th>
-                <th className="px-4 py-3 text-right font-medium">File</th>
+                <th className="px-4 py-3 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -70,15 +71,28 @@ export function OwnerDocumentList({ documents }: OwnerDocumentListProps) {
                     </span>
                   </td>
                   <td className="px-4 py-3">{formatDate(document.createdAt)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <a
-                      href={document.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium hover:underline"
-                    >
-                      Open
-                    </a>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <a
+                        href={document.fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"
+                      >
+                        Open
+                      </a>
+                      {document.status !== "APPROVED" ? (
+                        <form action={deleteOwnerDocument}>
+                          <input type="hidden" name="documentId" value={document.id} />
+                          <button
+                            type="submit"
+                            className="inline-flex h-9 items-center rounded-md border border-rose-200 px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                          >
+                            Delete
+                          </button>
+                        </form>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

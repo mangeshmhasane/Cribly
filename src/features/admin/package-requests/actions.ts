@@ -152,6 +152,7 @@ export async function reviewAdminPackageRequest(
     const paymentData = {
       ownerId: request.ownerId,
       packageRequestId: request.id,
+      purchaseType: "PLAN",
       plan: request.requestedPlan,
       billingCycle: parsed.data.billingCycle,
       baseAmount: amount.baseAmount,
@@ -237,6 +238,7 @@ export async function reviewAdminPackageRequest(
   });
 
   revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/modules/revenue");
   revalidatePath("/admin/owners");
   revalidatePath("/admin/owners/package-requests");
   revalidatePath("/admin/payments");

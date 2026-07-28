@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { setSessionCookie } from "@/server/auth/session";
+import { clearSessionCookie, setSessionCookie } from "@/server/auth/session";
 import { db } from "@/server/db";
 import {
   completeUserProfileSchema,
@@ -85,6 +85,7 @@ export async function verifyUserOtpAction(
         lastLoginAt: new Date(),
       },
     });
+    await clearSessionCookie();
     await setSessionCookie("user", existingUser.id);
     revalidatePath("/");
 
@@ -139,6 +140,7 @@ export async function completeUserProfileAction(
     },
   });
 
+  await clearSessionCookie();
   await setSessionCookie("user", user.id);
   revalidatePath("/");
 

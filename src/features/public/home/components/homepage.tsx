@@ -14,6 +14,13 @@ import type { PublicPropertyCardData } from "@/features/public/pgs/queries";
 
 type HomepageProps = {
   featuredProperties: PublicPropertyCardData[];
+  popularDestinations: Array<{
+    city: string;
+    description: string;
+    imageUrl: string;
+    featured?: boolean;
+  }>;
+  locationSuggestions?: string[];
 };
 
 const trustSignals = [
@@ -72,45 +79,6 @@ const userTypeCards = [
   },
 ];
 
-const popularDestinations = [
-  {
-    city: "Mumbai",
-    description: "Financial capital, colleges, and fast-moving work hubs.",
-    imageUrl: "/images/destinations/mumbai.png",
-    featured: true,
-  },
-  {
-    city: "Bengaluru",
-    description: "Tech parks, startup neighborhoods, and student-friendly areas.",
-    imageUrl: "/images/destinations/bengaluru.png",
-  },
-  {
-    city: "Pune",
-    description: "IT corridors, colleges, and calm residential pockets.",
-    imageUrl: "/images/destinations/pune.png",
-  },
-  {
-    city: "Delhi NCR",
-    description: "Corporate hubs, metro access, and wide PG choices.",
-    imageUrl: "/images/destinations/delhi-ncr.png",
-  },
-  {
-    city: "Hyderabad",
-    description: "Tech districts, heritage pockets, and managed stays.",
-    imageUrl: "/images/destinations/hyderabad.png",
-  },
-  {
-    city: "Chennai",
-    description: "Office corridors, campuses, and practical long-stay options.",
-    imageUrl: "/images/destinations/chennai.png",
-  },
-  {
-    city: "Udaipur",
-    description: "Premium stays near a calm, scenic city lifestyle.",
-    imageUrl: "/images/destinations/udaipur.png",
-  },
-];
-
 const howItWorks = [
   {
     title: "Search your area",
@@ -129,7 +97,11 @@ const howItWorks = [
   },
 ];
 
-export function Homepage({ featuredProperties }: HomepageProps) {
+export function Homepage({
+  featuredProperties,
+  popularDestinations,
+  locationSuggestions,
+}: HomepageProps) {
   return (
     <div className="grid gap-12">
       <section className="-mx-4 grid gap-8 bg-gradient-to-br from-[#4c1d95] via-[#6d28d9] to-[#ff6b4a] px-4 pb-10 pt-8 text-white sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
@@ -151,6 +123,7 @@ export function Homepage({ featuredProperties }: HomepageProps) {
             Where to
             <WhereAutocomplete
               name="locality"
+              suggestions={locationSuggestions}
               className="h-12 rounded-md border bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
               placeholder="Area, landmark, college, office or PG name"
             />

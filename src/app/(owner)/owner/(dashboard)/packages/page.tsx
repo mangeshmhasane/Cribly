@@ -1,14 +1,11 @@
 import Link from "next/link";
 import {
-  BadgeCheck,
-  CheckCircle2,
+  ArrowUpRight,
+  Clock3,
   Crown,
-  Download,
   Home,
-  MessageCircle,
   PackageCheck,
   ReceiptText,
-  XCircle,
 } from "lucide-react";
 import {
   CommandHero,
@@ -16,17 +13,19 @@ import {
   ProgressRow,
   SectionCard,
 } from "@/features/admin/components/command-center";
+import { OwnerAddOnRequestPanel } from "@/features/owner/packages/components/owner-add-on-request-panel";
 import { OwnerPackageRequestForm } from "@/features/owner/packages/components/owner-package-request-form";
 import { OwnerPackageRequestHistory } from "@/features/owner/packages/components/owner-package-request-history";
 import { getOwnerPackagePageData } from "@/features/owner/packages/queries";
 import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
+import { getOwnerPurchaseTypeLabel } from "@/features/payments/owner-payment-types";
 import {
   billingCycleLabels,
   getOwnerBillingNotifications,
-  getOwnerPlanFeatureRows,
+  getPlanLifecycle,
+  getRecommendedOwnerPlan,
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
-  ownerPackagePlans,
 } from "@/features/owner/packages/package-plans";
 import { formatInr } from "@/lib/format";
 
@@ -47,7 +46,7 @@ export default async function OwnerPackagesPage() {
     return (
       <CommandHero
         eyebrow="Owner dashboard"
-        title="Subscriptions"
+        title="Plans & Revenue"
         description="No owner profile is available for this session."
       />
     );
@@ -62,15 +61,31 @@ export default async function OwnerPackagesPage() {
     (total, payment) => total + payment.finalAmount,
     0,
   );
-  const currentPlanFeatures = getOwnerPlanFeatureRows(data.owner.plan);
-  const currentPlanConfig = ownerPackagePlanConfig[data.owner.plan];
+  const planLifecycle = getPlanLifecycle({
+    plan: data.owner.plan,
+    planExpiresAt: data.owner.planExpiresAt,
+    pendingPaymentCount: data.pendingPayments.length,
+  });
+  const recommendedPlan = getRecommendedOwnerPlan({
+    plan: data.owner.plan,
+    activeProperties: data.usage.activeProperties,
+    totalLeads: data.usage.totalLeads,
+  });
+  const recommendedConfig = ownerPackagePlanConfig[recommendedPlan];
+  const propertyLimitUsedPercent = Math.round(
+    (data.usage.totalProperties / Math.max(data.owner.propertyLimit, 1)) * 100,
+  );
+  const leadConversionPercent =
+    data.usage.totalLeads > 0
+      ? Math.round((data.usage.convertedLeads / data.usage.totalLeads) * 100)
+      : 0;
 
   return (
     <div className="grid gap-6">
       <CommandHero
-        eyebrow="Subscriptions"
+        eyebrow="Plans & Revenue"
         title={`${ownerPackagePlanLabels[data.owner.plan]} plan`}
-        description="Review current plan usage, lead access, pending invoices, renewals, and upgrade requests."
+        description="Manage your CRIBLY package, renewal, property limit, and payment requests."
         actions={
           <>
             <Link
@@ -136,15 +151,24 @@ export default async function OwnerPackagesPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-          <MetricCard
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <MetricCard
           label="Current plan"
           value={ownerPackagePlanLabels[data.owner.plan]}
-          helper={`${billingCycleLabels[data.owner.billingCycle]} - expires ${formatDateValue(
-            data.owner.planExpiresAt,
-          )}`}
+          helper={`${billingCycleLabels[data.owner.billingCycle]} billing`}
           icon={Crown}
           tone="purple"
+        />
+        <MetricCard
+          label="Plan health"
+          value={planLifecycle.label}
+          helper={
+            planLifecycle.daysLeft !== null
+              ? `${Math.max(planLifecycle.daysLeft, 0)} days left`
+              : planLifecycle.helper
+          }
+          icon={Clock3}
+          tone={planLifecycle.tone}
         />
         <MetricCard
           label="Current billing"
@@ -166,54 +190,63 @@ export default async function OwnerPackagesPage() {
         />
         <MetricCard
           label="Property limit"
-          value={`${data.usage.activeProperties} / ${data.owner.propertyLimit}`}
-          helper="Approved active listings"
+          value={`${data.usage.totalProperties} / ${data.owner.propertyLimit}`}
+          helper={`${data.usage.activeProperties} approved, ${propertyLimitUsedPercent}% used`}
           icon={Home}
-          tone="blue"
-        />
-        <MetricCard
-          label="WhatsApp leads"
-          value={data.owner.whatsappLeadAccess ? "Enabled" : "Disabled"}
-          helper="Plan controlled"
-          icon={MessageCircle}
-          tone={data.owner.whatsappLeadAccess ? "emerald" : "slate"}
-        />
-        <MetricCard
-          label="Lead export"
-          value={data.owner.leadExportAccess ? "Enabled" : "Disabled"}
-          helper={`${data.usage.exportedReadyLeads} leads ready`}
-          icon={Download}
-          tone={data.owner.leadExportAccess ? "emerald" : "slate"}
+          tone={propertyLimitUsedPercent >= 90 ? "amber" : "blue"}
         />
       </section>
 
-      <SectionCard
-        title="What your current plan unlocks"
-        description={`${currentPlanConfig.highlight}. ${currentPlanConfig.description}`}
-        action={
-          <Link href="#request-package" className="text-sm font-medium text-primary hover:underline">
-            Change plan
-          </Link>
-        }
-      >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {currentPlanFeatures.map((feature) => (
-            <div key={feature.label} className="rounded-lg border bg-background p-4">
-              <div className="flex items-start gap-3">
-                {feature.enabled ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-                ) : (
-                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                )}
-                <div>
-                  <p className="font-semibold">{feature.label}</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{feature.helper}</p>
-                </div>
-              </div>
+      <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+        <SectionCard
+          title="Recommended next action"
+          description={
+            recommendedPlan === data.owner.plan
+              ? "Your current plan matches your current usage. Renew before expiry if you want uninterrupted access."
+              : `${ownerPackagePlanLabels[recommendedPlan]} fits your current property and lead usage better.`
+          }
+          action={
+            <Link href="#request-package" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+              Request now
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          }
+        >
+          <div className="rounded-lg border bg-gradient-to-br from-blue-50 to-emerald-50 p-4">
+            <p className="text-sm font-medium text-muted-foreground">Suggested plan</p>
+            <h2 className="mt-1 text-2xl font-semibold">{ownerPackagePlanLabels[recommendedPlan]}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{recommendedConfig.description}</p>
+            <div className="mt-4 grid gap-2 text-sm">
+              <p>{recommendedConfig.propertyLimit} active properties included</p>
+              <p>{recommendedConfig.dashboardLevel} dashboard</p>
+              <p>{recommendedConfig.whatsappLeadAccess ? "WhatsApp/callback access included" : "Standard lead workflow"}</p>
+              <p>{recommendedConfig.rankingPlacement ? "Featured placement included" : "Standard listing rank"}</p>
             </div>
-          ))}
-        </div>
-      </SectionCard>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Owner revenue signals" description="Quick context only. Detailed lead analytics stay in dashboard and leads.">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Lead conversion</p>
+              <p className="mt-1 text-2xl font-semibold">{leadConversionPercent}%</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {data.usage.convertedLeads} converted from {data.usage.totalLeads}
+              </p>
+            </div>
+            <div className="rounded-lg border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Under review</p>
+              <p className="mt-1 text-2xl font-semibold">{data.usage.pendingReviewProperties}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Listings awaiting admin</p>
+            </div>
+            <div className="rounded-lg border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Needs fixes</p>
+              <p className="mt-1 text-2xl font-semibold">{data.usage.rejectedProperties}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Rejected listings</p>
+            </div>
+          </div>
+        </SectionCard>
+      </section>
 
       {data.pendingPayments.length > 0 ? (
         <div className="grid gap-6">
@@ -237,10 +270,11 @@ export default async function OwnerPackagesPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold">
-                        {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
+                        {getOwnerPurchaseTypeLabel(payment.purchaseType)}
                       </p>
                       <p className="mt-1 text-muted-foreground">
-                        {payment.receiptNumber ?? "Receipt pending"} - {formatInr(payment.finalAmount)}
+                        {ownerPackagePlanLabels[payment.plan]} - {payment.receiptNumber ?? "Receipt pending"} -{" "}
+                        {formatInr(payment.finalAmount)}
                       </p>
                     </div>
                     <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700">
@@ -267,75 +301,24 @@ export default async function OwnerPackagesPage() {
       ) : null}
 
       <SectionCard
-        title="Choose a plan that fits you"
-        description="Pricing follows the revised CRIBLY revenue model. Final discount is controlled by admin approval."
-      >
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          {ownerPackagePlans.map((plan) => {
-            const config = ownerPackagePlanConfig[plan];
-            const isCurrent = plan === data.owner.plan;
-
-            return (
-              <div
-                key={plan}
-                className={`rounded-lg border p-4 ${
-                  isCurrent ? "border-primary bg-blue-50/50 shadow-sm" : "bg-background"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{config.highlight}</p>
-                    <h2 className="mt-1 text-xl font-semibold">{ownerPackagePlanLabels[plan]}</h2>
-                  </div>
-                  {isCurrent ? (
-                    <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
-                      Current
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-3 text-2xl font-semibold">
-                  {formatInr(config.prices.MONTHLY)}
-                  <span className="text-sm font-normal text-muted-foreground"> / month</span>
-                </p>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">{config.description}</p>
-                <div className="mt-4 grid gap-2 text-sm">
-                  <p className="flex items-center gap-2">
-                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    Up to {config.propertyLimit} active properties
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    {config.dashboardLevel} dashboard
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    {config.whatsappLeadAccess ? "WhatsApp lead access" : "Standard lead view"}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    {config.leadExportAccess ? "Lead export included" : "Manual lead handling"}
-                  </p>
-                  <p className="flex items-center gap-2">
-                    <BadgeCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    {config.rankingPlacement ? "Featured placement" : "Standard listing rank"}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </SectionCard>
-
-      <SectionCard
         id="request-package"
         title="Request plan change"
         description="Request renewal, upgrade, or billing-cycle change. Admin can confirm payment and apply discounts."
       >
-        <OwnerPackageRequestForm
-          currentPlan={data.owner.plan}
-          currentBillingCycle={data.owner.billingCycle}
-          pendingPlan={data.pendingRequest?.requestedPlan ?? null}
-        />
+        <div className="grid gap-5">
+          <OwnerPackageRequestForm
+            currentPlan={data.owner.plan}
+            currentBillingCycle={data.owner.billingCycle}
+            pendingPlan={data.pendingRequest?.requestedPlan ?? null}
+            recommendedPlan={recommendedPlan}
+          />
+          <OwnerAddOnRequestPanel
+            currentPlan={data.owner.plan}
+            pendingAddOnTypes={data.pendingPayments
+              .filter((payment) => payment.purchaseType !== "PLAN")
+              .map((payment) => payment.purchaseType)}
+          />
+        </div>
       </SectionCard>
 
       <SectionCard

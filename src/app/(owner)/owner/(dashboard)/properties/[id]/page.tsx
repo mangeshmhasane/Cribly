@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  AlertTriangle,
   BadgeCheck,
   BedDouble,
   CalendarCheck,
+  CheckCircle2,
+  CircleAlert,
   ClipboardList,
   Eye,
+  History,
   Home,
   IndianRupee,
   MapPin,
@@ -22,14 +26,22 @@ import {
 } from "@/features/admin/components/command-center";
 import { adminLeadStatusLabels, leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
 import { foodMenuDays, foodMenuMeals } from "@/features/properties/food-menu";
+import { getPropertyImageSettings } from "@/features/platform/settings";
 import {
   chargeTypeLabels,
   genderAllowedLabels,
   propertyTypeLabels,
   sharingTypeLabels,
 } from "@/features/owner/properties/validation";
+import { OwnerPropertyAvailabilityForm } from "@/features/owner/properties/components/owner-property-availability-form";
+import { OwnerPropertyImageManager } from "@/features/owner/properties/components/owner-property-image-manager";
 import { ownerPropertyStatusLabels } from "@/features/owner/properties/search-params";
 import { getOwnerPropertyDetail } from "@/features/owner/properties/queries";
+import {
+  buildPropertyCorrectionNote,
+  getPropertyReviewChecklist,
+  getPropertyReviewSummary,
+} from "@/features/properties/review-checklist";
 import { formatDate, formatInr } from "@/lib/format";
 
 type OwnerPropertyDetailPageProps = {
@@ -62,9 +74,31 @@ function formatStatus(value: string) {
   return value.replaceAll("_", " ");
 }
 
+function formatAuditAction(value: string) {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function getTimelineNote(metadata: unknown) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return null;
+  }
+
+  const source = metadata as Record<string, unknown>;
+  const note = source.note ?? source.suggestedCorrectionNote;
+
+  return typeof note === "string" && note.length > 0 ? note : null;
+}
+
 export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyDetailPageProps) {
   const { id } = await params;
-  const property = await getOwnerPropertyDetail(id);
+  const [property, imageSettings] = await Promise.all([
+    getOwnerPropertyDetail(id),
+    getPropertyImageSettings(),
+  ]);
 
   if (!property) {
     notFound();
@@ -81,9 +115,21 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
     (total, roomType) => total + (roomType.availableBeds ?? 0),
     0,
   );
+  const ownerAvailableSlots = property.availableBeds ?? totalAvailableBeds;
   const occupancy =
-    totalRoomBeds > 0 ? Math.max(0, Math.round(((totalRoomBeds - totalAvailableBeds) / totalRoomBeds) * 100)) : 0;
+    totalRoomBeds > 0
+      ? Math.max(0, Math.round(((totalRoomBeds - totalAvailableBeds) / totalRoomBeds) * 100))
+      : null;
   const mapQuery = encodeURIComponent(`${property.address}, ${property.locality}, ${property.city}`);
+  const reviewChecklist = getPropertyReviewChecklist(property);
+  const reviewSummary = getPropertyReviewSummary(reviewChecklist);
+  const correctionNote = buildPropertyCorrectionNote(reviewChecklist);
+  const openIssues = [...reviewSummary.requiredIssues, ...reviewSummary.recommendedIssues];
+  const canEdit = ["DRAFT", "REJECTED", "APPROVED"].includes(property.status);
+  const showCorrectionGuide =
+    property.status === "REJECTED" ||
+    openIssues.length > 0 ||
+    property.moderationTimeline.length > 0;
 
   return (
     <div className="grid gap-6">
@@ -114,15 +160,15 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
       >
         <div className="grid gap-4 rounded-lg bg-white p-4 text-slate-950 md:grid-cols-3">
           <ProgressRow
-            label="Occupancy"
-            value={totalRoomBeds - totalAvailableBeds}
-            total={Math.max(totalRoomBeds, 1)}
+            label={occupancy !== null ? "Occupancy" : "Available slots"}
+            value={occupancy !== null ? totalRoomBeds - totalAvailableBeds : ownerAvailableSlots}
+            total={occupancy !== null ? Math.max(totalRoomBeds, 1) : Math.max(ownerAvailableSlots, 1)}
             tone="bg-blue-600"
           />
           <ProgressRow
-            label="Available beds"
-            value={totalAvailableBeds}
-            total={Math.max(totalRoomBeds, 1)}
+            label="Owner availability"
+            value={ownerAvailableSlots}
+            total={Math.max(ownerAvailableSlots, 1)}
             tone="bg-emerald-500"
           />
           <ProgressRow
@@ -155,8 +201,12 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
         />
         <MetricCard
           label="Room inventory"
-          value={`${totalAvailableBeds} / ${totalRoomBeds}`}
-          helper={`${occupancy}% occupied`}
+          value={
+            totalRoomBeds > 0
+              ? `${totalAvailableBeds} / ${totalRoomBeds}`
+              : `${ownerAvailableSlots} available`
+          }
+          helper={occupancy !== null ? `${occupancy}% occupied` : "Owner-updated availability"}
           icon={BedDouble}
           tone="purple"
         />
@@ -176,10 +226,141 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
         />
       </section>
 
+      {showCorrectionGuide ? (
+        <SectionCard
+          title="Admin correction guide"
+          description="Use this to understand approval status and what needs to be fixed before resubmission."
+          action={
+            canEdit ? (
+              <Link
+                href={`/owner/properties/${property.id}/edit`}
+                className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                Fix listing
+              </Link>
+            ) : null
+          }
+        >
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="grid gap-3">
+              {property.rejectedReason ? (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 p-4">
+                  <p className="flex items-center gap-2 font-semibold text-rose-800">
+                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                    Admin note
+                  </p>
+                  <p className="mt-2 whitespace-pre-line text-sm text-rose-800">
+                    {property.rejectedReason}
+                  </p>
+                </div>
+              ) : null}
+
+              <div className="rounded-lg border bg-slate-50 p-4">
+                <p className="font-semibold">
+                  Readiness: {reviewSummary.passed}/{reviewSummary.total} checks complete
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Required checks: {reviewSummary.requiredPassed}/{reviewSummary.requiredTotal}
+                  {reviewSummary.canApprove ? " complete." : " complete. Required fixes should be handled first."}
+                </p>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-2">
+                {reviewChecklist.map((item) => {
+                  const Icon = item.ok ? CheckCircle2 : CircleAlert;
+
+                  return (
+                    <div key={item.key} className="flex gap-3 rounded-lg border p-3">
+                      <Icon
+                        className={
+                          item.ok
+                            ? "mt-0.5 h-5 w-5 text-emerald-600"
+                            : "mt-0.5 h-5 w-5 text-amber-600"
+                        }
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium">{item.label}</p>
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold capitalize text-muted-foreground">
+                            {item.severity}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {item.ok ? "Looks good." : item.ownerFix}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {openIssues.length > 0 ? (
+                <div className="rounded-lg border bg-background p-4">
+                  <p className="font-semibold">Suggested resubmission note</p>
+                  <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
+                    {correctionNote}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="rounded-lg border p-4">
+              <p className="flex items-center gap-2 font-semibold">
+                <History className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                Review history
+              </p>
+              {property.moderationTimeline.length > 0 ? (
+                <div className="mt-4 grid gap-4">
+                  {property.moderationTimeline.map((item) => {
+                    const note = getTimelineNote(item.metadata);
+
+                    return (
+                      <div key={item.id} className="border-l-2 border-primary/30 pl-3">
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <p className="text-sm font-semibold">{formatAuditAction(item.action)}</p>
+                          <p className="text-xs text-muted-foreground">{formatDate(item.createdAt)}</p>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          By {item.adminUser?.name ?? item.adminUser?.email ?? "System"}
+                        </p>
+                        {note ? (
+                          <p className="mt-2 whitespace-pre-line rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                            {note}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-3 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                  No admin moderation activity yet.
+                </p>
+              )}
+            </div>
+          </div>
+        </SectionCard>
+      ) : null}
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <OwnerPropertyAvailabilityForm
+          propertyId={property.id}
+          availableBeds={property.availableBeds}
+        />
+        <OwnerPropertyImageManager
+          propertyId={property.id}
+          propertyTitle={property.title}
+          images={images}
+          imageLimit={imageSettings.maxImages}
+          maxImageSizeMb={imageSettings.maxImageSizeMb}
+        />
+      </section>
+
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_380px]">
         <SectionCard
           title="Photos"
-          description={`${images.length} uploaded photos. Add more clear room, exterior, kitchen, and common-area photos from edit page.`}
+          description={`${images.length} uploaded photos. The first photo is used as the public cover image.`}
         >
           {primaryImage ? (
             <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">

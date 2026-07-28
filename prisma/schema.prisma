@@ -28,6 +28,10 @@ enum UserGender {
 enum AdminRole {
   ADMIN
   SUPER_ADMIN
+  OPERATIONS
+  SUPPORT
+  FINANCE
+  PROPERTY_REVIEWER
 }
 
 enum OwnerVerificationStatus {
@@ -79,6 +83,12 @@ enum PaymentProvider {
   RAZORPAY
 }
 
+enum OwnerPurchaseType {
+  PLAN
+  PG_VERIFICATION
+  EXTRA_PROPERTY
+}
+
 enum ManualPaymentMethod {
   UPI
   BANK_TRANSFER
@@ -101,6 +111,7 @@ enum NotificationTemplateKey {
   CALLBACK_REQUEST_UPDATE
   REQUEST_PG_UPDATE
   SAVED_PG_UPDATE
+  SUPPORT_TICKET_UPDATE
 }
 
 enum NotificationChannel {
@@ -122,6 +133,35 @@ enum NotificationProviderHealth {
   READY
   DEGRADED
   DISABLED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_USER
+  WAITING_ON_OWNER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum SupportTicketCategory {
+  GENERAL
+  ACCOUNT
+  PROPERTY_LISTING
+  KYC
+  LEADS
+  PAYMENT
+  PACKAGE
+  SAFETY
+  TECHNICAL
+  OTHER
 }
 
 enum PropertyStatus {
@@ -223,6 +263,18 @@ enum ActorType {
   SYSTEM
 }
 
+enum LegalPolicyAudience {
+  USERS
+  OWNERS
+  BOTH
+}
+
+enum LegalPolicyStatus {
+  DRAFT
+  PUBLISHED
+  INACTIVE
+}
+
 model User {
   id                     String                            @id @default(cuid())
   name                   String?
@@ -244,6 +296,8 @@ model User {
   savedProperties        SavedProperty[]
   notificationDeliveries PlatformNotificationDeliveryLog[]
   notificationPreference PlatformNotificationPreference?
+  supportTickets         SupportTicket[]
+  supportMessages        SupportTicketMessage[]
   reviews                Review[]
   leadNotes              LeadNote[]
   createdAt              DateTime                          @default(now())
@@ -284,6 +338,8 @@ model OwnerProfile {
   planPayments           OwnerPlanPayment[]
   notificationDeliveries PlatformNotificationDeliveryLog[]
   notificationPreference PlatformNotificationPreference?
+  supportTickets         SupportTicket[]
+  supportMessages        SupportTicketMessage[]
   leads                  Lead[]
   leadNotes              LeadNote[]
   visitBookings          VisitBooking[]
@@ -341,10 +397,16 @@ model AdminUser {
   packageReviews         OwnerPackageRequest[]
   markedPlanPayments     OwnerPlanPayment[]
   paymentSettings        PlatformPaymentSetting[]
+  platformSettings       PlatformSetting[]
+  platformCities         PlatformCity[]
   notificationTemplates  PlatformNotificationTemplate[]
   notificationDeliveries PlatformNotificationDeliveryLog[]
   notificationProviders  PlatformNotificationProviderSetting[]
   notificationRules      PlatformNotificationAutomationRule[]
+  assignedSupportTickets SupportTicket[]                       @relation("SupportTicketAssignedAdmin")
+  supportMessages        SupportTicketMessage[]
+  legalPolicies          LegalPolicy[]
+  legalPolicyVersions    LegalPolicyVersion[]
   createdAt              DateTime                              @default(now())
   updatedAt              DateTime                              @updatedAt
 
@@ -353,10 +415,62 @@ model AdminUser {
   @@map("admin_users")
 }
 
+model LegalPolicy {
+  id            String               @id @default(cuid())
+  key           String               @unique
+  slug          String               @unique
+  routePath     String               @unique
+  title         String
+  description   String
+  audience      LegalPolicyAudience  @default(BOTH)
+  status        LegalPolicyStatus    @default(PUBLISHED)
+  content       String               @db.Text
+  sortOrder     Int                  @default(0)
+  publishedAt   DateTime?
+  updatedById   String?
+  updatedBy     AdminUser?           @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  versions      LegalPolicyVersion[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([audience])
+  @@index([status])
+  @@index([sortOrder])
+  @@index([updatedById])
+  @@map("legal_policies")
+}
+
+model LegalPolicyVersion {
+  id          String              @id @default(cuid())
+  policyId    String
+  version     Int
+  title       String
+  description String
+  audience    LegalPolicyAudience
+  status      LegalPolicyStatus
+  content     String              @db.Text
+  changeNote  String?
+  publishedAt DateTime?
+  createdById String?
+  policy      LegalPolicy         @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  createdBy   AdminUser?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime            @default(now())
+
+  @@unique([policyId, version])
+  @@index([policyId])
+  @@index([createdById])
+  @@index([status])
+  @@index([createdAt])
+  @@map("legal_policy_versions")
+}
+
 model OwnerPlanPayment {
   id                  String               @id @default(cuid())
   ownerId             String
   packageRequestId    String?
+  purchaseType        OwnerPurchaseType    @default(PLAN)
+  quantity            Int                  @default(1)
+  addOnCode           String?
   plan                OwnerPlan
   billingCycle        BillingCycle
   baseAmount          Int                  @default(0)
@@ -386,6 +500,7 @@ model OwnerPlanPayment {
 
   @@index([ownerId, status])
   @@index([packageRequestId])
+  @@index([purchaseType, status])
   @@index([provider])
   @@index([paidAt])
   @@map("owner_plan_payments")
@@ -414,6 +529,48 @@ model PlatformPaymentSetting {
   @@index([isActive])
   @@index([updatedById])
   @@map("platform_payment_settings")
+}
+
+model PlatformSetting {
+  id          String     @id @default(cuid())
+  key         String     @unique
+  group       String     @default("general")
+  label       String
+  value       String
+  valueType   String     @default("text")
+  description String?
+  isEditable  Boolean    @default(true)
+  updatedById String?
+  updatedBy   AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([group])
+  @@index([isEditable])
+  @@index([updatedById])
+  @@map("platform_settings")
+}
+
+model PlatformCity {
+  id          String     @id @default(cuid())
+  city        String     @unique
+  slug        String     @unique
+  state       String?
+  description String?
+  imageUrl    String?
+  localities  Json?
+  isPopular   Boolean    @default(false)
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  updatedById String?
+  updatedBy   AdminUser? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([isActive, isPopular])
+  @@index([sortOrder])
+  @@index([updatedById])
+  @@map("platform_cities")
 }
 
 model PlatformNotificationTemplate {
@@ -502,6 +659,84 @@ model PlatformNotificationPreference {
   @@index([ownerId])
   @@index([userId])
   @@map("platform_notification_preferences")
+}
+
+model SupportTicket {
+  id                String                    @id @default(cuid())
+  ticketNumber      String                    @unique
+  subject           String
+  description       String
+  category          SupportTicketCategory     @default(GENERAL)
+  priority          SupportTicketPriority     @default(MEDIUM)
+  status            SupportTicketStatus       @default(OPEN)
+  userId            String?
+  ownerId           String?
+  assignedAdminId   String?
+  relatedEntityType String?
+  relatedEntityId   String?
+  lastMessageAt     DateTime?
+  closedAt          DateTime?
+  user              User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  owner             OwnerProfile?             @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  assignedAdmin     AdminUser?                @relation("SupportTicketAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages          SupportTicketMessage[]
+  attachments       SupportTicketAttachment[]
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  @@index([userId, status])
+  @@index([ownerId, status])
+  @@index([assignedAdminId, status])
+  @@index([category])
+  @@index([priority])
+  @@index([status])
+  @@index([createdAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id          String                    @id @default(cuid())
+  ticketId    String
+  authorType  ActorType
+  userId      String?
+  ownerId     String?
+  adminUserId String?
+  body        String
+  isInternal  Boolean                   @default(false)
+  ticket      SupportTicket             @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user        User?                     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  owner       OwnerProfile?             @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  adminUser   AdminUser?                @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  attachments SupportTicketAttachment[]
+  createdAt   DateTime                  @default(now())
+
+  @@index([ticketId])
+  @@index([authorType])
+  @@index([isInternal])
+  @@index([createdAt])
+  @@map("support_ticket_messages")
+}
+
+model SupportTicketAttachment {
+  id             String                @id @default(cuid())
+  ticketId       String
+  messageId      String?
+  fileUrl        String
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  uploadedByType ActorType
+  isInternal     Boolean               @default(false)
+  ticket         SupportTicket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message        SupportTicketMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  createdAt      DateTime              @default(now())
+
+  @@index([ticketId])
+  @@index([messageId])
+  @@index([uploadedByType])
+  @@index([isInternal])
+  @@index([createdAt])
+  @@map("support_ticket_attachments")
 }
 
 model PlatformNotificationProviderSetting {

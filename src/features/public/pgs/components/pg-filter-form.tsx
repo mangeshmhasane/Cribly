@@ -34,6 +34,11 @@ import { WhereAutocomplete } from "./where-autocomplete";
 
 type PgFilterFormProps = {
   filters: PgFilters;
+  locationSuggestions?: string[];
+  cityOptions?: Array<{
+    city: string;
+    state: string | null;
+  }>;
 };
 
 function hiddenValue(value: unknown) {
@@ -85,6 +90,21 @@ function buildSortHref(filters: PgFilters, sort: PgSortOption) {
   return `/pgs?${params.toString()}`;
 }
 
+function buildCityHref(filters: PgFilters, city?: string) {
+  const params = new URLSearchParams();
+  appendFilterValues(params, {
+    ...filters,
+    city: undefined,
+    locality: undefined,
+  });
+
+  if (city) {
+    params.set("city", city);
+  }
+
+  return `/pgs?${params.toString()}`;
+}
+
 function submitFilterChange(event: ChangeEvent<HTMLInputElement>) {
   event.currentTarget.form?.requestSubmit();
 }
@@ -130,7 +150,7 @@ function FilterCheckbox({
   );
 }
 
-export function PgTopSearchForm({ filters }: PgFilterFormProps) {
+export function PgTopSearchForm({ filters, locationSuggestions }: PgFilterFormProps) {
   const selectedTopSharing = filters.sharingTypes[0] ?? "";
 
   return (
@@ -159,6 +179,7 @@ export function PgTopSearchForm({ filters }: PgFilterFormProps) {
           key={getSearchText(filters)}
           name="locality"
           defaultValue={getSearchText(filters)}
+          suggestions={locationSuggestions}
           className="h-11 rounded-md border-0 bg-white px-3 text-sm font-medium text-foreground outline-none focus:ring-2 focus:ring-white/60"
           placeholder="Area, landmark, college, office or PG name"
         />
@@ -231,7 +252,7 @@ export function PgSortBar({ filters }: PgFilterFormProps) {
   );
 }
 
-export function PgSidebarFilters({ filters }: PgFilterFormProps) {
+export function PgSidebarFilters({ filters, cityOptions = [] }: PgFilterFormProps) {
   return (
     <form action="/pgs" className="flex max-h-none flex-col rounded-lg border bg-card lg:max-h-[calc(100vh-2rem)]">
       <div className="flex shrink-0 items-center justify-between border-b p-4">
@@ -258,6 +279,31 @@ export function PgSidebarFilters({ filters }: PgFilterFormProps) {
             />
           ))}
         </fieldset>
+
+        {cityOptions.length > 0 ? (
+          <fieldset className="grid gap-3">
+            <legend className="text-sm font-semibold">Supported cities</legend>
+            <Link
+              href={buildCityHref(filters)}
+              className={!filters.city ? "text-sm font-semibold text-primary" : "text-sm hover:text-primary"}
+            >
+              All cities
+            </Link>
+            {cityOptions.map((option) => (
+              <Link
+                key={option.city}
+                href={buildCityHref(filters, option.city)}
+                className={
+                  filters.city === option.city
+                    ? "text-sm font-semibold text-primary"
+                    : "text-sm text-muted-foreground hover:text-primary"
+                }
+              >
+                {option.state ? `${option.city}, ${option.state}` : option.city}
+              </Link>
+            ))}
+          </fieldset>
+        ) : null}
 
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Budget</legend>

@@ -22,6 +22,7 @@ export type RequestPgActionState = {
       | "gender"
       | "sharingType"
       | "foodPreference"
+      | "acceptPolicies"
       | "message",
       string
     >
@@ -50,6 +51,7 @@ export async function createRequestPgLead(
     sharingType: getText(formData, "sharingType"),
     foodPreference: getText(formData, "foodPreference") || "ANY",
     message: getText(formData, "message"),
+    acceptPolicies: getText(formData, "acceptPolicies"),
   });
 
   if (!parsed.success) {
@@ -71,6 +73,7 @@ export async function createRequestPgLead(
         sharingType: errors.sharingType?.[0],
         foodPreference: errors.foodPreference?.[0],
         message: errors.message?.[0],
+        acceptPolicies: errors.acceptPolicies?.[0],
       },
     };
   }

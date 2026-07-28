@@ -8,6 +8,11 @@ import {
   getAdminPropertyDetail,
   getAdminPropertyTimeline,
 } from "@/features/admin/properties/queries";
+import {
+  buildPropertyCorrectionNote,
+  getPropertyReviewChecklist,
+  getPropertyReviewSummary,
+} from "@/features/properties/review-checklist";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 
 type AdminPropertyReviewPageProps = {
@@ -49,6 +54,10 @@ export default async function AdminPropertyReviewPage({
     notFound();
   }
 
+  const reviewChecklist = getPropertyReviewChecklist(property);
+  const reviewSummary = getPropertyReviewSummary(reviewChecklist);
+  const suggestedCorrectionNote = buildPropertyCorrectionNote(reviewChecklist);
+
   return (
     <div className="grid gap-6">
       <PageHeader
@@ -69,6 +78,8 @@ export default async function AdminPropertyReviewPage({
             isVerified={property.isVerified}
             isFeatured={property.isFeatured}
             status={property.status}
+            canApprove={reviewSummary.canApprove}
+            suggestedCorrectionNote={suggestedCorrectionNote}
           />
         </aside>
       </div>

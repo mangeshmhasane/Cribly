@@ -97,6 +97,9 @@ export async function getOwnerPaymentsPageData() {
       take: 20,
       select: {
         id: true,
+        purchaseType: true,
+        quantity: true,
+        addOnCode: true,
         plan: true,
         billingCycle: true,
         baseAmount: true,

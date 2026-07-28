@@ -7,9 +7,10 @@ type WhereAutocompleteProps = {
   defaultValue?: string;
   placeholder?: string;
   className?: string;
+  suggestions?: string[];
 };
 
-const whereSuggestions = [
+const defaultWhereSuggestions = [
   "Mumbai",
   "Bengaluru",
   "Pune",
@@ -39,11 +40,22 @@ export function WhereAutocomplete({
   defaultValue = "",
   placeholder,
   className,
+  suggestions: providedSuggestions,
 }: WhereAutocompleteProps) {
   const listboxId = useId();
   const [value, setValue] = useState(defaultValue);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const whereSuggestions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...(providedSuggestions?.filter((suggestion) => suggestion.trim().length > 0) ?? []),
+          ...defaultWhereSuggestions,
+        ]),
+      ),
+    [providedSuggestions],
+  );
 
   const suggestions = useMemo(() => {
     const query = value.trim().toLowerCase();
@@ -54,7 +66,7 @@ export function WhereAutocomplete({
       : whereSuggestions.slice(0, 8);
 
     return matches.slice(0, 8);
-  }, [value]);
+  }, [value, whereSuggestions]);
 
   function chooseSuggestion(suggestion: string) {
     setValue(suggestion);

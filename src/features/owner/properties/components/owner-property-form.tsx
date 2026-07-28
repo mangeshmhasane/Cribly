@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -28,10 +28,19 @@ type AmenityOption = {
   category: string | null;
 };
 
+type CityOption = {
+  city: string;
+  state: string | null;
+  localities: string[];
+};
+
 type OwnerPropertyFormProps = {
   mode: "create" | "edit";
   property?: OwnerPropertyFormData;
   amenities: AmenityOption[];
+  cityOptions?: CityOption[];
+  imageLimit?: number;
+  maxImageSizeMb?: number;
   extraFields?: ReactNode;
   action: (
     previousState: OwnerPropertyActionState,
@@ -49,10 +58,6 @@ const initialState: OwnerPropertyActionState = {
   ok: false,
   message: "",
 };
-
-const imageUploadLimit = 10;
-const maxImageSizeMb = 5;
-const maxImageSizeBytes = maxImageSizeMb * 1024 * 1024;
 
 const serviceAmenitySlugs = new Set([
   "housekeeping",
@@ -129,14 +134,26 @@ export function OwnerPropertyForm({
   mode,
   property,
   amenities,
+  cityOptions = [],
+  imageLimit = 10,
+  maxImageSizeMb = 5,
   extraFields,
   action,
 }: OwnerPropertyFormProps) {
   const [state, formAction] = useActionState(action, initialState);
+  const imageUploadLimit = imageLimit;
+  const maxImageSizeBytes = maxImageSizeMb * 1024 * 1024;
   const [imageUploadError, setImageUploadError] = useState("");
   const [selectedImageFileNames, setSelectedImageFileNames] = useState<string[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const submittedValues = state.submittedValues;
+  const initialCity =
+    (typeof submittedValues?.city === "string" && submittedValues.city.length > 0
+      ? submittedValues.city
+      : property?.city) ??
+    cityOptions[0]?.city ??
+    "Hyderabad";
+  const [selectedCity, setSelectedCity] = useState(initialCity);
   const [managedImages, setManagedImages] = useState<ManagedImage[]>(() => {
     const sourceImages = submittedValues?.images ?? property?.images ?? [];
 
@@ -160,6 +177,22 @@ export function OwnerPropertyForm({
   const isApproved = property?.status === "APPROVED";
   const savedImageCount = managedImages.filter((image) => image.url.trim().length > 0).length;
   const imageSlotsLeft = Math.max(0, imageUploadLimit - savedImageCount);
+  const effectiveCityOptions = useMemo(() => {
+    if (!initialCity || cityOptions.some((option) => option.city === initialCity)) {
+      return cityOptions;
+    }
+
+    return [
+      {
+        city: initialCity,
+        state: null,
+        localities: [],
+      },
+      ...cityOptions,
+    ];
+  }, [cityOptions, initialCity]);
+  const selectedCityLocalities =
+    effectiveCityOptions.find((option) => option.city === selectedCity)?.localities ?? [];
 
   const getTextValue = (
     key: keyof NonNullable<typeof submittedValues>,
@@ -361,11 +394,26 @@ export function OwnerPropertyForm({
 
           <label className="grid gap-2 text-sm">
             <span className="font-medium">City</span>
-            <input
-              name="city"
-              defaultValue={getTextValue("city", property?.city ?? "Hyderabad")}
-              className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
-            />
+            {effectiveCityOptions.length > 0 ? (
+              <select
+                name="city"
+                value={selectedCity}
+                onChange={(event) => setSelectedCity(event.currentTarget.value)}
+                className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+              >
+                {effectiveCityOptions.map((option) => (
+                  <option key={option.city} value={option.city}>
+                    {option.state ? `${option.city}, ${option.state}` : option.city}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                name="city"
+                defaultValue={getTextValue("city", property?.city ?? "Hyderabad")}
+                className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+              />
+            )}
             <FieldError message={state.fieldErrors?.city} />
           </label>
 
@@ -373,9 +421,17 @@ export function OwnerPropertyForm({
             <span className="font-medium">Locality</span>
             <input
               name="locality"
+              list={selectedCityLocalities.length > 0 ? "property-locality-options" : undefined}
               defaultValue={getTextValue("locality", property?.locality)}
               className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
             />
+            {selectedCityLocalities.length > 0 ? (
+              <datalist id="property-locality-options">
+                {selectedCityLocalities.map((locality) => (
+                  <option key={locality} value={locality} />
+                ))}
+              </datalist>
+            ) : null}
             <FieldError message={state.fieldErrors?.locality} />
           </label>
 
@@ -881,7 +937,7 @@ export function OwnerPropertyForm({
 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Upload or paste up to 10 property photos. The first image below is used as the cover photo.
+            Upload or paste up to {imageUploadLimit} property photos. The first image below is used as the cover photo.
           </p>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             {savedImageCount} saved / {imageUploadLimit} total

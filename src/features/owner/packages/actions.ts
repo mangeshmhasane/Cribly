@@ -114,6 +114,7 @@ export async function requestOwnerPackageUpgrade(
       data: {
         ownerId: owner.id,
         packageRequestId: request.id,
+        purchaseType: "PLAN",
         plan: parsed.data.requestedPlan,
         billingCycle: parsed.data.billingCycle,
         baseAmount: amount.baseAmount,
@@ -129,6 +130,7 @@ export async function requestOwnerPackageUpgrade(
 
   revalidatePath("/owner/packages");
   revalidatePath("/owner/profile");
+  revalidatePath("/admin/modules/revenue");
   revalidatePath("/admin/owners/package-requests");
   revalidatePath("/admin/dashboard");
 

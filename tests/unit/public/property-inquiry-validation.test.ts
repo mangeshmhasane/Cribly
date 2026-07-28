@@ -11,6 +11,7 @@ describe("propertyInquirySchema", () => {
       moveInDate: "2026-08-20",
       sharingType: "DOUBLE",
       message: "Please call after 6 PM.",
+      acceptPolicies: "true",
     });
 
     expect(parsed.success).toBe(true);
@@ -26,6 +27,7 @@ describe("propertyInquirySchema", () => {
         moveInDate: "",
         sharingType: "",
         message: "",
+        acceptPolicies: "true",
       });
 
       expect(parsed.success).toBe(true);

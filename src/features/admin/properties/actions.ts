@@ -33,6 +33,7 @@ export async function moderateAdminProperty(
     propertyId: getText(formData, "propertyId"),
     action: getText(formData, "action"),
     note: getText(formData, "note"),
+    suggestedCorrectionNote: getText(formData, "suggestedCorrectionNote"),
   });
 
   if (!parsed.success) {
@@ -88,6 +89,7 @@ export async function moderateAdminProperty(
 
   const action = parsed.data.action;
   const note = parsed.data.note;
+  const correctionNote = note ?? parsed.data.suggestedCorrectionNote;
 
   await db.$transaction(async (tx) => {
     if (action === "approve") {
@@ -157,7 +159,7 @@ export async function moderateAdminProperty(
           status: "REJECTED",
           approvedAt: null,
           rejectedReason:
-            note ??
+            correctionNote ??
             (action === "request_changes"
               ? "Changes requested by admin."
               : "Rejected by admin."),
@@ -171,7 +173,7 @@ export async function moderateAdminProperty(
           requestStatus: action === "request_changes" ? "changes requested" : "rejected",
         },
         sentById: admin.id,
-        adminNote: note ?? "Property needs admin-requested changes.",
+        adminNote: correctionNote ?? "Property needs admin-requested changes.",
       });
     }
 
@@ -209,7 +211,9 @@ export async function moderateAdminProperty(
         entityType: "Property",
         entityId: property.id,
         metadata: {
-          note: note ?? null,
+          note: correctionNote ?? null,
+          adminTypedNote: note ?? null,
+          suggestedCorrectionNote: parsed.data.suggestedCorrectionNote ?? null,
           previousStatus: property.status,
           previousIsVerified: property.isVerified,
           previousIsFeatured: property.isFeatured,
@@ -220,6 +224,8 @@ export async function moderateAdminProperty(
 
   revalidatePath("/admin/properties");
   revalidatePath(`/admin/properties/${property.id}`);
+  revalidatePath("/owner/properties");
+  revalidatePath(`/owner/properties/${property.id}`);
   revalidatePath("/pgs");
   revalidatePath(`/pgs/${property.slug}`);
   revalidatePath("/owner/notifications");

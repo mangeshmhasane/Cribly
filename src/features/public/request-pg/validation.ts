@@ -55,6 +55,9 @@ export const requestPgSchema = z
     sharingType: z.enum(sharingTypeOptions),
     foodPreference: z.enum(foodPreferenceOptions).default("ANY"),
     message: optionalText(700),
+    acceptPolicies: z.literal("true", {
+      error: "Accept CRIBLY policies to continue",
+    }),
   })
   .refine((value) => value.budgetMin <= value.budgetMax, {
     path: ["budgetMax"],

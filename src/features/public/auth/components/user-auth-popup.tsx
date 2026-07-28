@@ -1,7 +1,18 @@
 "use client";
 
-import { MessageCircle, MessageSquareText, X } from "lucide-react";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  KeyRound,
+  MessageCircle,
+  MessageSquareText,
+  Phone,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useActionState, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CriblyLogo } from "@/components/brand/cribly-logo";
 import {
   completeUserProfileAction,
   requestUserOtpAction,
@@ -71,7 +82,7 @@ export function UserAuthPopup({ isOpen, onClose }: UserAuthPopupProps) {
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/45 px-4">
-      <div className="relative w-full max-w-md rounded-lg border bg-background p-6 shadow-xl">
+      <div className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border bg-background p-6 shadow-xl">
         <button
           type="button"
           onClick={onClose}
@@ -80,6 +91,10 @@ export function UserAuthPopup({ isOpen, onClose }: UserAuthPopupProps) {
         >
           <X className="h-4 w-4" />
         </button>
+
+        <div className="mb-5 pr-8">
+          <CriblyLogo showTagline />
+        </div>
 
         {activeState.step === "mobile" ? (
           <MobileStep
@@ -110,14 +125,46 @@ export function UserAuthPopup({ isOpen, onClose }: UserAuthPopupProps) {
         ) : null}
 
         {activeState.step === "authenticated" ? (
-          <div className="grid gap-3 py-4 text-center">
-            <h2 className="text-2xl font-semibold">You are logged in</h2>
-            <p className="text-sm text-muted-foreground">
-              You can now continue browsing verified PGs.
-            </p>
-          </div>
+          <StepShell
+            icon={CheckCircle2}
+            eyebrow="Success"
+            title="You are logged in"
+            description="You can now continue browsing verified PGs."
+          />
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function StepShell({
+  icon: Icon,
+  eyebrow,
+  title,
+  description,
+  children,
+}: {
+  icon: LucideIcon;
+  eyebrow: string;
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="grid gap-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">
+            {eyebrow}
+          </p>
+          <h3 className="mt-1 text-lg font-semibold tracking-normal">{title}</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+        </div>
+      </div>
+      {children}
     </div>
   );
 }
@@ -132,42 +179,85 @@ function MobileStep({
   isPending: boolean;
 }) {
   const [phone, setPhone] = useState("");
-  const canContinue = isValidMobile(phone);
-  const showPhoneError = phone.length > 0 && !canContinue;
+  const [hasAcceptedPolicies, setHasAcceptedPolicies] = useState(false);
+  const canContinue = isValidMobile(phone) && hasAcceptedPolicies;
+  const showPhoneError = phone.length > 0 && !isValidMobile(phone);
 
   return (
     <div className="grid gap-5">
-      <div className="grid gap-2 pr-8">
-        <p className="text-sm text-muted-foreground">Login / Signup</p>
-        <h2 className="text-2xl font-semibold">Find your PG faster</h2>
-        <p className="text-sm leading-6 text-muted-foreground">
-          Enter your mobile number to continue with OTP.
-        </p>
-      </div>
-
+      <h3 className="text-lg font-semibold tracking-normal">Login / Signup</h3>
       <form action={action} className="grid gap-4">
         <label className="grid gap-2 text-sm font-medium">
           Mobile number
-          <input
-            name="phone"
-            type="tel"
-            value={phone}
-            onChange={(event) => setPhone(onlyDigits(event.target.value, 10))}
-            inputMode="numeric"
-            autoComplete="tel"
-            maxLength={10}
-            pattern="[6-9][0-9]{9}"
-            placeholder="9876543210"
-            className="h-11 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-            required
-          />
+          <span className="relative">
+            <Phone
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              name="phone"
+              type="tel"
+              value={phone}
+              onChange={(event) => setPhone(onlyDigits(event.target.value, 10))}
+              inputMode="numeric"
+              autoComplete="tel"
+              maxLength={10}
+              pattern="[6-9][0-9]{9}"
+              placeholder="9876543210"
+              className="h-11 w-full rounded-md border bg-background pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+              required
+            />
+          </span>
         </label>
         {showPhoneError ? (
           <p className="text-xs text-destructive">Enter a valid 10 digit mobile number.</p>
         ) : null}
+        <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={hasAcceptedPolicies}
+            onChange={(event) => setHasAcceptedPolicies(event.currentTarget.checked)}
+            className="mt-1 h-4 w-4 shrink-0"
+            required
+          />
+          <span>
+            I agree to the CRIBLY{" "}
+            <Link
+              href="/user-agreement"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-foreground hover:underline"
+            >
+              User Agreement
+            </Link>
+            ,{" "}
+            <Link
+              href="/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-foreground hover:underline"
+            >
+              Terms
+            </Link>
+            ,{" "}
+            <Link
+              href="/privacy-policy"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-foreground hover:underline"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </span>
+        </label>
         <input type="hidden" name="channel" value="SMS" />
         {message ? <p className="text-sm text-destructive">{message}</p> : null}
-        <Button type="submit" disabled={isPending || !canContinue}>
+        <Button
+          type="submit"
+          disabled={isPending || !canContinue}
+          className="h-11 bg-[#5427ff] text-white hover:bg-[#4520dc]"
+        >
           {isPending ? "Sending OTP..." : "Continue"}
         </Button>
       </form>
@@ -210,15 +300,12 @@ function OtpStep({
   }
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-2 pr-8">
-        <p className="text-sm text-muted-foreground">Verify OTP</p>
-        <h2 className="text-2xl font-semibold">Enter the OTP</h2>
-        <p className="text-sm leading-6 text-muted-foreground">
-          We sent an OTP to {phone}. Use 123456 for local testing.
-        </p>
-      </div>
-
+    <StepShell
+      icon={KeyRound}
+      eyebrow="Verify OTP"
+      title="Enter the OTP"
+      description={`We sent an OTP to ${phone}. Use 123456 for local testing.`}
+    >
       <form action={verifyAction} className="grid gap-4">
         <input type="hidden" name="phone" value={phone} />
         <label className="grid gap-2 text-sm font-medium">
@@ -231,12 +318,12 @@ function OtpStep({
             maxLength={6}
             pattern="[0-9]{6}"
             placeholder="123456"
-            className="h-11 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+            className="h-12 rounded-md border bg-background px-3 text-center text-lg font-semibold tracking-[0.35em] outline-none focus:ring-2 focus:ring-ring"
             required
           />
         </label>
         {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
-        <Button type="submit" disabled={isVerifying || otp.length !== 6}>
+        <Button type="submit" disabled={isVerifying || otp.length !== 6} className="h-11">
           {isVerifying ? "Verifying..." : "Verify OTP"}
         </Button>
       </form>
@@ -278,7 +365,7 @@ function OtpStep({
           </div>
         </div>
       )}
-    </div>
+    </StepShell>
   );
 }
 
@@ -294,15 +381,12 @@ function ProfileStep({
   isPending: boolean;
 }) {
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-2 pr-8">
-        <p className="text-sm text-muted-foreground">Complete profile</p>
-        <h2 className="text-2xl font-semibold">Tell us your name</h2>
-        <p className="text-sm leading-6 text-muted-foreground">
-          Your mobile number is verified. This is needed only for new users.
-        </p>
-      </div>
-
+    <StepShell
+      icon={UserRound}
+      eyebrow="Complete profile"
+      title="Tell us your name"
+      description="Your mobile number is verified. This is needed only for new users."
+    >
       <form action={action} className="grid gap-4">
         <input type="hidden" name="phone" value={phone} />
         <label className="grid gap-2 text-sm font-medium">
@@ -322,10 +406,10 @@ function ProfileStep({
           />
         </label>
         {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" disabled={isPending} className="h-11">
           {isPending ? "Saving..." : "Continue"}
         </Button>
       </form>
-    </div>
+    </StepShell>
   );
 }

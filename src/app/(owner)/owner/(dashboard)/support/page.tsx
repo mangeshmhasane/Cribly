@@ -1,15 +1,22 @@
-import Link from "next/link";
-import { FileWarning, Headphones, Inbox, MessageCircleQuestion } from "lucide-react";
-import { CommandHero, MetricCard, SectionCard } from "@/features/admin/components/command-center";
-import { ownerPackagePlanLabels } from "@/features/owner/packages/package-plans";
-import { getOwnerSupportPageData } from "@/features/owner/portal/queries";
-import { formatDate } from "@/lib/format";
+import { Headphones, Inbox, LifeBuoy, Mail } from "lucide-react";
+import { CommandHero, MetricCard } from "@/features/admin/components/command-center";
+import { SupportTicketForm } from "@/features/support/components/support-ticket-form";
+import { SupportTicketList } from "@/features/support/components/support-ticket-list";
+import { createOwnerSupportTicket } from "@/features/support/actions";
+import { getOwnerSupportTicketsData } from "@/features/support/queries";
+import { supportEmail } from "@/features/support/support-labels";
 
 export default async function OwnerSupportPage() {
-  const data = await getOwnerSupportPageData();
+  const data = await getOwnerSupportTicketsData();
 
   if (!data) {
-    return <CommandHero eyebrow="Owner portal" title="Support" description="No owner profile is available." />;
+    return (
+      <CommandHero
+        eyebrow="Owner portal"
+        title="Support"
+        description="No owner profile is available."
+      />
+    );
   }
 
   return (
@@ -17,43 +24,24 @@ export default async function OwnerSupportPage() {
       <CommandHero
         eyebrow="Owner portal"
         title="Support"
-        description="Get help with rejected listings, pending KYC, package requests, and lead follow-up workflows."
+        description={`Create and track tickets for listings, KYC, leads, payments, packages, and technical issues. Support email: ${supportEmail}.`}
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Open lead work" value={data.openLeads} helper="Needs follow-up" icon={Inbox} tone="blue" />
-        <MetricCard label="Rejected listings" value={data.rejectedProperties.length} helper="Needs correction" icon={FileWarning} tone="rose" />
-        <MetricCard label="KYC issues" value={data.pendingDocuments} helper="Pending/rejected docs" icon={MessageCircleQuestion} tone="amber" />
-        <MetricCard label="Plan" value={ownerPackagePlanLabels[data.owner.plan]} helper="Support priority context" icon={Headphones} tone="purple" />
+      <section className="grid gap-4 sm:grid-cols-3">
+        <MetricCard label="Total tickets" value={data.stats.total} helper="Owner support history" icon={LifeBuoy} tone="blue" />
+        <MetricCard label="Open" value={data.stats.open} helper="Needs follow-up" icon={Inbox} tone="amber" />
+        <MetricCard label="Resolved" value={data.stats.resolved + data.stats.closed} helper="Completed" icon={Headphones} tone="emerald" />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <SectionCard title="Listing help" description="Rejected listings and admin correction notes.">
-          <div className="grid gap-3">
-            {data.rejectedProperties.length > 0 ? data.rejectedProperties.map((property) => (
-              <Link key={property.id} href={`/owner/properties/${property.id}`} className="rounded-lg border p-4 text-sm hover:border-primary/60">
-                <p className="font-semibold">{property.title}</p>
-                <p className="mt-1 text-rose-700">{property.rejectedReason ?? "Admin requested corrections."}</p>
-                <p className="mt-2 text-xs text-muted-foreground">{formatDate(property.updatedAt)}</p>
-              </Link>
-            )) : (
-              <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">No rejected listings right now.</p>
-            )}
+      <section className="grid gap-6 xl:grid-cols-[420px_1fr]">
+        <SupportTicketForm action={createOwnerSupportTicket} audience="owner" />
+        <div className="grid gap-3">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            {supportEmail}
           </div>
-        </SectionCard>
-
-        <SectionCard title="Package help" description="Pending package requests that may need admin support.">
-          <div className="grid gap-3">
-            {data.packageRequests.length > 0 ? data.packageRequests.map((request) => (
-              <div key={request.id} className="rounded-lg border p-4 text-sm">
-                <p className="font-semibold">Requested {ownerPackagePlanLabels[request.requestedPlan]}</p>
-                <p className="mt-1 text-muted-foreground">{formatDate(request.createdAt)}</p>
-              </div>
-            )) : (
-              <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">No pending package request.</p>
-            )}
-          </div>
-        </SectionCard>
+          <SupportTicketList tickets={data.tickets} baseHref="/owner/support" />
+        </div>
       </section>
     </div>
   );

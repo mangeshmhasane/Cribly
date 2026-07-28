@@ -10,6 +10,7 @@ import {
   billingCycleLabels,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
+import { getOwnerPurchaseTypeLabel } from "@/features/payments/owner-payment-types";
 
 function csvCell(value: unknown) {
   if (value === null || value === undefined) {
@@ -53,6 +54,8 @@ export async function GET(request: Request) {
     "Owner",
     "Owner Phone",
     "Owner Email",
+    "Purchase Type",
+    "Quantity",
     "Plan",
     "Billing Cycle",
     "Base Amount",
@@ -82,6 +85,8 @@ export async function GET(request: Request) {
     payment.ownerName,
     payment.owner.contactPhone,
     payment.owner.contactEmail,
+    getOwnerPurchaseTypeLabel(payment.purchaseType),
+    payment.quantity,
     ownerPackagePlanLabels[payment.plan],
     billingCycleLabels[payment.billingCycle],
     payment.baseAmount,

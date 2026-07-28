@@ -2,11 +2,17 @@ import { PageHeader } from "@/components/layout/page-header";
 import { createOwnerProperty } from "@/features/owner/properties/actions";
 import { OwnerPropertyForm } from "@/features/owner/properties/components/owner-property-form";
 import { getAmenitiesForOwnerForm } from "@/features/owner/properties/queries";
+import { getActivePlatformCities } from "@/features/platform/cities";
+import { getPropertyImageSettings } from "@/features/platform/settings";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 
 export default async function NewOwnerPropertyPage() {
-  const owner = await getCurrentOwnerProfile();
-  const amenities = await getAmenitiesForOwnerForm();
+  const [owner, amenities, cityOptions, imageSettings] = await Promise.all([
+    getCurrentOwnerProfile(),
+    getAmenitiesForOwnerForm(),
+    getActivePlatformCities(),
+    getPropertyImageSettings(),
+  ]);
 
   return (
     <div className="grid gap-6">
@@ -20,6 +26,9 @@ export default async function NewOwnerPropertyPage() {
         <OwnerPropertyForm
           mode="create"
           amenities={amenities}
+          cityOptions={cityOptions}
+          imageLimit={imageSettings.maxImages}
+          maxImageSizeMb={imageSettings.maxImageSizeMb}
           action={createOwnerProperty}
         />
       ) : (

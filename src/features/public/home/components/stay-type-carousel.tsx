@@ -44,6 +44,10 @@ export function StayTypeCarousel({ cards }: StayTypeCarouselProps) {
           <p className="mt-1 text-sm text-muted-foreground">
             Choose the stay style that matches your daily life.
           </p>
+          <p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-primary">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            Slide to explore more stay styles
+          </p>
         </div>
         <button
           type="button"
@@ -55,41 +59,44 @@ export function StayTypeCarousel({ cards }: StayTypeCarouselProps) {
         </button>
       </div>
 
-      <div
-        ref={trackRef}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {cards.map((item) => (
-          <Link
-            key={item.title}
-            href={item.href}
-            className="group relative min-h-56 shrink-0 basis-full snap-start overflow-hidden rounded-lg border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]"
-          >
-            <Image
-              src={item.imageUrl}
-              alt={`${item.title} photo`}
-              fill
-              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-              className="object-cover object-center transition duration-500 group-hover:scale-105"
-            />
-            <span className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/72 to-white/0" />
-            <span className="absolute inset-y-0 left-0 w-1/2 bg-white/15" />
+      <div className="relative overflow-hidden">
+        <div
+          ref={trackRef}
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {cards.map((item) => (
+            <Link
+              key={item.title}
+              href={item.href}
+              className="group relative min-h-56 shrink-0 basis-[88%] snap-start overflow-hidden rounded-lg border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]"
+            >
+              <Image
+                src={item.imageUrl}
+                alt={`${item.title} photo`}
+                fill
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 88vw"
+                className="object-cover object-center transition duration-500 group-hover:scale-105"
+              />
+              <span className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/72 to-white/0" />
+              <span className="absolute inset-y-0 left-0 w-1/2 bg-white/15" />
 
-            <span className="absolute inset-0 flex flex-col justify-between p-5 text-foreground">
-              <span className="max-w-[13rem]">
-                <span className="block text-2xl font-semibold leading-tight">
-                  {item.title}
+              <span className="absolute inset-0 flex flex-col justify-between p-5 text-foreground">
+                <span className="max-w-[13rem]">
+                  <span className="block text-2xl font-semibold leading-tight">
+                    {item.title}
+                  </span>
+                  <span className="mt-3 block max-w-[12rem] text-sm leading-6 text-muted-foreground">
+                    {item.description}
+                  </span>
                 </span>
-                <span className="mt-3 block max-w-[12rem] text-sm leading-6 text-muted-foreground">
-                  {item.description}
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-foreground shadow-sm transition group-hover:translate-x-1">
+                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </span>
               </span>
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-foreground shadow-sm transition group-hover:translate-x-1">
-                <ArrowRight className="h-5 w-5" aria-hidden="true" />
-              </span>
-            </span>
-          </Link>
-        ))}
+            </Link>
+          ))}
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-20 bg-gradient-to-l from-background to-transparent sm:block" />
       </div>
     </div>
   );

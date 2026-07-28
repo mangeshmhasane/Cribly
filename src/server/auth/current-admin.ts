@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { readSession } from "@/server/auth/session";
 import { db } from "@/server/db";
+import { hasAdminPermission, type AdminPermission } from "./permissions";
 
 export async function getCurrentAdminUser() {
   const session = await readSession();
@@ -22,6 +23,16 @@ export async function requireCurrentAdminUser() {
 
   if (!admin) {
     redirect("/admin/login");
+  }
+
+  return admin;
+}
+
+export async function requireAdminPermission(permission: AdminPermission) {
+  const admin = await requireCurrentAdminUser();
+
+  if (!hasAdminPermission(admin.role, permission)) {
+    redirect("/admin/dashboard?error=permission");
   }
 
   return admin;

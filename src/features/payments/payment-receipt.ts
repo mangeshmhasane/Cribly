@@ -3,11 +3,18 @@ import {
   billingCycleLabels,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
+import {
+  getOwnerPurchaseTypeHelper,
+  getOwnerPurchaseTypeLabel,
+} from "@/features/payments/owner-payment-types";
 import { formatDate, formatInr } from "@/lib/format";
 
 type ReceiptPayment = {
   id: string;
   receiptNumber: string | null;
+  purchaseType: string;
+  quantity: number;
+  addOnCode: string | null;
   plan: keyof typeof ownerPackagePlanLabels;
   billingCycle: keyof typeof billingCycleLabels;
   baseAmount: number;
@@ -17,6 +24,8 @@ type ReceiptPayment = {
   provider: string;
   manualPaymentMethod: string | null;
   paymentReference: string | null;
+  providerOrderId?: string | null;
+  providerPaymentId?: string | null;
   paidAt: Date | null;
   expiresAt: Date | null;
   createdAt: Date;
@@ -69,6 +78,17 @@ export function buildPaymentReceiptHtml(payment: ReceiptPayment) {
   const method = payment.manualPaymentMethod
     ? payment.manualPaymentMethod.replaceAll("_", " ")
     : payment.provider;
+  const purchaseLabel = getOwnerPurchaseTypeLabel(payment.purchaseType);
+  const purchaseHelper = getOwnerPurchaseTypeHelper(payment.purchaseType);
+  const lineDescription =
+    payment.purchaseType === "PLAN"
+      ? `${ownerPackagePlanLabels[payment.plan]} plan - ${billingCycleLabels[payment.billingCycle]}`
+      : `${purchaseLabel}${payment.quantity > 1 ? ` x ${payment.quantity}` : ""}`;
+  const periodLabel = payment.purchaseType === "PLAN" ? "Plan period" : "Linked plan";
+  const periodHelper =
+    payment.purchaseType === "PLAN"
+      ? `${billingCycleLabels[payment.billingCycle]} | Expires ${expiryDate}`
+      : `${ownerPackagePlanLabels[payment.plan]} | ${billingCycleLabels[payment.billingCycle]}`;
 
   return `<!doctype html>
 <html lang="en">
@@ -121,9 +141,14 @@ export function buildPaymentReceiptHtml(payment: ReceiptPayment) {
           <p class="muted">${escapeHtml(payment.owner.contactPhone ?? payment.owner.contactEmail ?? "")}</p>
         </div>
         <div class="box">
-          <p class="label">Plan period</p>
+          <p class="label">Payment for</p>
+          <p class="value">${escapeHtml(purchaseLabel)}</p>
+          <p class="muted">${escapeHtml(purchaseHelper)}</p>
+        </div>
+        <div class="box">
+          <p class="label">${escapeHtml(periodLabel)}</p>
           <p class="value">${escapeHtml(ownerPackagePlanLabels[payment.plan])}</p>
-          <p class="muted">${escapeHtml(billingCycleLabels[payment.billingCycle])} | Expires ${escapeHtml(expiryDate)}</p>
+          <p class="muted">${escapeHtml(periodHelper)}</p>
         </div>
       </div>
 
@@ -136,7 +161,7 @@ export function buildPaymentReceiptHtml(payment: ReceiptPayment) {
         </thead>
         <tbody>
           <tr>
-            <td>${escapeHtml(ownerPackagePlanLabels[payment.plan])} plan - ${escapeHtml(billingCycleLabels[payment.billingCycle])}</td>
+            <td>${escapeHtml(lineDescription)}</td>
             <td>${escapeHtml(formatInr(payment.baseAmount))}</td>
           </tr>
           <tr>
@@ -159,6 +184,12 @@ export function buildPaymentReceiptHtml(payment: ReceiptPayment) {
           <p class="label">Payment mode / reference</p>
           <p class="value">${escapeHtml(method)}</p>
           <p class="muted">${escapeHtml(reference)}</p>
+        </div>
+        <div class="box">
+          <p class="label">Provider details</p>
+          <p class="value">${escapeHtml(payment.provider)}</p>
+          <p class="muted">Order: ${escapeHtml(payment.providerOrderId ?? "Not available")}</p>
+          <p class="muted">Payment: ${escapeHtml(payment.providerPaymentId ?? "Not available")}</p>
         </div>
       </div>
     </section>

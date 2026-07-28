@@ -10,7 +10,10 @@ export type InquiryActionState = {
   ok: boolean;
   message: string;
   fieldErrors?: Partial<
-    Record<"name" | "phone" | "moveInDate" | "sharingType" | "message", string>
+    Record<
+      "name" | "phone" | "moveInDate" | "sharingType" | "message" | "acceptPolicies",
+      string
+    >
   >;
 };
 
@@ -42,6 +45,7 @@ export async function createPropertyInquiry(
     moveInDate: getText("moveInDate"),
     sharingType: getText("sharingType"),
     message: getText("message"),
+    acceptPolicies: getText("acceptPolicies"),
   });
 
   if (!parsed.success) {
@@ -55,6 +59,7 @@ export async function createPropertyInquiry(
         moveInDate: flattened.moveInDate?.[0],
         sharingType: flattened.sharingType?.[0],
         message: flattened.message?.[0],
+        acceptPolicies: flattened.acceptPolicies?.[0],
       },
     };
   }

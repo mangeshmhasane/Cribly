@@ -96,9 +96,10 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
                   </span>
                 </div>
                 {property.rejectedReason ? (
-                  <p className="mt-3 rounded-md bg-rose-50 p-3 text-sm text-rose-700">
-                    {property.rejectedReason}
-                  </p>
+                  <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                    <p className="font-semibold">Admin correction note</p>
+                    <p className="mt-1 whitespace-pre-line">{property.rejectedReason}</p>
+                  </div>
                 ) : null}
               </div>
 
@@ -147,7 +148,7 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
                 href={`/owner/properties/${property.id}`}
                 className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
-                Overview
+                {property.status === "REJECTED" ? "View fixes" : "Overview"}
               </Link>
               {property.canEdit ? (
                 <Link

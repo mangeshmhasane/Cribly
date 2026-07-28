@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { Send } from "lucide-react";
 import {
@@ -145,6 +146,24 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
           {state.message}
         </p>
       ) : null}
+
+      <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+        <input name="acceptPolicies" type="checkbox" value="true" required className="mt-1 h-4 w-4 shrink-0" />
+        <span>
+          I agree that CRIBLY may use my details for this inquiry, callback coordination, and
+          support as described in the{" "}
+          <Link
+            href="/privacy-policy"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-foreground hover:underline"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </span>
+      </label>
+      <FieldError message={state.fieldErrors?.acceptPolicies} />
 
       <div className="grid gap-2">
         <SubmitButton intent="INQUIRY">

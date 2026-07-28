@@ -33,6 +33,9 @@ export const propertyInquirySchema = z.object({
     .or(z.literal(""))
     .transform((value) => (value === "" ? undefined : value)),
   message: optionalText(500),
+  acceptPolicies: z.literal("true", {
+    error: "Accept CRIBLY policies to continue",
+  }),
 });
 
 export type PropertyInquiryInput = z.infer<typeof propertyInquirySchema>;

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import type { ZodError } from "zod";
 import { hasFoodMenuItems, type FoodMenu } from "@/features/properties/food-menu";
+import { getPropertyImageSettings } from "@/features/platform/settings";
 import { toSlug } from "@/lib/slug";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
@@ -16,7 +17,6 @@ import {
   buildOwnerPropertyFormValues,
   getCleanImages,
   getCleanRoomTypes,
-  IMAGE_UPLOAD_LIMIT,
   parseOwnerPropertyFormData,
   type OwnerPropertyFormValues,
 } from "./form-data";
@@ -28,6 +28,11 @@ export type OwnerPropertyActionState = {
   message: string;
   fieldErrors?: Record<string, string | undefined>;
   submittedValues?: OwnerPropertyFormValues;
+};
+
+export type OwnerPropertyQuickActionState = {
+  ok: boolean;
+  message: string;
 };
 
 const errorState: OwnerPropertyActionState = {
@@ -124,12 +129,22 @@ function getFormText(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
+function getFormInteger(formData: FormData, key: string) {
+  const value = getFormText(formData, key).trim();
+
+  if (!value) {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
 type UploadedImageFile = {
   file: File;
   extension: string;
 };
 
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
 const imageMimeExtensions: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -149,9 +164,11 @@ function getUploadedImageFiles(formData: FormData): UploadedImageFile[] {
 function validateImageUploads(
   files: UploadedImageFile[],
   existingImageCount: number,
+  imageLimit: number,
+  maxImageSizeMb: number,
 ): string | null {
-  if (existingImageCount + files.length > IMAGE_UPLOAD_LIMIT) {
-    return `You can add up to ${IMAGE_UPLOAD_LIMIT} property images.`;
+  if (existingImageCount + files.length > imageLimit) {
+    return `You can add up to ${imageLimit} property images.`;
   }
 
   for (const upload of files) {
@@ -159,8 +176,8 @@ function validateImageUploads(
       return "Upload JPG, PNG, or WebP images only.";
     }
 
-    if (upload.file.size > MAX_IMAGE_SIZE_BYTES) {
-      return "Each image must be 5 MB or smaller.";
+    if (upload.file.size > maxImageSizeMb * 1024 * 1024) {
+      return `Each image must be ${maxImageSizeMb} MB or smaller.`;
     }
   }
 
@@ -194,6 +211,80 @@ async function saveUploadedImages(propertyId: string, files: UploadedImageFile[]
       };
     }),
   );
+}
+
+async function getOwnedPropertyForManagement(propertyId: string) {
+  const owner = await getCurrentOwnerProfile();
+
+  if (!owner) {
+    return null;
+  }
+
+  return db.property.findFirst({
+    where: {
+      id: propertyId,
+      ownerId: owner.id,
+      status: {
+        not: "ARCHIVED",
+      },
+    },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      status: true,
+      ownerId: true,
+      savedByUsers: {
+        select: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              email: true,
+              notificationPreference: true,
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+function revalidateOwnerPropertyManagementPaths(property: { id: string; slug: string }) {
+  revalidatePath("/owner/dashboard");
+  revalidatePath("/owner/properties");
+  revalidatePath(`/owner/properties/${property.id}`);
+  revalidatePath(`/owner/properties/${property.id}/edit`);
+  revalidatePath("/admin/properties");
+  revalidatePath(`/admin/properties/${property.id}`);
+  revalidatePath("/");
+  revalidatePath("/pgs");
+  revalidatePath(`/pgs/${property.slug}`);
+  revalidatePath("/account/saved");
+  revalidatePath("/account/notifications");
+}
+
+async function notifySavedUsersAboutPropertyUpdate(
+  tx: Prisma.TransactionClient,
+  property: Awaited<ReturnType<typeof getOwnedPropertyForManagement>>,
+  requestStatus: string,
+) {
+  if (!property || property.status !== "APPROVED" || property.savedByUsers.length === 0) {
+    return;
+  }
+
+  for (const saved of property.savedByUsers) {
+    await createUserNotification(tx, saved.user, {
+      key: "SAVED_PG_UPDATE",
+      extraVariables: {
+        propertyName: property.title,
+        requestStatus,
+      },
+      isPromotional: false,
+      adminNote: `Saved PG ${requestStatus} by owner.`,
+    });
+  }
 }
 
 export async function createOwnerProperty(
@@ -244,8 +335,14 @@ export async function createOwnerProperty(
   const status = getPropertyStatus(input);
   const propertyData = getPropertyData(input, status);
   const { roomTypes, images, ruleRows } = getNestedRows(input);
+  const imageSettings = await getPropertyImageSettings();
   const uploadedImageFiles = getUploadedImageFiles(formData);
-  const imageUploadError = validateImageUploads(uploadedImageFiles, images.length);
+  const imageUploadError = validateImageUploads(
+    uploadedImageFiles,
+    images.length,
+    imageSettings.maxImages,
+    imageSettings.maxImageSizeMb,
+  );
 
   if (imageUploadError) {
     return {
@@ -340,8 +437,14 @@ export async function createAdminProperty(
   const status = getPropertyStatus(input);
   const propertyData = getPropertyData(input, status);
   const { roomTypes, images, ruleRows } = getNestedRows(input);
+  const imageSettings = await getPropertyImageSettings();
   const uploadedImageFiles = getUploadedImageFiles(formData);
-  const imageUploadError = validateImageUploads(uploadedImageFiles, images.length);
+  const imageUploadError = validateImageUploads(
+    uploadedImageFiles,
+    images.length,
+    imageSettings.maxImages,
+    imageSettings.maxImageSizeMb,
+  );
 
   if (imageUploadError) {
     return {
@@ -463,8 +566,14 @@ export async function updateOwnerProperty(
   const status = getPropertyStatus(input, existingProperty.status);
   const propertyData = getPropertyData(input, status);
   const { roomTypes, images, ruleRows } = getNestedRows(input);
+  const imageSettings = await getPropertyImageSettings();
   const uploadedImageFiles = getUploadedImageFiles(formData);
-  const imageUploadError = validateImageUploads(uploadedImageFiles, images.length);
+  const imageUploadError = validateImageUploads(
+    uploadedImageFiles,
+    images.length,
+    imageSettings.maxImages,
+    imageSettings.maxImageSizeMb,
+  );
 
   if (imageUploadError) {
     return {
@@ -581,6 +690,395 @@ export async function deleteOwnerProperty(
     ok: true,
     message: `${property.title} deleted from active listings.`,
   };
+}
+
+export async function updateOwnerPropertyAvailability(
+  _previousState: OwnerPropertyQuickActionState,
+  formData: FormData,
+): Promise<OwnerPropertyQuickActionState> {
+  const propertyId = getFormText(formData, "propertyId");
+  const availableBeds = getFormInteger(formData, "availableBeds");
+
+  if (!propertyId) {
+    return {
+      ok: false,
+      message: "Property not found.",
+    };
+  }
+
+  if (availableBeds === undefined || (availableBeds !== null && availableBeds > 500)) {
+    return {
+      ok: false,
+      message: "Enter a valid availability number between 0 and 500.",
+    };
+  }
+
+  const property = await getOwnedPropertyForManagement(propertyId);
+
+  if (!property) {
+    return {
+      ok: false,
+      message: "This property is not available for updates.",
+    };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.property.update({
+      where: {
+        id: property.id,
+      },
+      data: {
+        availableBeds,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "OWNER",
+        actorId: property.ownerId,
+        action: "PROPERTY_AVAILABILITY_UPDATED",
+        entityType: "Property",
+        entityId: property.id,
+        metadata: {
+          availableBeds,
+        },
+      },
+    });
+
+    await notifySavedUsersAboutPropertyUpdate(tx, property, "availability updated");
+  });
+
+  revalidateOwnerPropertyManagementPaths(property);
+
+  return {
+    ok: true,
+    message: "Availability updated.",
+  };
+}
+
+export async function uploadOwnerPropertyImages(
+  _previousState: OwnerPropertyQuickActionState,
+  formData: FormData,
+): Promise<OwnerPropertyQuickActionState> {
+  const propertyId = getFormText(formData, "propertyId");
+
+  if (!propertyId) {
+    return {
+      ok: false,
+      message: "Property not found.",
+    };
+  }
+
+  const property = await getOwnedPropertyForManagement(propertyId);
+
+  if (!property) {
+    return {
+      ok: false,
+      message: "This property is not available for image updates.",
+    };
+  }
+
+  const imageSettings = await getPropertyImageSettings();
+  const uploadedImageFiles = getUploadedImageFiles(formData);
+  const existingImageState = await db.propertyImage.aggregate({
+    where: {
+      propertyId: property.id,
+    },
+    _count: {
+      id: true,
+    },
+    _max: {
+      sortOrder: true,
+    },
+  });
+  const imageUploadError = validateImageUploads(
+    uploadedImageFiles,
+    existingImageState._count.id,
+    imageSettings.maxImages,
+    imageSettings.maxImageSizeMb,
+  );
+
+  if (uploadedImageFiles.length === 0) {
+    return {
+      ok: false,
+      message: "Select at least one photo to upload.",
+    };
+  }
+
+  if (imageUploadError) {
+    return {
+      ok: false,
+      message: imageUploadError,
+    };
+  }
+
+  const uploadedImages = await saveUploadedImages(property.id, uploadedImageFiles);
+  const nextSortOrder = (existingImageState._max.sortOrder ?? -1) + 1;
+
+  await db.$transaction(async (tx) => {
+    await tx.propertyImage.createMany({
+      data: uploadedImages.map((image, index) => ({
+        propertyId: property.id,
+        url: image.url,
+        altText: image.altText,
+        sortOrder: nextSortOrder + index,
+        isPrimary: existingImageState._count.id === 0 && index === 0,
+      })),
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "OWNER",
+        actorId: property.ownerId,
+        action: "PROPERTY_IMAGES_UPLOADED",
+        entityType: "Property",
+        entityId: property.id,
+        metadata: {
+          count: uploadedImages.length,
+          imageLimit: imageSettings.maxImages,
+        },
+      },
+    });
+
+    await notifySavedUsersAboutPropertyUpdate(tx, property, "photos updated");
+  });
+
+  revalidateOwnerPropertyManagementPaths(property);
+
+  return {
+    ok: true,
+    message: `${uploadedImages.length} photo${uploadedImages.length === 1 ? "" : "s"} uploaded.`,
+  };
+}
+
+export async function updateOwnerPropertyImageAlt(
+  _previousState: OwnerPropertyQuickActionState,
+  formData: FormData,
+): Promise<OwnerPropertyQuickActionState> {
+  const propertyId = getFormText(formData, "propertyId");
+  const imageId = getFormText(formData, "imageId");
+  const altText = getFormText(formData, "altText").trim().slice(0, 120);
+  const property = propertyId ? await getOwnedPropertyForManagement(propertyId) : null;
+
+  if (!property || !imageId) {
+    return {
+      ok: false,
+      message: "Image not found.",
+    };
+  }
+
+  const updated = await db.propertyImage.updateMany({
+    where: {
+      id: imageId,
+      propertyId: property.id,
+    },
+    data: {
+      altText: altText || null,
+    },
+  });
+
+  if (updated.count === 0) {
+    return {
+      ok: false,
+      message: "Image not found.",
+    };
+  }
+
+  revalidateOwnerPropertyManagementPaths(property);
+
+  return {
+    ok: true,
+    message: "Photo text updated.",
+  };
+}
+
+export async function setOwnerPropertyPrimaryImage(formData: FormData) {
+  const propertyId = getFormText(formData, "propertyId");
+  const imageId = getFormText(formData, "imageId");
+  const property = propertyId ? await getOwnedPropertyForManagement(propertyId) : null;
+
+  if (!property || !imageId) {
+    return;
+  }
+
+  await db.$transaction(async (tx) => {
+    const image = await tx.propertyImage.findFirst({
+      where: {
+        id: imageId,
+        propertyId: property.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!image) {
+      return;
+    }
+
+    const images = await tx.propertyImage.findMany({
+      where: {
+        propertyId: property.id,
+      },
+      orderBy: {
+        sortOrder: "asc",
+      },
+      select: {
+        id: true,
+      },
+    });
+    const reorderedImages = [
+      image,
+      ...images.filter((propertyImage) => propertyImage.id !== image.id),
+    ];
+
+    for (const [index, propertyImage] of reorderedImages.entries()) {
+      await tx.propertyImage.update({
+        where: {
+          id: propertyImage.id,
+        },
+        data: {
+          sortOrder: index,
+          isPrimary: index === 0,
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "OWNER",
+        actorId: property.ownerId,
+        action: "PROPERTY_COVER_IMAGE_UPDATED",
+        entityType: "Property",
+        entityId: property.id,
+        metadata: {
+          imageId: image.id,
+        },
+      },
+    });
+  });
+
+  revalidateOwnerPropertyManagementPaths(property);
+}
+
+export async function moveOwnerPropertyImage(formData: FormData) {
+  const propertyId = getFormText(formData, "propertyId");
+  const imageId = getFormText(formData, "imageId");
+  const direction = getFormText(formData, "direction");
+  const property = propertyId ? await getOwnedPropertyForManagement(propertyId) : null;
+
+  if (!property || !imageId || !["up", "down"].includes(direction)) {
+    return;
+  }
+
+  await db.$transaction(async (tx) => {
+    const images = await tx.propertyImage.findMany({
+      where: {
+        propertyId: property.id,
+      },
+      orderBy: {
+        sortOrder: "asc",
+      },
+      select: {
+        id: true,
+      },
+    });
+    const currentIndex = images.findIndex((image) => image.id === imageId);
+    const nextIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= images.length) {
+      return;
+    }
+
+    const reorderedImages = [...images];
+    const [currentImage] = reorderedImages.splice(currentIndex, 1);
+    reorderedImages.splice(nextIndex, 0, currentImage);
+
+    for (const [index, image] of reorderedImages.entries()) {
+      await tx.propertyImage.update({
+        where: {
+          id: image.id,
+        },
+        data: {
+          sortOrder: index,
+          isPrimary: index === 0,
+        },
+      });
+    }
+  });
+
+  revalidateOwnerPropertyManagementPaths(property);
+}
+
+export async function deleteOwnerPropertyImage(formData: FormData) {
+  const propertyId = getFormText(formData, "propertyId");
+  const imageId = getFormText(formData, "imageId");
+  const property = propertyId ? await getOwnedPropertyForManagement(propertyId) : null;
+
+  if (!property || !imageId) {
+    return;
+  }
+
+  await db.$transaction(async (tx) => {
+    const image = await tx.propertyImage.findFirst({
+      where: {
+        id: imageId,
+        propertyId: property.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!image) {
+      return;
+    }
+
+    await tx.propertyImage.delete({
+      where: {
+        id: image.id,
+      },
+    });
+
+    const remainingImages = await tx.propertyImage.findMany({
+      where: {
+        propertyId: property.id,
+      },
+      orderBy: {
+        sortOrder: "asc",
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    for (const [index, remainingImage] of remainingImages.entries()) {
+      await tx.propertyImage.update({
+        where: {
+          id: remainingImage.id,
+        },
+        data: {
+          sortOrder: index,
+          isPrimary: index === 0,
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        actorType: "OWNER",
+        actorId: property.ownerId,
+        action: "PROPERTY_IMAGE_DELETED",
+        entityType: "Property",
+        entityId: property.id,
+        metadata: {
+          imageId: image.id,
+        },
+      },
+    });
+  });
+
+  revalidateOwnerPropertyManagementPaths(property);
 }
 
 async function writePropertyRelations(

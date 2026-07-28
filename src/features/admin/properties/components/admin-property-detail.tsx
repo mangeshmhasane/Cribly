@@ -143,18 +143,51 @@ export function AdminPropertyDetailView({ property }: AdminPropertyDetailViewPro
       </section>
 
       <section className="grid gap-3 rounded-lg border bg-card p-4">
-        <h2 className="text-lg font-semibold">Images</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Images</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Review all owner-uploaded photos before approval.
+            </p>
+          </div>
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+            {property.images.length} photos
+          </span>
+        </div>
         {property.images.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {property.images.slice(0, 4).map((image) => (
-              <div key={image.id} className="relative aspect-[16/10] overflow-hidden rounded-md border bg-muted">
-                <Image
-                  src={image.url}
-                  alt={image.altText ?? property.title}
-                  fill
-                  sizes="(min-width: 640px) 50vw, 100vw"
-                  className="object-cover"
-                />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {property.images.map((image, index) => (
+              <div key={image.id} className="group overflow-hidden rounded-md border bg-muted">
+                <div className="relative aspect-[16/10]">
+                  {index === 0 || image.isPrimary ? (
+                    <span className="absolute left-3 top-3 z-10 rounded-full bg-emerald-600 px-2 py-1 text-xs font-semibold text-white">
+                      Cover
+                    </span>
+                  ) : null}
+                  <span className="absolute right-3 top-3 z-10 rounded-full bg-black/70 px-2 py-1 text-xs font-semibold text-white">
+                    {index + 1}
+                  </span>
+                  <Image
+                    src={image.url}
+                    alt={image.altText ?? property.title}
+                    fill
+                    sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="bg-background p-3">
+                  <p className="truncate text-sm font-medium">
+                    {image.altText ?? `Photo ${index + 1}`}
+                  </p>
+                  <a
+                    href={image.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-flex text-xs font-medium text-primary hover:underline"
+                  >
+                    Open full photo
+                  </a>
+                </div>
               </div>
             ))}
           </div>

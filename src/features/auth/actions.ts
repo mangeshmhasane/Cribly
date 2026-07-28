@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { setSessionCookie } from "@/server/auth/session";
+import { clearSessionCookie, setSessionCookie } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { ownerSignupSchema } from "./owner-signup-validation";
 
@@ -55,6 +55,7 @@ export async function loginOwnerAction(
       lastLoginAt: new Date(),
     },
   });
+  await clearSessionCookie();
   await setSessionCookie("owner", user.ownerProfile.id);
 
   redirect("/owner/dashboard");
@@ -71,6 +72,7 @@ export async function signupOwnerAction(
     phone: String(formData.get("phone") || ""),
     password: String(formData.get("password") || ""),
     confirmPassword: String(formData.get("confirmPassword") || ""),
+    acceptPolicies: String(formData.get("acceptPolicies") || ""),
   });
 
   if (!parsed.success) {
@@ -143,6 +145,7 @@ export async function signupOwnerAction(
     };
   }
 
+  await clearSessionCookie();
   await setSessionCookie("owner", owner.ownerProfile.id);
 
   redirect("/owner/dashboard");
@@ -180,6 +183,7 @@ export async function loginAdminAction(
       lastLoginAt: new Date(),
     },
   });
+  await clearSessionCookie();
   await setSessionCookie("admin", admin.id);
 
   redirect("/admin/dashboard");

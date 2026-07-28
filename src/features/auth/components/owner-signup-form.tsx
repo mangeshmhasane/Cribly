@@ -108,6 +108,61 @@ export function OwnerSignupForm({ action }: OwnerSignupFormProps) {
             public.
           </div>
 
+          <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground sm:col-span-2">
+            <input name="acceptPolicies" type="checkbox" value="true" required className="mt-1 h-4 w-4 shrink-0" />
+            <span>
+              I confirm the owner details are accurate and agree to CRIBLY&apos;s{" "}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground hover:underline"
+              >
+                Terms
+              </Link>
+              ,{" "}
+              <Link
+                href="/privacy-policy"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              ,{" "}
+              <Link
+                href="/refund-policy"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground hover:underline"
+              >
+                Refund Policy
+              </Link>
+              ,{" "}
+              <Link
+                href="/pg-owner-listing-agreement"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground hover:underline"
+              >
+                PG Owner Listing Agreement
+              </Link>
+              , and{" "}
+              <Link
+                href="/listing-policy"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-foreground hover:underline"
+              >
+                Listing Policy
+              </Link>
+              .
+            </span>
+          </label>
+          <div className="sm:col-span-2">
+            <FieldError message={state.fieldErrors?.acceptPolicies} />
+          </div>
+
           {state.message ? (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive sm:col-span-2">
               {state.message}

@@ -4,13 +4,17 @@ import { getAdminOwners } from "@/features/admin/owners/queries";
 import { createAdminProperty } from "@/features/owner/properties/actions";
 import { OwnerPropertyForm } from "@/features/owner/properties/components/owner-property-form";
 import { getAmenitiesForOwnerForm } from "@/features/owner/properties/queries";
+import { getActivePlatformCities } from "@/features/platform/cities";
+import { getPropertyImageSettings } from "@/features/platform/settings";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 
 export default async function NewAdminPropertyPage() {
   const admin = await getCurrentAdminUser();
-  const [owners, amenities] = await Promise.all([
+  const [owners, amenities, cityOptions, imageSettings] = await Promise.all([
     admin ? getAdminOwners() : Promise.resolve([]),
     getAmenitiesForOwnerForm(),
+    getActivePlatformCities(),
+    getPropertyImageSettings(),
   ]);
   const activeOwners = owners.filter((owner) => owner.user.status === "ACTIVE");
 
@@ -43,6 +47,9 @@ export default async function NewAdminPropertyPage() {
         <OwnerPropertyForm
           mode="create"
           amenities={amenities}
+          cityOptions={cityOptions}
+          imageLimit={imageSettings.maxImages}
+          maxImageSizeMb={imageSettings.maxImageSizeMb}
           action={createAdminProperty}
           extraFields={
             <section className="grid gap-4 rounded-lg border bg-card p-4">

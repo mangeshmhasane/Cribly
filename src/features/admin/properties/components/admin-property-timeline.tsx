@@ -23,7 +23,7 @@ function getMetadataNote(metadata: unknown) {
   }
 
   const source = metadata as Record<string, unknown>;
-  const note = source.note;
+  const note = source.note ?? source.suggestedCorrectionNote;
 
   return typeof note === "string" && note.length > 0 ? note : null;
 }

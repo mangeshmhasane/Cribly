@@ -44,7 +44,7 @@ const adminUsers = [
     name: "Neha Verma",
     email: "operations@cribly.in",
     passwordHash: hashPassword("empire@123"),
-    role: "ADMIN",
+    role: "OPERATIONS",
     status: "ACTIVE",
   },
   {
@@ -52,7 +52,7 @@ const adminUsers = [
     name: "Arjun Mehta",
     email: "support@cribly.in",
     passwordHash: hashPassword("empire@123"),
-    role: "ADMIN",
+    role: "SUPPORT",
     status: "ACTIVE",
   },
 ];

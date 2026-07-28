@@ -16,7 +16,7 @@ function SubmitButton() {
 
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Uploading..." : "Upload document"}
+      {pending ? "Submitting..." : "Submit document"}
     </Button>
   );
 }
@@ -41,7 +41,7 @@ export function OwnerDocumentUploadForm() {
       <div>
         <h2 className="text-lg font-semibold">KYC documents</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload verification documents for CRIBLY admin review.
+          Upload, replace, or resubmit verification documents for CRIBLY admin review.
         </p>
       </div>
 
@@ -78,7 +78,8 @@ export function OwnerDocumentUploadForm() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Accepted formats: PDF, JPG, PNG, WebP. Maximum file size: 5 MB.
+        Accepted formats: PDF, JPG, PNG, WebP. Maximum file size: 5 MB. If the same
+        document type already exists, the new upload replaces it and moves it to pending review.
       </p>
 
       {state.message ? (

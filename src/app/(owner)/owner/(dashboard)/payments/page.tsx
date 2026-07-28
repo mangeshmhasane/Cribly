@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { CheckCircle2, CreditCard, Download, IndianRupee, PackageCheck, ReceiptText, XCircle } from "lucide-react";
+import { CreditCard, Download, IndianRupee, PackageCheck, ReceiptText } from "lucide-react";
 import { CommandHero, MetricCard, SectionCard } from "@/features/admin/components/command-center";
 import {
   billingCycleLabels,
   getOwnerBillingNotifications,
-  getOwnerPlanFeatureRows,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { getOwnerPaymentsPageData } from "@/features/owner/portal/queries";
 import { OwnerManualPaymentForm } from "@/features/owner/payments/components/owner-manual-payment-form";
+import { OwnerRazorpayCheckoutButton } from "@/features/owner/payments/components/owner-razorpay-checkout-button";
+import { getOwnerPurchaseTypeLabel } from "@/features/payments/owner-payment-types";
 import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
 import { PaymentTimeline } from "@/features/payments/components/payment-timeline";
 import { getPaymentDocumentLabel } from "@/features/payments/payment-receipt";
+import { isRazorpayConfigured } from "@/features/payments/razorpay";
 import { formatDate, formatInr } from "@/lib/format";
 
 export default async function OwnerPaymentsPage() {
@@ -26,7 +28,7 @@ export default async function OwnerPaymentsPage() {
   const pendingPayments = pendingPaymentRecords.length;
   const paidPayments = data.planPayments.filter((payment) => payment.status === "PAID").length;
   const pendingAmount = pendingPaymentRecords.reduce((total, payment) => total + payment.finalAmount, 0);
-  const currentPlanFeatures = getOwnerPlanFeatureRows(data.owner.plan);
+  const razorpayConfigured = isRazorpayConfigured();
   const billingNotifications = getOwnerBillingNotifications({
     plan: data.owner.plan,
     planExpiresAt: data.owner.planExpiresAt,
@@ -39,7 +41,7 @@ export default async function OwnerPaymentsPage() {
       <CommandHero
         eyebrow="Owner payments"
         title="Payments"
-        description="Track plan invoices, manual payment confirmation, renewal history, and current subscription access."
+        description="Track invoices, pending confirmation, receipts, and payment history."
         actions={
           <>
             <Link
@@ -71,8 +73,6 @@ export default async function OwnerPaymentsPage() {
         <MetricCard label="Paid invoices" value={paidPayments} helper={`${data.totalLeads} leads context`} icon={ReceiptText} tone="emerald" />
       </section>
 
-      <PaymentInstructionsCard instructions={data.paymentInstructions} />
-
       {billingNotifications.length > 0 ? (
         <section className="grid gap-3 md:grid-cols-2">
           {billingNotifications.map((notification) => (
@@ -103,84 +103,74 @@ export default async function OwnerPaymentsPage() {
       ) : null}
 
       {pendingPayments > 0 ? (
-        <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold">Payment confirmation pending</p>
-              <p className="mt-1 text-sm text-amber-900/80">
-                Razorpay checkout is not live yet. These invoices are ready for online payment once keys are connected; admin can confirm manual payment now.
-              </p>
-            </div>
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold">
-              {formatInr(pendingAmount)}
-            </span>
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {pendingPaymentRecords.map((payment) => (
-              <div key={payment.id} className="rounded-lg border border-amber-200 bg-white/70 p-4 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">{payment.receiptNumber ?? "Receipt pending"}</p>
-                    <p className="mt-1 text-amber-900/80">
-                      {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
-                    </p>
-                  </div>
-                  <p className="font-semibold">{formatInr(payment.finalAmount)}</p>
-                </div>
-                <p className="mt-3 text-xs text-amber-900/75">
-                  Submit your payment reference below after paying by UPI, bank transfer, cash, or another manual mode.
+        <div className="grid gap-4">
+          <PaymentInstructionsCard instructions={data.paymentInstructions} />
+          <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-950">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold">Payment confirmation pending</p>
+                <p className="mt-1 text-sm text-amber-900/80">
+                  Submit the payment reference after paying manually. Razorpay checkout will replace this once live keys are connected.
                 </p>
-                {payment.paymentReference ? (
-                  <div className="mt-3 rounded-md bg-emerald-50 p-3 text-xs text-emerald-800">
-                    Reference submitted: {payment.paymentReference}
-                    {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
-                    {payment.paymentSubmittedAt
-                      ? ` on ${formatDate(payment.paymentSubmittedAt)}`
-                      : ""}
-                  </div>
-                ) : null}
-                <div className="mt-3 rounded-md border border-amber-200 bg-white p-3">
-                  <PaymentTimeline payment={payment} />
-                </div>
-                <OwnerManualPaymentForm
-                  paymentId={payment.id}
-                  defaultMethod={payment.manualPaymentMethod}
-                  defaultReference={payment.paymentReference}
-                  defaultNote={payment.ownerPaymentNote}
-                />
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <SectionCard
-        title="Current plan access"
-        description="These features are controlled by your active subscription plan."
-        action={
-          <Link href="/owner/packages" className="text-sm font-medium text-primary hover:underline">
-            Compare plans
-          </Link>
-        }
-      >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {currentPlanFeatures.map((feature) => (
-            <div key={feature.label} className="rounded-lg border bg-background p-4">
-              <div className="flex items-start gap-3">
-                {feature.enabled ? (
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-                ) : (
-                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                )}
-                <div>
-                  <p className="font-semibold">{feature.label}</p>
-                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{feature.helper}</p>
-                </div>
-              </div>
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold">
+                {formatInr(pendingAmount)}
+              </span>
             </div>
-          ))}
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              {pendingPaymentRecords.map((payment) => (
+                <div key={payment.id} className="rounded-lg border border-amber-200 bg-white/70 p-4 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{payment.receiptNumber ?? "Receipt pending"}</p>
+                      <p className="mt-1 text-amber-900/80">
+                        {getOwnerPurchaseTypeLabel(payment.purchaseType)} - {ownerPackagePlanLabels[payment.plan]}
+                      </p>
+                    </div>
+                    <p className="font-semibold">{formatInr(payment.finalAmount)}</p>
+                  </div>
+                  {payment.paymentReference ? (
+                    <div className="mt-3 rounded-md bg-emerald-50 p-3 text-xs text-emerald-800">
+                      Reference submitted: {payment.paymentReference}
+                      {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                      {payment.paymentSubmittedAt
+                        ? ` on ${formatDate(payment.paymentSubmittedAt)}`
+                        : ""}
+                    </div>
+                  ) : null}
+                  <div className="mt-3 rounded-md border border-amber-200 bg-white p-3">
+                    <PaymentTimeline payment={payment} />
+                  </div>
+                  <div className="mt-3 rounded-md border border-amber-200 bg-white p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-900/70">
+                          Online payment
+                        </p>
+                        <p className="mt-1 text-xs text-amber-900/75">
+                          {razorpayConfigured
+                            ? "Pay securely with Razorpay and activate automatically after verification."
+                            : "Razorpay keys are not connected yet, so manual payment is available."}
+                        </p>
+                      </div>
+                      <OwnerRazorpayCheckoutButton
+                        paymentId={payment.id}
+                        isConfigured={razorpayConfigured}
+                      />
+                    </div>
+                  </div>
+                  <OwnerManualPaymentForm
+                    paymentId={payment.id}
+                    defaultMethod={payment.manualPaymentMethod}
+                    defaultReference={payment.paymentReference}
+                    defaultNote={payment.ownerPaymentNote}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
-      </SectionCard>
+      ) : null}
 
       <SectionCard
         title="Payment history"
@@ -191,6 +181,7 @@ export default async function OwnerPaymentsPage() {
             <thead className="bg-muted text-left">
               <tr>
                 <th className="px-4 py-3 font-medium">Invoice</th>
+                <th className="px-4 py-3 font-medium">Type</th>
                 <th className="px-4 py-3 font-medium">Plan</th>
                 <th className="px-4 py-3 font-medium">Amount</th>
                 <th className="px-4 py-3 font-medium">Status</th>
@@ -209,6 +200,14 @@ export default async function OwnerPaymentsPage() {
                     {payment.paidAt ? (
                       <p className="mt-1 text-xs text-muted-foreground">
                         Paid {formatDate(payment.paidAt)}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium">{getOwnerPurchaseTypeLabel(payment.purchaseType)}</p>
+                    {payment.purchaseType !== "PLAN" ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Qty {payment.quantity}
                       </p>
                     ) : null}
                   </td>
@@ -266,7 +265,7 @@ export default async function OwnerPaymentsPage() {
               ))}
               {data.planPayments.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={6}>
+                  <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={7}>
                     No payment records yet. Request a plan change to create a pending invoice.
                   </td>
                 </tr>
@@ -276,54 +275,6 @@ export default async function OwnerPaymentsPage() {
         </div>
       </SectionCard>
 
-      <SectionCard
-        title="Payment timeline"
-        description="Track invoice creation, owner reference submission, admin verification, and plan expiry."
-      >
-        <div className="grid gap-3 md:grid-cols-2">
-          {data.planPayments.slice(0, 6).map((payment) => (
-            <div key={payment.id} className="rounded-lg border bg-background p-4">
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold">{payment.receiptNumber ?? "Receipt pending"}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {ownerPackagePlanLabels[payment.plan]} - {formatInr(payment.finalAmount)}
-                  </p>
-                </div>
-                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
-                  {payment.status}
-                </span>
-              </div>
-              <PaymentTimeline payment={payment} />
-            </div>
-          ))}
-          {data.planPayments.length === 0 ? (
-            <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
-              No payment timeline yet.
-            </p>
-          ) : null}
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Plan request history" description="Admin decisions linked to plan changes.">
-        <div className="grid gap-3">
-          {data.packageRequests.map((request) => (
-            <div key={request.id} className="rounded-lg border p-4 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold">
-                  {ownerPackagePlanLabels[request.currentPlan]} to {ownerPackagePlanLabels[request.requestedPlan]}
-                </p>
-                <span className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold">{request.status}</span>
-              </div>
-              <p className="mt-1 text-muted-foreground">
-                {billingCycleLabels[request.billingCycle]} - requested {formatDate(request.createdAt)}
-              </p>
-              <p className="mt-2 font-semibold">{formatInr(request.finalAmount ?? request.baseAmount ?? 0)}</p>
-              {request.adminNote ? <p className="mt-2 text-muted-foreground">{request.adminNote}</p> : null}
-            </div>
-          ))}
-        </div>
-      </SectionCard>
     </div>
   );
 }

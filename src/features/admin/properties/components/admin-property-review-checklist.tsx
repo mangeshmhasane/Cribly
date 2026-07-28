@@ -1,81 +1,29 @@
 import { CheckCircle2, CircleAlert } from "lucide-react";
+import {
+  buildPropertyCorrectionNote,
+  getPropertyReviewChecklist,
+  getPropertyReviewSummary,
+} from "@/features/properties/review-checklist";
 import type { AdminPropertyDetail } from "../queries";
 
 type AdminPropertyReviewChecklistProps = {
   property: AdminPropertyDetail;
 };
 
-type ChecklistItem = {
-  label: string;
-  ok: boolean;
-  helper: string;
-};
-
-function getChecklistItems(property: AdminPropertyDetail): ChecklistItem[] {
-  return [
-    {
-      label: "Owner verification",
-      ok: property.owner.verificationStatus === "VERIFIED",
-      helper:
-        property.owner.verificationStatus === "VERIFIED"
-          ? "Owner is verified."
-          : "Owner KYC or verification is still pending.",
-    },
-    {
-      label: "Address completeness",
-      ok: Boolean(property.address && property.locality && property.city),
-      helper: "Address, locality and city should be clear.",
-    },
-    {
-      label: "Rent transparency",
-      ok: property.minPriceNumber !== null || property.roomTypes.length > 0,
-      helper: "Rent should be visible through property pricing or room types.",
-    },
-    {
-      label: "Deposit and charges",
-      ok: property.depositAmountNumber !== null || property.maintenanceAmountNumber !== null,
-      helper: "Deposit, maintenance, electricity and food charges should be understandable.",
-    },
-    {
-      label: "Room options",
-      ok: property.roomTypes.length > 0,
-      helper: "At least one room sharing and rent option should be listed.",
-    },
-    {
-      label: "Photos",
-      ok: property.images.length >= 3,
-      helper: "Prefer at least 3 clear property photos before approval.",
-    },
-    {
-      label: "Amenities and services",
-      ok: property.amenities.length > 0,
-      helper: "Relevant amenities/services should be selected by owner.",
-    },
-    {
-      label: "Rules",
-      ok: property.rules.length > 0,
-      helper: "House rules should be visible for seeker trust.",
-    },
-    {
-      label: "Contact details",
-      ok: Boolean(property.contactPhone || property.owner.contactPhone || property.owner.user.phone),
-      helper: "Admin should have a valid owner/property contact path.",
-    },
-  ];
-}
-
 export function AdminPropertyReviewChecklist({
   property,
 }: AdminPropertyReviewChecklistProps) {
-  const items = getChecklistItems(property);
-  const passed = items.filter((item) => item.ok).length;
+  const items = getPropertyReviewChecklist(property);
+  const summary = getPropertyReviewSummary(items);
+  const correctionNote = buildPropertyCorrectionNote(items);
 
   return (
     <section className="grid gap-4 rounded-lg border bg-card p-4">
       <div>
         <h2 className="text-lg font-semibold">Review checklist</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {passed} of {items.length} checks look ready for moderation.
+          {summary.passed} of {summary.total} checks are ready. Required checks:{" "}
+          {summary.requiredPassed} of {summary.requiredTotal}.
         </p>
       </div>
 
@@ -94,13 +42,34 @@ export function AdminPropertyReviewChecklist({
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
-              <div>
-                <p className="font-medium">{item.label}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{item.helper}</p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium">{item.label}</p>
+                  <span
+                    className={
+                      item.severity === "required"
+                        ? "rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700"
+                        : "rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700"
+                    }
+                  >
+                    {item.severity}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{item.adminHelper}</p>
+                {!item.ok ? (
+                  <p className="mt-1 text-sm font-medium text-slate-800">{item.ownerFix}</p>
+                ) : null}
               </div>
             </div>
           );
         })}
+      </div>
+
+      <div className="rounded-lg border bg-slate-50 p-3">
+        <p className="text-sm font-semibold">Suggested owner correction note</p>
+        <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
+          {correctionNote}
+        </p>
       </div>
     </section>
   );

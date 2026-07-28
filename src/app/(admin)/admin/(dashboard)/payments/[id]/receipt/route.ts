@@ -27,6 +27,9 @@ export async function GET(_request: Request, { params }: AdminPaymentReceiptRout
     select: {
       id: true,
       receiptNumber: true,
+      purchaseType: true,
+      quantity: true,
+      addOnCode: true,
       plan: true,
       billingCycle: true,
       baseAmount: true,
@@ -36,6 +39,8 @@ export async function GET(_request: Request, { params }: AdminPaymentReceiptRout
       provider: true,
       manualPaymentMethod: true,
       paymentReference: true,
+      providerOrderId: true,
+      providerPaymentId: true,
       paidAt: true,
       expiresAt: true,
       createdAt: true,

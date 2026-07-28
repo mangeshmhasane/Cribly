@@ -6,6 +6,8 @@ import {
   getAmenitiesForOwnerForm,
   getOwnerPropertyForEdit,
 } from "@/features/owner/properties/queries";
+import { getActivePlatformCities } from "@/features/platform/cities";
+import { getPropertyImageSettings } from "@/features/platform/settings";
 
 type EditOwnerPropertyPageProps = {
   params: Promise<{
@@ -17,9 +19,11 @@ export default async function EditOwnerPropertyPage({
   params,
 }: EditOwnerPropertyPageProps) {
   const { id } = await params;
-  const [property, amenities] = await Promise.all([
+  const [property, amenities, cityOptions, imageSettings] = await Promise.all([
     getOwnerPropertyForEdit(id),
     getAmenitiesForOwnerForm(),
+    getActivePlatformCities(),
+    getPropertyImageSettings(),
   ]);
 
   if (!property) {
@@ -40,6 +44,9 @@ export default async function EditOwnerPropertyPage({
         mode="edit"
         property={property}
         amenities={amenities}
+        cityOptions={cityOptions}
+        imageLimit={imageSettings.maxImages}
+        maxImageSizeMb={imageSettings.maxImageSizeMb}
         action={action}
       />
     </div>

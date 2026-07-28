@@ -19,6 +19,8 @@ import {
 } from "@/features/admin/components/command-center";
 import { AdminPaymentSettingsForm } from "@/features/admin/payments/components/admin-payment-settings-form";
 import { AdminPaymentFilters } from "@/features/admin/payments/components/admin-payment-filters";
+import { AdminCreateOwnerInvoiceForm } from "@/features/admin/payments/components/admin-create-owner-invoice-form";
+import { AdminRazorpayReadinessCard } from "@/features/admin/payments/components/admin-razorpay-readiness-card";
 import { getAdminPaymentOperationsData } from "@/features/admin/payments/queries";
 import {
   markOwnerPlanPaymentPaidFromOperations,
@@ -34,6 +36,7 @@ import {
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
+import { getOwnerPurchaseTypeLabel } from "@/features/payments/owner-payment-types";
 import { PaymentTimeline } from "@/features/payments/components/payment-timeline";
 import { getPaymentDocumentLabel } from "@/features/payments/payment-receipt";
 import { formatDate, formatInr } from "@/lib/format";
@@ -244,6 +247,22 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
         </SectionCard>
       </section>
 
+      <section className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
+        <SectionCard
+          title="Razorpay automation readiness"
+          description="Online checkout uses environment keys. Secrets are never shown here."
+        >
+          <AdminRazorpayReadinessCard />
+        </SectionCard>
+
+        <SectionCard
+          title="Create owner invoice"
+          description="Create a pending invoice for plan purchase, PG verification, or extra property access. Existing mark-paid controls activate it after payment."
+        >
+          <AdminCreateOwnerInvoiceForm owners={data.ownersForInvoice} />
+        </SectionCard>
+      </section>
+
       <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <SectionCard
           title="Pending payment desk"
@@ -287,9 +306,9 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                       </p>
                     </td>
                     <td className="px-3 py-4">
-                      <p className="font-medium">{ownerPackagePlanLabels[payment.plan]}</p>
+                      <p className="font-medium">{getOwnerPurchaseTypeLabel(payment.purchaseType)}</p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {billingCycleLabels[payment.billingCycle]}
+                        {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
                       </p>
                     </td>
                     <td className="px-3 py-4">
@@ -476,8 +495,8 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
         </SectionCard>
 
         <SectionCard
-          title="Recent payment audit"
-          description="Admin/system actions recorded for the currently visible payment records."
+          title="Recent payment and webhook audit"
+          description="Admin, system, and Razorpay webhook actions recorded for owner payments."
         >
           <div className="grid gap-3">
             {data.recentPaymentAuditLogs.map((log) => {
@@ -592,10 +611,13 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                     </p>
                   </td>
                   <td className="px-3 py-4">
-                    <p>{ownerPackagePlanLabels[payment.plan]}</p>
+                    <p>{getOwnerPurchaseTypeLabel(payment.purchaseType)}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {billingCycleLabels[payment.billingCycle]}
+                      {ownerPackagePlanLabels[payment.plan]} - {billingCycleLabels[payment.billingCycle]}
                     </p>
+                    {payment.purchaseType !== "PLAN" ? (
+                      <p className="mt-1 text-xs text-muted-foreground">Qty {payment.quantity}</p>
+                    ) : null}
                   </td>
                   <td className="px-3 py-4">{formatInr(payment.baseAmount)}</td>
                   <td className="px-3 py-4">

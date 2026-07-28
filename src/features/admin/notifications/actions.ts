@@ -116,6 +116,8 @@ function getText(formData: FormData, key: string) {
 
 function revalidateNotificationPaths() {
   revalidatePath("/admin/modules/notifications");
+  revalidatePath("/admin/modules/health");
+  revalidatePath("/admin/modules/master-data");
   revalidatePath("/admin/dashboard");
   revalidatePath("/owner/dashboard");
   revalidatePath("/owner/notifications");

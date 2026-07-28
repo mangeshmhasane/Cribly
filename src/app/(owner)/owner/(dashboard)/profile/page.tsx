@@ -8,6 +8,8 @@ import {
 } from "@/features/admin/components/command-center";
 import { OwnerDocumentList } from "@/features/owner/profile/components/owner-document-list";
 import { OwnerDocumentUploadForm } from "@/features/owner/profile/components/owner-document-upload-form";
+import { OwnerKycOverview } from "@/features/owner/profile/components/owner-kyc-overview";
+import { requiredOwnerDocumentTypes } from "@/features/owner/profile/document-labels";
 import { getOwnerDocuments } from "@/features/owner/profile/queries";
 import { requireCurrentOwnerProfile } from "@/server/auth/current-owner";
 
@@ -27,7 +29,20 @@ export default async function OwnerProfilePage() {
   const approvedDocuments = documents.filter((document) => document.status === "APPROVED").length;
   const pendingDocuments = documents.filter((document) => document.status === "PENDING").length;
   const rejectedDocuments = documents.filter((document) => document.status === "REJECTED").length;
-  const completion = documents.length > 0 ? Math.round((approvedDocuments / documents.length) * 100) : 0;
+  const latestByType = new Map<string, (typeof documents)[number]>();
+
+  for (const document of documents) {
+    const current = latestByType.get(document.documentType);
+
+    if (!current || document.updatedAt > current.updatedAt) {
+      latestByType.set(document.documentType, document);
+    }
+  }
+
+  const approvedRequiredDocuments = requiredOwnerDocumentTypes.filter(
+    (type) => latestByType.get(type)?.status === "APPROVED",
+  ).length;
+  const completion = Math.round((approvedRequiredDocuments / requiredOwnerDocumentTypes.length) * 100);
   const ownerName = owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner profile";
 
   return (
@@ -48,8 +63,8 @@ export default async function OwnerProfilePage() {
         <div className="grid gap-4 rounded-lg bg-white p-4 text-slate-950 md:grid-cols-3">
           <ProgressRow
             label="KYC completion"
-            value={approvedDocuments}
-            total={Math.max(documents.length, 1)}
+            value={approvedRequiredDocuments}
+            total={requiredOwnerDocumentTypes.length}
             tone="bg-emerald-500"
           />
           <ProgressRow
@@ -169,6 +184,7 @@ export default async function OwnerProfilePage() {
         </Link>
       </section>
 
+      <OwnerKycOverview documents={documents} />
       <OwnerDocumentUploadForm />
       <OwnerDocumentList documents={documents} />
     </div>

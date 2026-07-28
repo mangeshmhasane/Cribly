@@ -188,7 +188,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Owner monetisation",
     description:
       "Monitor package adoption, paid owner access, package requests, and future payment controls.",
-    mvpStatus: "Partial",
+    mvpStatus: "Live",
     metrics: [
       { key: "paidOwners", label: "Paid-package owners", helper: "Owners not on Free plan" },
       { key: "pendingPackageRequests", label: "Pending requests", helper: "Upgrade requests awaiting admin" },
@@ -200,6 +200,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Set property limit and lead rights",
       "Enable WhatsApp lead access",
       "Enable lead export by package",
+      "Monitor payment pipeline, discounts, paid owner adoption, and renewal risk",
     ],
     queues: [
       "Pending package upgrades",
@@ -220,7 +221,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Resolution desk",
     description:
       "Handle user complaints, owner complaints, listing disputes, package issues, and safety concerns.",
-    mvpStatus: "Planned",
+    mvpStatus: "Live",
     metrics: [
       { key: "newLeads", label: "New seeker contacts", helper: "Current support proxy until tickets exist" },
       { key: "rejectedProperties", label: "Rejected listings", helper: "Potential owner disputes" },
@@ -228,22 +229,29 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       { key: "auditEvents", label: "Recent admin activity", helper: "Operational traceability" },
     ],
     controls: [
-      "Create complaint categories and priorities",
-      "Assign support owner",
-      "Record internal and external replies",
-      "Escalate safety complaints",
+      "Create support tickets from user and owner portals",
+      "Assign tickets to admins",
+      "Change status and priority",
+      "Record public replies and internal notes",
+      "Upload support evidence and ticket attachments",
+      "Filter tickets by search, status, priority, category and assignment",
     ],
     queues: [
       "Open complaints",
       "High-priority safety issues",
       "Package disputes",
+      "Overdue SLA tickets",
+      "Unassigned tickets",
     ],
     nextSteps: [
-      "Add SupportTicket and SupportMessage schema",
-      "Add SLA and priority workflow",
-      "Add complaint evidence uploads",
+      "Connect real email ingestion from contact@cribly.in",
+      "Add automated SLA breach escalations",
+      "Add customer satisfaction rating after resolution",
     ],
-    relatedLinks: [{ href: "/admin/history", label: "Open audit history" }],
+    relatedLinks: [
+      { href: "/admin/modules/support", label: "Open support queue" },
+      { href: "/admin/history?entityType=SupportTicket", label: "Open support audit" },
+    ],
   },
   {
     slug: "trust-safety",
@@ -252,7 +260,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Risk controls",
     description:
       "Identify suspicious owners, fake listings, duplicate properties, misleading prices, and lead abuse.",
-    mvpStatus: "Partial",
+    mvpStatus: "Live",
     metrics: [
       { key: "suspendedOwners", label: "Suspended owners", helper: "Owners blocked from normal access" },
       { key: "rejectedProperties", label: "Rejected listings", helper: "Listings not approved" },
@@ -264,6 +272,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Reject or request property changes",
       "Remove verified/featured flags",
       "Audit sensitive actions",
+      "Score owner and listing risk using KYC, image, contact and moderation signals",
     ],
     queues: [
       "Rejected owners/properties",
@@ -284,7 +293,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Platform taxonomy",
     description:
       "Manage cities, localities, landmarks, amenities, services, property types, rules, and package feature definitions.",
-    mvpStatus: "Planned",
+    mvpStatus: "Live",
     metrics: [
       { key: "cities", label: "Cities in inventory", helper: "Distinct property cities" },
       { key: "amenities", label: "Amenities/services", helper: "Configured amenities table" },
@@ -293,8 +302,9 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     ],
     controls: [
       "Add/edit cities and localities",
-      "Merge duplicate localities",
-      "Activate/deactivate amenities",
+      "Manage popular destination visibility and ordering",
+      "Create/edit amenity and service master records",
+      "Delete unused amenities safely",
       "Set display order and SEO-friendly names",
     ],
     queues: [
@@ -316,7 +326,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Marketing operations",
     description:
       "Control homepage banners, city pages, FAQs, owner guidelines, package copy, SEO text, and policy content.",
-    mvpStatus: "Planned",
+    mvpStatus: "Live",
     metrics: [
       { key: "featuredProperties", label: "Featured listings", helper: "Homepage/promotion inventory" },
       { key: "cities", label: "City coverage", helper: "Cities eligible for landing pages" },
@@ -324,10 +334,10 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       { key: "totalUsers", label: "User accounts", helper: "Audience base" },
     ],
     controls: [
-      "Draft, review, publish and schedule content",
-      "Manage homepage sections",
-      "Manage SEO titles and descriptions",
-      "Version and rollback content",
+      "Review public content readiness",
+      "Manage legal policy content and public previews",
+      "Manage homepage destination content through city master",
+      "Monitor featured PG supply",
     ],
     queues: [
       "Unpublished city pages",
@@ -340,6 +350,43 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Add publish/version history",
     ],
     relatedLinks: [{ href: "/", label: "Open public homepage" }],
+  },
+  {
+    slug: "legal",
+    title: "Legal & Policies",
+    navLabel: "Legal",
+    eyebrow: "Compliance content",
+    description:
+      "Edit, publish, preview, and version CRIBLY legal pages such as Privacy Policy, Terms, Refund Policy, Cookie Policy, Disclaimer, and PG Owner Listing Agreement.",
+    mvpStatus: "Live",
+    metrics: [
+      { key: "auditEvents", label: "Audit events", helper: "Legal policy changes are tracked" },
+      { key: "activeAdmins", label: "Active admins", helper: "Admins who can be assigned access" },
+      { key: "totalUsers", label: "User audience", helper: "Policies visible to seekers" },
+      { key: "totalOwners", label: "Owner audience", helper: "Policies visible to PG owners" },
+    ],
+    controls: [
+      "Edit policy title, description, audience, and content",
+      "Save draft without changing the public page",
+      "Publish active legal content to public URLs",
+      "Deactivate a policy while retaining history",
+      "Preview every public policy page",
+      "Record version history and admin audit events",
+    ],
+    queues: [
+      "Policies needing legal review",
+      "Draft policies not yet published",
+      "Inactive policies still linked in business workflows",
+    ],
+    nextSteps: [
+      "Add legal approval workflow if a legal reviewer role is introduced",
+      "Add scheduled publish dates",
+      "Add owner/user acceptance version tracking",
+    ],
+    relatedLinks: [
+      { href: "/admin/modules/legal", label: "Open legal policies" },
+      { href: "/admin/history?entityType=LegalPolicy", label: "Open legal audit" },
+    ],
   },
   {
     slug: "notifications",
@@ -420,7 +467,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Access control",
     description:
       "Apply least-privilege access for support, review, finance, trust, marketing and auditor roles.",
-    mvpStatus: "Partial",
+    mvpStatus: "Live",
     metrics: [
       { key: "activeAdmins", label: "Active admins", helper: "Admin users with active status" },
       { key: "auditEvents", label: "Audit events", helper: "Sensitive actions tracked" },
@@ -428,10 +475,10 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       { key: "pendingKycDocuments", label: "KYC queue", helper: "Privacy-sensitive queue" },
     ],
     controls: [
-      "Define admin role permissions",
-      "Restrict contact and KYC access",
-      "Require reason for sensitive actions",
-      "Audit package and permission changes",
+      "Create admin accounts",
+      "Assign role and account status",
+      "Filter admin navigation by role permissions",
+      "Audit admin account and role changes",
     ],
     queues: [
       "Admins needing role review",
@@ -439,11 +486,14 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Permission change requests",
     ],
     nextSteps: [
-      "Add explicit permission table",
-      "Add admin account management screen",
+      "Add per-action guards across every sensitive admin mutation",
+      "Add explicit permission override table",
       "Add maker-checker for finance/security actions",
     ],
-    relatedLinks: [{ href: "/admin/history?actorType=ADMIN", label: "Open admin audit" }],
+    relatedLinks: [
+      { href: "/admin/modules/roles", label: "Open role manager" },
+      { href: "/admin/history?actorType=ADMIN", label: "Open admin audit" },
+    ],
   },
   {
     slug: "settings",
@@ -452,7 +502,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Configuration",
     description:
       "Control supported cities, lead routing, review rules, file-upload limits, feature flags and integrations.",
-    mvpStatus: "Planned",
+    mvpStatus: "Live",
     metrics: [
       { key: "cities", label: "Supported cities", helper: "Currently inferred from inventory" },
       { key: "amenities", label: "Configured amenities", helper: "Amenity/service options" },
@@ -460,22 +510,27 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       { key: "auditEvents", label: "Audit events", helper: "Configuration traceability" },
     ],
     controls: [
-      "Manage supported cities",
-      "Configure lead assignment rules",
-      "Configure review rules",
+      "Manage platform support contacts and SLA windows",
+      "Manage homepage popular destination cities",
+      "Review amenity/service master usage",
+      "Configure upload limits from admin",
       "Manage provider settings without exposing secrets",
     ],
     queues: [
-      "Missing provider configuration",
-      "Expired API keys",
-      "Feature flags needing review",
+      "Inactive city records",
+      "Popular destination ordering review",
+      "Unused amenities",
+      "Settings audit review",
     ],
     nextSteps: [
-      "Add settings table",
+      "Wire owner forms and filters directly to city/locality master data",
       "Add feature flag controls",
-      "Add secret-safe provider configuration",
+      "Add secret-safe integration vault",
     ],
-    relatedLinks: [{ href: "/admin/history", label: "Open settings audit" }],
+    relatedLinks: [
+      { href: "/admin/modules/settings", label: "Open platform settings" },
+      { href: "/admin/history?entityType=PlatformSetting", label: "Open settings audit" },
+    ],
   },
   {
     slug: "health",
@@ -484,7 +539,7 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
     eyebrow: "Technical operations",
     description:
       "Track OTP, SMS, email, WhatsApp, lead-routing, upload, payment, map and background-job health.",
-    mvpStatus: "Planned",
+    mvpStatus: "Live",
     metrics: [
       { key: "auditEvents", label: "Audit events", helper: "Operational events recorded" },
       { key: "newLeads", label: "New leads", helper: "Lead routing workload" },
@@ -492,9 +547,10 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       { key: "pendingPackageRequests", label: "Package requests", helper: "Revenue ops workload" },
     ],
     controls: [
-      "Monitor provider failures",
-      "Monitor background jobs",
-      "Track response time and errors",
+      "Monitor provider failures and failed delivery logs",
+      "Initialize missing notification provider defaults",
+      "Edit provider health, sender, sandbox and enabled status",
+      "Track support, payment, lead and moderation workload",
       "Escalate security alerts",
     ],
     queues: [

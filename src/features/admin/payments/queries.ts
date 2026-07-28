@@ -12,6 +12,18 @@ function addDays(date: Date, days: number) {
 
 export type AdminPaymentOperationsData = Awaited<ReturnType<typeof getAdminPaymentOperationsData>>;
 
+const razorpayWebhookAuditActions = [
+  "RAZORPAY_PAYMENT_CAPTURED_WEBHOOK",
+  "RAZORPAY_PAYMENT_FAILED_WEBHOOK",
+  "RAZORPAY_WEBHOOK_INVALID_SIGNATURE",
+  "RAZORPAY_WEBHOOK_INVALID_JSON",
+  "RAZORPAY_WEBHOOK_IGNORED_MISSING_IDS",
+  "RAZORPAY_WEBHOOK_PAYMENT_NOT_FOUND",
+  "RAZORPAY_WEBHOOK_DUPLICATE_PAID_EVENT",
+  "RAZORPAY_WEBHOOK_EVENT_IGNORED",
+  "RAZORPAY_WEBHOOK_NON_PENDING_PAYMENT",
+];
+
 function getEndOfDay(value: string) {
   const date = new Date(`${value}T23:59:59.999Z`);
   return Number.isNaN(date.getTime()) ? undefined : date;
@@ -131,6 +143,9 @@ function buildPaymentWhere(filters: AdminPaymentFilters): Prisma.OwnerPlanPaymen
 const paymentSelect = {
   id: true,
   receiptNumber: true,
+  purchaseType: true,
+  quantity: true,
+  addOnCode: true,
   plan: true,
   billingCycle: true,
   baseAmount: true,
@@ -218,6 +233,7 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
     expiringOwners,
     expiredOwners,
     paymentInstructions,
+    ownersForInvoice,
   ] = await Promise.all([
     db.ownerPlanPayment.findMany({
       where,
@@ -360,6 +376,39 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
       },
     }),
     getPlatformPaymentInstructions(),
+    db.ownerProfile.findMany({
+      where: {
+        user: {
+          status: "ACTIVE",
+        },
+      },
+      orderBy: [
+        {
+          businessName: "asc",
+        },
+        {
+          displayName: "asc",
+        },
+      ],
+      take: 200,
+      select: {
+        id: true,
+        businessName: true,
+        displayName: true,
+        contactName: true,
+        contactPhone: true,
+        contactEmail: true,
+        plan: true,
+        billingCycle: true,
+        propertyLimit: true,
+        planExpiresAt: true,
+        _count: {
+          select: {
+            properties: true,
+          },
+        },
+      },
+    }),
   ]);
   const paymentIds = payments.map((payment) => payment.id);
   const recentPaymentAuditLogs = paymentIds.length
@@ -388,6 +437,33 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
         },
       })
     : [];
+  const recentRazorpayWebhookLogs = await db.auditLog.findMany({
+    where: {
+      entityType: "OwnerPlanPayment",
+      action: {
+        in: razorpayWebhookAuditActions,
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: 16,
+    select: {
+      id: true,
+      action: true,
+      entityId: true,
+      createdAt: true,
+      adminUser: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+  const auditById = new Map(
+    [...recentRazorpayWebhookLogs, ...recentPaymentAuditLogs].map((log) => [log.id, log]),
+  );
 
   return {
     stats: {
@@ -417,7 +493,13 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
       ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
     })),
     paymentInstructions,
-    recentPaymentAuditLogs,
+    ownersForInvoice: ownersForInvoice.map((owner) => ({
+      ...owner,
+      ownerName: owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner",
+    })),
+    recentPaymentAuditLogs: [...auditById.values()]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, 32),
   };
 }
 

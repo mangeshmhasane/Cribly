@@ -83,7 +83,7 @@ export default async function OwnerDashboardPage() {
       <CommandHero
         eyebrow="Owner dashboard"
         title={`Welcome back, ${ownerName}`}
-        description="Here is what is happening with your properties, leads, visits, package usage, and listing actions today."
+        description="Here is what is happening with your properties, leads, visits, plan usage, and listing actions today."
         actions={
           <>
             <Link
@@ -156,7 +156,7 @@ export default async function OwnerDashboardPage() {
           tone="amber"
         />
         <MetricCard
-          label="Current Package"
+          label="Current plan"
           value={ownerPlan}
           helper={`${dashboard.owner.propertyLimit} property limit`}
           icon={Crown}
@@ -329,8 +329,8 @@ export default async function OwnerDashboardPage() {
             />
             <QuickActionCard
               href="/owner/packages"
-              label="Upgrade Plan"
-              description="Request better limits and lead access."
+              label="Plans & Revenue"
+              description="Review ROI, limits, payments, and lead access."
               icon={Crown}
               tone="purple"
             />
@@ -340,8 +340,8 @@ export default async function OwnerDashboardPage() {
 
       <section className="grid gap-6 xl:grid-cols-[1fr_1fr]">
         <SectionCard
-          title="Subscription Summary"
-          description="Current package usage and paid feature access."
+          title="Plans & Revenue Summary"
+          description="Current plan usage and paid feature access."
           action={
             <Link
               href="/owner/packages"

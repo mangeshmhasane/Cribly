@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/server/db";
+import { requiredOwnerDocumentTypes } from "@/features/owner/profile/document-labels";
 
 export type AdminKycQueueData = Awaited<ReturnType<typeof getAdminKycQueueData>>;
 export type AdminKycOwner = AdminKycQueueData["owners"][number];
@@ -136,13 +137,33 @@ export async function getAdminKycQueueData(selectedOwnerId?: string) {
     const approvedDocuments = owner.documents.filter((document) => document.status === "APPROVED").length;
     const pendingDocumentCount = owner.documents.filter((document) => document.status === "PENDING").length;
     const rejectedDocumentCount = owner.documents.filter((document) => document.status === "REJECTED").length;
-    const totalDocuments = owner.documents.length;
-    const completion = totalDocuments > 0 ? Math.round((approvedDocuments / totalDocuments) * 100) : 0;
+    const latestByType = new Map<string, (typeof owner.documents)[number]>();
+
+    for (const document of owner.documents) {
+      const current = latestByType.get(document.documentType);
+
+      if (!current || document.updatedAt > current.updatedAt) {
+        latestByType.set(document.documentType, document);
+      }
+    }
+
+    const approvedRequiredDocuments = requiredOwnerDocumentTypes.filter(
+      (type) => latestByType.get(type)?.status === "APPROVED",
+    ).length;
+    const missingRequiredDocumentTypes = requiredOwnerDocumentTypes.filter(
+      (type) => !latestByType.has(type),
+    );
+    const completion = Math.round(
+      (approvedRequiredDocuments / requiredOwnerDocumentTypes.length) * 100,
+    );
 
     return {
       ...owner,
       ownerName: getOwnerName(owner),
       approvedDocuments,
+      approvedRequiredDocuments,
+      requiredDocumentCount: requiredOwnerDocumentTypes.length,
+      missingRequiredDocumentTypes,
       pendingDocumentCount,
       rejectedDocumentCount,
       completion,

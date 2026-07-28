@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import {
   genderAllowedLabels,
@@ -204,6 +205,24 @@ export function RequestPgForm() {
           {state.message}
         </p>
       ) : null}
+
+      <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
+        <input name="acceptPolicies" type="checkbox" value="true" required className="mt-1 h-4 w-4 shrink-0" />
+        <span>
+          I agree that CRIBLY may use my details to process this PG request and contact me as
+          described in the{" "}
+          <Link
+            href="/privacy-policy"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-foreground hover:underline"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </span>
+      </label>
+      <FieldError message={state.fieldErrors?.acceptPolicies} />
 
       <SubmitButton />
     </form>

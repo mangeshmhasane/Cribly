@@ -2,20 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, ClipboardList, Heart, LogOut, UserRound } from "lucide-react";
+import { ClipboardList, Heart, LifeBuoy, LogOut, UserRound } from "lucide-react";
 import { CriblyLogo } from "@/components/brand/cribly-logo";
+import { supportEmail } from "@/features/legal/legal-content";
 
 type PublicHeaderProps = {
   isAuthenticated: boolean;
   accountLabel?: string;
-  unreadNotificationCount?: number;
   onOpenLogin: () => void;
 };
 
 export function PublicHeader({
   isAuthenticated,
   accountLabel,
-  unreadNotificationCount = 0,
   onOpenLogin,
 }: PublicHeaderProps) {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
@@ -95,22 +94,6 @@ export function PublicHeader({
                     Profile
                   </Link>
                   <Link
-                    href="/account/notifications"
-                    role="menuitem"
-                    onClick={() => setIsAccountOpen(false)}
-                    className="flex items-center justify-between gap-2 rounded-md px-2 py-2 hover:bg-accent"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Bell className="h-4 w-4" aria-hidden="true" />
-                      Notifications
-                    </span>
-                    {unreadNotificationCount > 0 ? (
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                        {unreadNotificationCount}
-                      </span>
-                    ) : null}
-                  </Link>
-                  <Link
                     href="/account/requests"
                     role="menuitem"
                     onClick={() => setIsAccountOpen(false)}
@@ -128,6 +111,15 @@ export function PublicHeader({
                     <Heart className="h-4 w-4" aria-hidden="true" />
                     Saved PGs
                   </Link>
+                  <a
+                    href={`mailto:${supportEmail}`}
+                    role="menuitem"
+                    onClick={() => setIsAccountOpen(false)}
+                    className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-accent"
+                  >
+                    <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+                    Support
+                  </a>
                   <form action="/logout" method="post">
                     <button
                       type="submit"

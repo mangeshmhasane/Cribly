@@ -1,5 +1,6 @@
 "use server";
 
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { hashPassword } from "@/server/auth/password";
@@ -10,6 +11,7 @@ import {
   ownerPackagePlanConfig,
 } from "@/features/owner/packages/package-plans";
 import { createOwnerNotification } from "@/features/notifications/server";
+import { requiredOwnerDocumentTypes } from "@/features/owner/profile/document-labels";
 import {
   adminExtendOwnerPlanSchema,
   adminMarkOwnerPaymentPaidSchema,
@@ -36,6 +38,7 @@ function buildReceiptNumber(prefix = "ADM") {
 
 function revalidateOwnerCommercialPaths(ownerId: string) {
   revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/modules/revenue");
   revalidatePath("/admin/modules/reports");
   revalidatePath("/admin/owners");
   revalidatePath("/admin/owners/package-requests");
@@ -45,6 +48,48 @@ function revalidateOwnerCommercialPaths(ownerId: string) {
   revalidatePath("/owner/packages");
   revalidatePath("/owner/payments");
   revalidatePath("/owner/profile");
+}
+
+async function getNextOwnerVerificationStatus(
+  tx: Prisma.TransactionClient,
+  ownerId: string,
+) {
+  const documents = await tx.ownerDocument.findMany({
+    where: {
+      ownerId,
+      documentType: {
+        in: [...requiredOwnerDocumentTypes],
+      },
+    },
+    orderBy: {
+      updatedAt: "desc",
+    },
+    select: {
+      documentType: true,
+      status: true,
+    },
+  });
+  const latestByType = new Map<string, string>();
+
+  for (const document of documents) {
+    if (!latestByType.has(document.documentType)) {
+      latestByType.set(document.documentType, document.status);
+    }
+  }
+
+  if (requiredOwnerDocumentTypes.every((type) => latestByType.get(type) === "APPROVED")) {
+    return "VERIFIED";
+  }
+
+  if ([...latestByType.values()].some((status) => status === "REJECTED")) {
+    return "REJECTED";
+  }
+
+  if (latestByType.size > 0) {
+    return "UNDER_REVIEW";
+  }
+
+  return "PENDING";
 }
 
 export async function updateAdminOwnerControls(
@@ -321,6 +366,7 @@ export async function reviewAdminOwnerDocument(
           contactName: true,
           contactPhone: true,
           contactEmail: true,
+          verificationStatus: true,
           plan: true,
           planExpiresAt: true,
           notificationPreference: true,
@@ -363,17 +409,36 @@ export async function reviewAdminOwnerDocument(
       },
     });
 
-    await createOwnerNotification(tx, document.owner, {
-      key: parsed.data.status === "APPROVED" ? "KYC_APPROVED" : "KYC_REJECTED",
-      extraVariables: {
-        requestStatus: parsed.data.status.toLowerCase(),
-      },
-      sentById: admin.id,
-      adminNote:
-        parsed.data.status === "REJECTED"
-          ? parsed.data.rejectionReason
-          : `${document.documentType} approved by admin.`,
-    });
+    const nextOwnerVerificationStatus =
+      document.owner.verificationStatus === "SUSPENDED"
+        ? "SUSPENDED"
+        : await getNextOwnerVerificationStatus(tx, document.ownerId);
+
+    if (document.owner.verificationStatus !== "SUSPENDED") {
+      await tx.ownerProfile.update({
+        where: {
+          id: document.ownerId,
+        },
+        data: {
+          verificationStatus: nextOwnerVerificationStatus,
+          verifiedAt: nextOwnerVerificationStatus === "VERIFIED" ? new Date() : null,
+        },
+      });
+    }
+
+    if (parsed.data.status === "APPROVED" || parsed.data.status === "REJECTED") {
+      await createOwnerNotification(tx, document.owner, {
+        key: parsed.data.status === "APPROVED" ? "KYC_APPROVED" : "KYC_REJECTED",
+        extraVariables: {
+          requestStatus: parsed.data.status.toLowerCase(),
+        },
+        sentById: admin.id,
+        adminNote:
+          parsed.data.status === "REJECTED"
+            ? parsed.data.rejectionReason
+            : `${document.documentType} approved by admin.`,
+      });
+    }
 
     await tx.auditLog.create({
       data: {
@@ -388,6 +453,7 @@ export async function reviewAdminOwnerDocument(
           documentType: document.documentType,
           previousStatus: document.status,
           nextStatus: parsed.data.status,
+          nextOwnerVerificationStatus,
         },
       },
     });
@@ -395,6 +461,7 @@ export async function reviewAdminOwnerDocument(
 
   revalidatePath("/admin/owners");
   revalidatePath(`/admin/owners/${document.ownerId}`);
+  revalidatePath("/admin/modules/kyc");
   revalidatePath("/owner/profile");
   revalidatePath("/owner/notifications");
 
@@ -439,6 +506,8 @@ export async function markOwnerPlanPaymentPaid(
       id: true,
       ownerId: true,
       packageRequestId: true,
+      purchaseType: true,
+      quantity: true,
       plan: true,
       billingCycle: true,
       baseAmount: true,
@@ -447,6 +516,11 @@ export async function markOwnerPlanPaymentPaid(
       discountAmount: true,
       finalAmount: true,
       status: true,
+      owner: {
+        select: {
+          planExpiresAt: true,
+        },
+      },
     },
   });
 
@@ -464,9 +538,14 @@ export async function markOwnerPlanPaymentPaid(
     };
   }
 
-  const planConfig = ownerPackagePlanConfig[payment.plan];
   const paidAt = new Date();
-  const expiresAt = getPlanExpiryDate(paidAt, payment.billingCycle);
+  const planConfig = ownerPackagePlanConfig[payment.plan];
+  const expiresAt =
+    payment.purchaseType === "PLAN"
+      ? getPlanExpiryDate(paidAt, payment.billingCycle)
+      : payment.purchaseType === "EXTRA_PROPERTY"
+        ? payment.owner.planExpiresAt
+        : null;
 
   await db.$transaction(async (tx) => {
     await tx.ownerPlanPayment.update({
@@ -484,7 +563,7 @@ export async function markOwnerPlanPaymentPaid(
       },
     });
 
-    if (payment.packageRequestId) {
+    if (payment.purchaseType === "PLAN" && payment.packageRequestId) {
       await tx.ownerPackageRequest.update({
         where: {
           id: payment.packageRequestId,
@@ -506,26 +585,41 @@ export async function markOwnerPlanPaymentPaid(
       });
     }
 
-    await tx.ownerProfile.update({
-      where: {
-        id: payment.ownerId,
-      },
-      data: {
-        plan: payment.plan,
-        propertyLimit: planConfig.propertyLimit,
-        whatsappLeadAccess: planConfig.whatsappLeadAccess,
-        leadExportAccess: planConfig.leadExportAccess,
-        billingCycle: payment.billingCycle,
-        planBaseAmount: payment.baseAmount,
-        planDiscountAmount: payment.discountAmount,
-        planFinalAmount: payment.finalAmount,
-        discountType: payment.discountType,
-        discountValue: payment.discountValue,
-        discountNote: parsed.data.adminNote ?? null,
-        planStartedAt: paidAt,
-        planExpiresAt: expiresAt,
-      },
-    });
+    if (payment.purchaseType === "PLAN") {
+      await tx.ownerProfile.update({
+        where: {
+          id: payment.ownerId,
+        },
+        data: {
+          plan: payment.plan,
+          propertyLimit: planConfig.propertyLimit,
+          whatsappLeadAccess: planConfig.whatsappLeadAccess,
+          leadExportAccess: planConfig.leadExportAccess,
+          billingCycle: payment.billingCycle,
+          planBaseAmount: payment.baseAmount,
+          planDiscountAmount: payment.discountAmount,
+          planFinalAmount: payment.finalAmount,
+          discountType: payment.discountType,
+          discountValue: payment.discountValue,
+          discountNote: parsed.data.adminNote ?? null,
+          planStartedAt: paidAt,
+          planExpiresAt: expiresAt,
+        },
+      });
+    }
+
+    if (payment.purchaseType === "EXTRA_PROPERTY") {
+      await tx.ownerProfile.update({
+        where: {
+          id: payment.ownerId,
+        },
+        data: {
+          propertyLimit: {
+            increment: Math.max(payment.quantity, 1),
+          },
+        },
+      });
+    }
 
     await tx.auditLog.create({
       data: {
@@ -538,6 +632,8 @@ export async function markOwnerPlanPaymentPaid(
         metadata: {
           ownerId: payment.ownerId,
           packageRequestId: payment.packageRequestId,
+          purchaseType: payment.purchaseType,
+          quantity: payment.quantity,
           plan: payment.plan,
           billingCycle: payment.billingCycle,
           finalAmount: payment.finalAmount,
@@ -550,7 +646,12 @@ export async function markOwnerPlanPaymentPaid(
 
   return {
     ok: true,
-    message: "Payment marked paid and owner plan activated.",
+    message:
+      payment.purchaseType === "PLAN"
+        ? "Payment marked paid and owner plan activated."
+        : payment.purchaseType === "EXTRA_PROPERTY"
+          ? "Payment marked paid and extra property slot activated."
+          : "Payment marked paid for PG verification inspection.",
   };
 }
 
@@ -589,6 +690,7 @@ export async function updateOwnerPlanPaymentStatus(
       ownerId: true,
       packageRequestId: true,
       status: true,
+      purchaseType: true,
       plan: true,
       billingCycle: true,
       finalAmount: true,
@@ -652,6 +754,7 @@ export async function updateOwnerPlanPaymentStatus(
           packageRequestId: payment.packageRequestId,
           previousStatus: payment.status,
           nextStatus: parsed.data.status,
+          purchaseType: payment.purchaseType,
           plan: payment.plan,
           billingCycle: payment.billingCycle,
           finalAmount: payment.finalAmount,
@@ -733,6 +836,7 @@ export async function renewOwnerPlanManually(
     const payment = await tx.ownerPlanPayment.create({
       data: {
         ownerId: owner.id,
+        purchaseType: "PLAN",
         plan: parsed.data.plan,
         billingCycle: parsed.data.billingCycle,
         baseAmount: amount.baseAmount,
