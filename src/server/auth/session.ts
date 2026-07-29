@@ -106,18 +106,18 @@ export async function readSession(role?: SessionRole): Promise<SessionPayload | 
 
 export async function setSessionCookie(role: SessionRole, subjectId: string) {
   const cookieStore = await cookies();
+  const token = createSessionToken({ role, subjectId });
 
-  cookieStore.set(ROLE_SESSION_COOKIE_NAMES[role], createSessionToken({ role, subjectId }), {
+  cookieStore.set(ROLE_SESSION_COOKIE_NAMES[role], token, {
     httpOnly: true,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
-  cookieStore.set(SESSION_COOKIE_NAME, "", {
-    expires: new Date(0),
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    maxAge: 0,
+    maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
