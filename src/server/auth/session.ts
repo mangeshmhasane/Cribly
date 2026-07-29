@@ -17,6 +17,15 @@ const ROLE_SESSION_COOKIE_NAMES: Record<SessionRole, string> = {
 };
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
+type SessionCookieOptions = {
+  expires?: Date;
+  httpOnly: true;
+  maxAge: number;
+  path: "/";
+  sameSite: "lax";
+  secure: boolean;
+};
+
 function getSecret() {
   return process.env.AUTH_SECRET || "pg-finder-local-dev-secret";
 }
@@ -48,6 +57,58 @@ export function createSessionToken(payload: SessionPayload) {
   const value = encode(JSON.stringify(payload));
 
   return `${value}.${sign(value)}`;
+}
+
+function getActiveCookieOptions(): SessionCookieOptions {
+  return {
+    httpOnly: true,
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    path: "/",
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  };
+}
+
+function getClearedCookieOptions(): SessionCookieOptions {
+  return {
+    expires: new Date(0),
+    httpOnly: true,
+    maxAge: 0,
+    path: "/",
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  };
+}
+
+export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
+  const token = createSessionToken({ role, subjectId });
+  const options = getActiveCookieOptions();
+
+  return [
+    {
+      name: ROLE_SESSION_COOKIE_NAMES[role],
+      value: token,
+      options,
+    },
+    {
+      name: SESSION_COOKIE_NAME,
+      value: token,
+      options,
+    },
+  ];
+}
+
+export function getClearedSessionCookieUpdates(role?: SessionRole) {
+  const cookieNames = role
+    ? [ROLE_SESSION_COOKIE_NAMES[role], SESSION_COOKIE_NAME]
+    : [SESSION_COOKIE_NAME, ...Object.values(ROLE_SESSION_COOKIE_NAMES)];
+  const options = getClearedCookieOptions();
+
+  return cookieNames.map((name) => ({
+    name,
+    value: "",
+    options,
+  }));
 }
 
 function parseSessionToken(token: string | undefined): SessionPayload | null {
@@ -106,33 +167,14 @@ export async function readSession(role?: SessionRole): Promise<SessionPayload | 
 
 export async function setSessionCookie(role: SessionRole, subjectId: string) {
   const cookieStore = await cookies();
-  const token = createSessionToken({ role, subjectId });
 
-  cookieStore.set(ROLE_SESSION_COOKIE_NAMES[role], token, {
-    httpOnly: true,
-    maxAge: SESSION_MAX_AGE_SECONDS,
-    path: "/",
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    maxAge: SESSION_MAX_AGE_SECONDS,
-    path: "/",
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
+  for (const cookieUpdate of getSessionCookieUpdates(role, subjectId)) {
+    cookieStore.set(cookieUpdate.name, cookieUpdate.value, cookieUpdate.options);
+  }
 }
 
 function clearCookie(cookieStore: Awaited<ReturnType<typeof cookies>>, name: string) {
-  cookieStore.set(name, "", {
-    expires: new Date(0),
-    httpOnly: true,
-    maxAge: 0,
-    path: "/",
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
+  cookieStore.set(name, "", getClearedCookieOptions());
 }
 
 export async function clearSessionCookie(role?: SessionRole) {

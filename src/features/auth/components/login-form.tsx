@@ -12,27 +12,33 @@ type LoginFormProps = {
   description: string;
   emailHint: string;
   passwordHint: string;
+  initialMessage?: string;
   secondaryLink?: {
     href: string;
     label: string;
   };
-  action: (previousState: AuthFormState, formData: FormData) => Promise<AuthFormState>;
+  action?: (previousState: AuthFormState, formData: FormData) => Promise<AuthFormState>;
+  submitPath?: string;
 };
 
 const initialState: AuthFormState = {};
+const noopAction = async () => initialState;
 
 export function LoginForm({
   title,
   description,
   emailHint,
   passwordHint,
+  initialMessage,
   secondaryLink,
   action,
+  submitPath,
 }: LoginFormProps) {
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [state, formAction, isPending] = useActionState(action ?? noopAction, initialState);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const message = state.message ?? initialMessage;
 
   function fillDemoLogin() {
     setEmail(emailHint);
@@ -77,7 +83,11 @@ export function LoginForm({
             <p className="text-sm leading-6 text-muted-foreground">{description}</p>
           </div>
 
-          <form action={formAction} className="mt-6 grid gap-4">
+          <form
+            action={submitPath ?? formAction}
+            method={submitPath ? "post" : undefined}
+            className="mt-6 grid gap-4"
+          >
             <label className="grid gap-2 text-sm font-medium">
               Email
               <span className="relative">
@@ -130,9 +140,9 @@ export function LoginForm({
               </span>
             </label>
 
-            {state.message ? (
+            {message ? (
               <p className="rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                {state.message}
+                {message}
               </p>
             ) : null}
 
