@@ -18,6 +18,7 @@ const ROLE_SESSION_COOKIE_NAMES: Record<SessionRole, string> = {
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 type SessionCookieOptions = {
+  domain?: string;
   expires?: Date;
   httpOnly: true;
   maxAge: number;
@@ -61,6 +62,7 @@ export function createSessionToken(payload: SessionPayload) {
 
 function getActiveCookieOptions(): SessionCookieOptions {
   return {
+    domain: process.env.AUTH_COOKIE_DOMAIN || undefined,
     httpOnly: true,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
@@ -71,6 +73,7 @@ function getActiveCookieOptions(): SessionCookieOptions {
 
 function getClearedCookieOptions(): SessionCookieOptions {
   return {
+    domain: process.env.AUTH_COOKIE_DOMAIN || undefined,
     expires: new Date(0),
     httpOnly: true,
     maxAge: 0,
