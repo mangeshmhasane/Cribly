@@ -83,11 +83,18 @@ function getClearedCookieOptions(): SessionCookieOptions {
   };
 }
 
+function withoutDomain(options: SessionCookieOptions): SessionCookieOptions {
+  const { domain: _domain, ...rest } = options;
+
+  return rest;
+}
+
 export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
   const token = createSessionToken({ role, subjectId });
   const options = getActiveCookieOptions();
+  const hostOnlyOptions = options.domain ? withoutDomain(options) : null;
 
-  return [
+  const updates = [
     {
       name: ROLE_SESSION_COOKIE_NAMES[role],
       value: token,
@@ -99,6 +106,23 @@ export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
       options,
     },
   ];
+
+  if (hostOnlyOptions) {
+    updates.push(
+      {
+        name: ROLE_SESSION_COOKIE_NAMES[role],
+        value: token,
+        options: hostOnlyOptions,
+      },
+      {
+        name: SESSION_COOKIE_NAME,
+        value: token,
+        options: hostOnlyOptions,
+      },
+    );
+  }
+
+  return updates;
 }
 
 export function getClearedSessionCookieUpdates(role?: SessionRole) {
@@ -177,7 +201,13 @@ export async function setSessionCookie(role: SessionRole, subjectId: string) {
 }
 
 function clearCookie(cookieStore: Awaited<ReturnType<typeof cookies>>, name: string) {
-  cookieStore.set(name, "", getClearedCookieOptions());
+  const options = getClearedCookieOptions();
+
+  cookieStore.set(name, "", options);
+
+  if (options.domain) {
+    cookieStore.set(name, "", withoutDomain(options));
+  }
 }
 
 export async function clearSessionCookie(role?: SessionRole) {
