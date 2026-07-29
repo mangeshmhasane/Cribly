@@ -62,7 +62,7 @@ export function createSessionToken(payload: SessionPayload) {
 
 function getActiveCookieOptions(): SessionCookieOptions {
   return {
-    domain: process.env.AUTH_COOKIE_DOMAIN || undefined,
+    domain: getAuthCookieDomain(),
     httpOnly: true,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
@@ -73,7 +73,7 @@ function getActiveCookieOptions(): SessionCookieOptions {
 
 function getClearedCookieOptions(): SessionCookieOptions {
   return {
-    domain: process.env.AUTH_COOKIE_DOMAIN || undefined,
+    domain: getAuthCookieDomain(),
     expires: new Date(0),
     httpOnly: true,
     maxAge: 0,
@@ -87,6 +87,10 @@ function withoutDomain(options: SessionCookieOptions): SessionCookieOptions {
   const { domain: _domain, ...rest } = options;
 
   return rest;
+}
+
+function getAuthCookieDomain() {
+  return process.env.AUTH_COOKIE_DOMAIN || (process.env.NODE_ENV === "production" ? ".cribly.in" : undefined);
 }
 
 export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
