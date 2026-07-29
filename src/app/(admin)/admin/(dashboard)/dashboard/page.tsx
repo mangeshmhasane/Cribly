@@ -37,17 +37,6 @@ function formatStatus(status: string) {
 
 export default async function AdminDashboardPage() {
   const dashboard = await getAdminDashboardData();
-
-  if (!dashboard) {
-    return (
-      <PageHeader
-        eyebrow="Admin dashboard"
-        title="Dashboard"
-        description="No active admin user is available for this session."
-      />
-    );
-  }
-
   const { stats } = dashboard;
   const actionCount = stats.pendingProperties + stats.pendingOwners + stats.newLeads;
 

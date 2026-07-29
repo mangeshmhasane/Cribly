@@ -12,7 +12,7 @@ import {
   parseAdminLeadFilters,
   type AdminLeadSearchParamsInput,
 } from "@/features/admin/leads/search-params";
-import { getCurrentAdminUser } from "@/server/auth/current-admin";
+import { requireCurrentAdminUser } from "@/server/auth/current-admin";
 
 type AdminLeadsPageProps = {
   searchParams?: Promise<AdminLeadSearchParamsInput>;
@@ -20,8 +20,8 @@ type AdminLeadsPageProps = {
 
 export default async function AdminLeadsPage({ searchParams }: AdminLeadsPageProps) {
   const filters = parseAdminLeadFilters((await searchParams) ?? {});
-  const admin = await getCurrentAdminUser();
-  const leads = admin ? await getAdminLeads(filters) : [];
+  await requireCurrentAdminUser();
+  const leads = await getAdminLeads(filters);
   const newLeads = leads.filter((lead) => lead.status === "NEW").length;
   const contactedLeads = leads.filter((lead) => lead.status === "CONTACTED").length;
   const visitLeads = leads.filter((lead) => lead.status === "VISIT_SCHEDULED").length;
@@ -95,31 +95,21 @@ export default async function AdminLeadsPage({ searchParams }: AdminLeadsPagePro
         />
       </section>
 
-      {admin ? (
-        <SectionCard
-          title="Lead operations"
-          description="Search, assign, update status, and open individual lead details."
-          action={
-            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              <Route className="h-3.5 w-3.5" aria-hidden="true" />
-              {leads.length} results
-            </span>
-          }
-        >
-          <div className="grid gap-4">
-            <AdminLeadFilters filters={filters} resultCount={leads.length} />
-            <AdminLeadTable leads={leads} />
-          </div>
-        </SectionCard>
-      ) : (
-        <div className="rounded-lg border bg-card p-6">
-          <h2 className="text-lg font-semibold">Admin user required</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            No active admin user is available for this session. Add an admin user or set
-            DEV_ADMIN_USER_ID while auth is pending.
-          </p>
+      <SectionCard
+        title="Lead operations"
+        description="Search, assign, update status, and open individual lead details."
+        action={
+          <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            <Route className="h-3.5 w-3.5" aria-hidden="true" />
+            {leads.length} results
+          </span>
+        }
+      >
+        <div className="grid gap-4">
+          <AdminLeadFilters filters={filters} resultCount={leads.length} />
+          <AdminLeadTable leads={leads} />
         </div>
-      )}
+      </SectionCard>
     </div>
   );
 }

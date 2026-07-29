@@ -1,9 +1,9 @@
 import "server-only";
 import { db } from "@/server/db";
-import { getCurrentAdminUser } from "@/server/auth/current-admin";
+import { requireCurrentAdminUser } from "@/server/auth/current-admin";
 import { getOwnerBillingNotifications } from "@/features/owner/packages/package-plans";
 
-export type AdminDashboardData = NonNullable<Awaited<ReturnType<typeof getAdminDashboardData>>>;
+export type AdminDashboardData = Awaited<ReturnType<typeof getAdminDashboardData>>;
 
 function getStartOfToday() {
   const today = new Date();
@@ -12,11 +12,7 @@ function getStartOfToday() {
 }
 
 export async function getAdminDashboardData() {
-  const admin = await getCurrentAdminUser();
-
-  if (!admin) {
-    return null;
-  }
+  const admin = await requireCurrentAdminUser();
 
   const startOfToday = getStartOfToday();
   const now = new Date();

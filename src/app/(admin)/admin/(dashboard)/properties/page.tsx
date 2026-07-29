@@ -13,16 +13,16 @@ import {
   parseAdminPropertyFilters,
   type AdminPropertySearchParamsInput,
 } from "@/features/admin/properties/search-params";
-import { getCurrentAdminUser } from "@/server/auth/current-admin";
+import { requireCurrentAdminUser } from "@/server/auth/current-admin";
 
 type AdminPropertiesPageProps = {
   searchParams: Promise<AdminPropertySearchParamsInput>;
 };
 
 export default async function AdminPropertiesPage({ searchParams }: AdminPropertiesPageProps) {
-  const admin = await getCurrentAdminUser();
+  await requireCurrentAdminUser();
   const filters = parseAdminPropertyFilters(await searchParams);
-  const properties = admin ? await getAdminProperties(filters) : [];
+  const properties = await getAdminProperties(filters);
   const pendingProperties = properties.filter((property) => property.status === "PENDING_REVIEW").length;
   const approvedProperties = properties.filter((property) => property.status === "APPROVED").length;
   const rejectedProperties = properties.filter((property) => property.status === "REJECTED").length;
@@ -97,31 +97,21 @@ export default async function AdminPropertiesPage({ searchParams }: AdminPropert
         />
       </section>
 
-      {admin ? (
-        <SectionCard
-          title="Property & listing management"
-          description="Filter supply, review status, and open the listing command panel."
-          action={
-            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-              <Home className="h-3.5 w-3.5" aria-hidden="true" />
-              {properties.length} results
-            </span>
-          }
-        >
-          <div className="grid gap-4">
-            <AdminPropertyFilters filters={filters} resultCount={properties.length} />
-            <AdminPropertyTable properties={properties} />
-          </div>
-        </SectionCard>
-      ) : (
-        <div className="rounded-lg border bg-card p-6">
-          <h2 className="text-lg font-semibold">Admin user required</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            No active admin user is available for this session. Add an admin user or set
-            DEV_ADMIN_USER_ID while auth is pending.
-          </p>
+      <SectionCard
+        title="Property & listing management"
+        description="Filter supply, review status, and open the listing command panel."
+        action={
+          <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            <Home className="h-3.5 w-3.5" aria-hidden="true" />
+            {properties.length} results
+          </span>
+        }
+      >
+        <div className="grid gap-4">
+          <AdminPropertyFilters filters={filters} resultCount={properties.length} />
+          <AdminPropertyTable properties={properties} />
         </div>
-      )}
+      </SectionCard>
     </div>
   );
 }
