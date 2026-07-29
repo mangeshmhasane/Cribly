@@ -96,9 +96,8 @@ function getAuthCookieDomain() {
 export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
   const token = createSessionToken({ role, subjectId });
   const options = getActiveCookieOptions();
-  const hostOnlyOptions = options.domain ? withoutDomain(options) : null;
 
-  const updates = [
+  return [
     {
       name: ROLE_SESSION_COOKIE_NAMES[role],
       value: token,
@@ -110,23 +109,6 @@ export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
       options,
     },
   ];
-
-  if (hostOnlyOptions) {
-    updates.push(
-      {
-        name: ROLE_SESSION_COOKIE_NAMES[role],
-        value: token,
-        options: hostOnlyOptions,
-      },
-      {
-        name: SESSION_COOKIE_NAME,
-        value: token,
-        options: hostOnlyOptions,
-      },
-    );
-  }
-
-  return updates;
 }
 
 export function getClearedSessionCookieUpdates(role?: SessionRole) {
@@ -170,30 +152,40 @@ export async function readSession(role?: SessionRole): Promise<SessionPayload | 
   const cookieStore = await cookies();
 
   if (role) {
-    const roleSession = parseSessionToken(
-      cookieStore.get(ROLE_SESSION_COOKIE_NAMES[role])?.value,
-    );
+    const roleSessions = cookieStore
+      .getAll(ROLE_SESSION_COOKIE_NAMES[role])
+      .map((cookie) => parseSessionToken(cookie.value));
+    const roleSession = roleSessions.find((session) => session?.role === role);
 
     if (roleSession?.role === role) {
       return roleSession;
     }
 
-    const legacySession = parseSessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+    const legacySessions = cookieStore
+      .getAll(SESSION_COOKIE_NAME)
+      .map((cookie) => parseSessionToken(cookie.value));
+    const legacySession = legacySessions.find((session) => session?.role === role);
 
     return legacySession?.role === role ? legacySession : null;
   }
 
   for (const sessionRole of ["admin", "owner", "user"] as const) {
-    const session = parseSessionToken(
-      cookieStore.get(ROLE_SESSION_COOKIE_NAMES[sessionRole])?.value,
-    );
+    const session = cookieStore
+      .getAll(ROLE_SESSION_COOKIE_NAMES[sessionRole])
+      .map((cookie) => parseSessionToken(cookie.value))
+      .find((payload) => payload?.role === sessionRole);
 
     if (session?.role === sessionRole) {
       return session;
     }
   }
 
-  return parseSessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  return (
+    cookieStore
+      .getAll(SESSION_COOKIE_NAME)
+      .map((cookie) => parseSessionToken(cookie.value))
+      .find(Boolean) ?? null
+  );
 }
 
 export async function setSessionCookie(role: SessionRole, subjectId: string) {
