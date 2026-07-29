@@ -55,7 +55,7 @@ export async function loginOwnerAction(
       lastLoginAt: new Date(),
     },
   });
-  await clearSessionCookie();
+  await clearSessionCookie("owner");
   await setSessionCookie("owner", user.ownerProfile.id);
 
   redirect("/owner/dashboard");
@@ -145,7 +145,7 @@ export async function signupOwnerAction(
     };
   }
 
-  await clearSessionCookie();
+  await clearSessionCookie("owner");
   await setSessionCookie("owner", owner.ownerProfile.id);
 
   redirect("/owner/dashboard");
@@ -183,7 +183,7 @@ export async function loginAdminAction(
       lastLoginAt: new Date(),
     },
   });
-  await clearSessionCookie();
+  await clearSessionCookie("admin");
   await setSessionCookie("admin", admin.id);
 
   redirect("/admin/dashboard");

@@ -85,7 +85,7 @@ export async function verifyUserOtpAction(
         lastLoginAt: new Date(),
       },
     });
-    await clearSessionCookie();
+    await clearSessionCookie("user");
     await setSessionCookie("user", existingUser.id);
     revalidatePath("/");
 
@@ -140,7 +140,7 @@ export async function completeUserProfileAction(
     },
   });
 
-  await clearSessionCookie();
+  await clearSessionCookie("user");
   await setSessionCookie("user", user.id);
   revalidatePath("/");
 

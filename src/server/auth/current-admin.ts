@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { hasAdminPermission, type AdminPermission } from "./permissions";
 
 export async function getCurrentAdminUser() {
-  const session = await readSession();
+  const session = await readSession("admin");
 
   if (session?.role === "admin") {
     return db.adminUser.findUnique({

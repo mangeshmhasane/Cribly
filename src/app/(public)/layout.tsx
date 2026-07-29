@@ -5,7 +5,7 @@ import { readSession } from "@/server/auth/session";
 import { db } from "@/server/db";
 
 export default async function PublicLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const session = await readSession();
+  const session = await readSession("user");
   const user =
     session?.role === "user"
       ? await db.user.findUnique({

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clearSessionCookie } from "@/server/auth/session";
+import { clearSessionCookie, type SessionRole } from "@/server/auth/session";
 
 function getSafeRedirectPath(request: Request) {
   const url = new URL(request.url);
@@ -13,9 +13,16 @@ function getSafeRedirectPath(request: Request) {
 }
 
 async function logout(request: Request) {
-  await clearSessionCookie();
+  const nextPath = getSafeRedirectPath(request);
+  const role: SessionRole = nextPath.startsWith("/admin")
+    ? "admin"
+    : nextPath.startsWith("/owner")
+      ? "owner"
+      : "user";
 
-  return NextResponse.redirect(new URL(getSafeRedirectPath(request), request.url));
+  await clearSessionCookie(role);
+
+  return NextResponse.redirect(new URL(nextPath, request.url));
 }
 
 export async function GET(request: Request) {

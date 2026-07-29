@@ -10,6 +10,11 @@ type SessionPayload = {
 };
 
 const SESSION_COOKIE_NAME = "pg_finder_session";
+const ROLE_SESSION_COOKIE_NAMES: Record<SessionRole, string> = {
+  user: "cribly_user_session",
+  owner: "cribly_owner_session",
+  admin: "cribly_admin_session",
+};
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getSecret() {
@@ -45,10 +50,7 @@ export function createSessionToken(payload: SessionPayload) {
   return `${value}.${sign(value)}`;
 }
 
-export async function readSession(): Promise<SessionPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-
+function parseSessionToken(token: string | undefined): SessionPayload | null {
   if (!token) {
     return null;
   }
@@ -72,21 +74,46 @@ export async function readSession(): Promise<SessionPayload | null> {
   }
 }
 
+export async function readSession(role?: SessionRole): Promise<SessionPayload | null> {
+  const cookieStore = await cookies();
+
+  if (role) {
+    const roleSession = parseSessionToken(
+      cookieStore.get(ROLE_SESSION_COOKIE_NAMES[role])?.value,
+    );
+
+    if (roleSession?.role === role) {
+      return roleSession;
+    }
+
+    const legacySession = parseSessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+
+    return legacySession?.role === role ? legacySession : null;
+  }
+
+  for (const sessionRole of ["admin", "owner", "user"] as const) {
+    const session = parseSessionToken(
+      cookieStore.get(ROLE_SESSION_COOKIE_NAMES[sessionRole])?.value,
+    );
+
+    if (session?.role === sessionRole) {
+      return session;
+    }
+  }
+
+  return parseSessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+}
+
 export async function setSessionCookie(role: SessionRole, subjectId: string) {
   const cookieStore = await cookies();
 
-  cookieStore.set(SESSION_COOKIE_NAME, createSessionToken({ role, subjectId }), {
+  cookieStore.set(ROLE_SESSION_COOKIE_NAMES[role], createSessionToken({ role, subjectId }), {
     httpOnly: true,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
-}
-
-export async function clearSessionCookie() {
-  const cookieStore = await cookies();
-
   cookieStore.set(SESSION_COOKIE_NAME, "", {
     expires: new Date(0),
     httpOnly: true,
@@ -95,4 +122,31 @@ export async function clearSessionCookie() {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
   });
+}
+
+function clearCookie(cookieStore: Awaited<ReturnType<typeof cookies>>, name: string) {
+  cookieStore.set(name, "", {
+    expires: new Date(0),
+    httpOnly: true,
+    maxAge: 0,
+    path: "/",
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+
+export async function clearSessionCookie(role?: SessionRole) {
+  const cookieStore = await cookies();
+
+  if (role) {
+    clearCookie(cookieStore, ROLE_SESSION_COOKIE_NAMES[role]);
+    clearCookie(cookieStore, SESSION_COOKIE_NAME);
+    return;
+  }
+
+  clearCookie(cookieStore, SESSION_COOKIE_NAME);
+
+  for (const cookieName of Object.values(ROLE_SESSION_COOKIE_NAMES)) {
+    clearCookie(cookieStore, cookieName);
+  }
 }
