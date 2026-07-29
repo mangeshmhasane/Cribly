@@ -5,19 +5,12 @@ import { revalidatePath } from "next/cache";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { hashPassword } from "@/server/auth/password";
 import { db } from "@/server/db";
-import {
-  calculatePackageAmount,
-  getPlanExpiryDate,
-  ownerPackagePlanConfig,
-} from "@/features/owner/packages/package-plans";
 import { createOwnerNotification } from "@/features/notifications/server";
 import { requiredOwnerDocumentTypes } from "@/features/owner/profile/document-labels";
 import {
   adminExtendOwnerPlanSchema,
-  adminMarkOwnerPaymentPaidSchema,
   adminOwnerControlsSchema,
   adminOwnerDocumentReviewSchema,
-  adminRenewOwnerPlanSchema,
   adminUpdateOwnerPaymentStatusSchema,
   createAdminOwnerSchema,
 } from "./validation";
@@ -32,10 +25,6 @@ function getText(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
-function buildReceiptNumber(prefix = "ADM") {
-  return `CRB-${prefix}-${Date.now().toString(36).toUpperCase()}`;
-}
-
 function revalidateOwnerCommercialPaths(ownerId: string) {
   revalidatePath("/admin/dashboard");
   revalidatePath("/admin/modules/revenue");
@@ -47,6 +36,7 @@ function revalidateOwnerCommercialPaths(ownerId: string) {
   revalidatePath("/owner/dashboard");
   revalidatePath("/owner/packages");
   revalidatePath("/owner/payments");
+  revalidatePath("/owner/subscription");
   revalidatePath("/owner/profile");
 }
 
@@ -471,190 +461,6 @@ export async function reviewAdminOwnerDocument(
   };
 }
 
-export async function markOwnerPlanPaymentPaid(
-  _previousState: AdminOwnerActionState,
-  formData: FormData,
-): Promise<AdminOwnerActionState> {
-  const admin = await getCurrentAdminUser();
-
-  if (!admin) {
-    return {
-      ok: false,
-      message: "No active admin user is available for this session.",
-    };
-  }
-
-  const parsed = adminMarkOwnerPaymentPaidSchema.safeParse({
-    paymentId: getText(formData, "paymentId"),
-    manualPaymentMethod: getText(formData, "manualPaymentMethod"),
-    paymentReference: getText(formData, "paymentReference"),
-    adminNote: getText(formData, "adminNote"),
-  });
-
-  if (!parsed.success) {
-    return {
-      ok: false,
-      message: parsed.error.flatten().formErrors[0] ?? "Please check payment details.",
-    };
-  }
-
-  const payment = await db.ownerPlanPayment.findUnique({
-    where: {
-      id: parsed.data.paymentId,
-    },
-    select: {
-      id: true,
-      ownerId: true,
-      packageRequestId: true,
-      purchaseType: true,
-      quantity: true,
-      plan: true,
-      billingCycle: true,
-      baseAmount: true,
-      discountType: true,
-      discountValue: true,
-      discountAmount: true,
-      finalAmount: true,
-      status: true,
-      owner: {
-        select: {
-          planExpiresAt: true,
-        },
-      },
-    },
-  });
-
-  if (!payment) {
-    return {
-      ok: false,
-      message: "Payment record not found.",
-    };
-  }
-
-  if (payment.status !== "PENDING") {
-    return {
-      ok: false,
-      message: "Only pending payments can be marked as paid.",
-    };
-  }
-
-  const paidAt = new Date();
-  const planConfig = ownerPackagePlanConfig[payment.plan];
-  const expiresAt =
-    payment.purchaseType === "PLAN"
-      ? getPlanExpiryDate(paidAt, payment.billingCycle)
-      : payment.purchaseType === "EXTRA_PROPERTY"
-        ? payment.owner.planExpiresAt
-        : null;
-
-  await db.$transaction(async (tx) => {
-    await tx.ownerPlanPayment.update({
-      where: {
-        id: payment.id,
-      },
-      data: {
-        status: "PAID",
-        manualPaymentMethod: parsed.data.manualPaymentMethod,
-        paymentReference: parsed.data.paymentReference,
-        adminNote: parsed.data.adminNote ?? "Manual payment marked paid by admin.",
-        paidAt,
-        expiresAt,
-        markedById: admin.id,
-      },
-    });
-
-    if (payment.purchaseType === "PLAN" && payment.packageRequestId) {
-      await tx.ownerPackageRequest.update({
-        where: {
-          id: payment.packageRequestId,
-        },
-        data: {
-          status: "APPROVED",
-          billingCycle: payment.billingCycle,
-          baseAmount: payment.baseAmount,
-          discountType: payment.discountType,
-          discountValue: payment.discountValue,
-          discountAmount: payment.discountAmount,
-          finalAmount: payment.finalAmount,
-          startsAt: paidAt,
-          expiresAt,
-          adminNote: parsed.data.adminNote ?? "Payment received and package activated.",
-          reviewedById: admin.id,
-          reviewedAt: paidAt,
-        },
-      });
-    }
-
-    if (payment.purchaseType === "PLAN") {
-      await tx.ownerProfile.update({
-        where: {
-          id: payment.ownerId,
-        },
-        data: {
-          plan: payment.plan,
-          propertyLimit: planConfig.propertyLimit,
-          whatsappLeadAccess: planConfig.whatsappLeadAccess,
-          leadExportAccess: planConfig.leadExportAccess,
-          billingCycle: payment.billingCycle,
-          planBaseAmount: payment.baseAmount,
-          planDiscountAmount: payment.discountAmount,
-          planFinalAmount: payment.finalAmount,
-          discountType: payment.discountType,
-          discountValue: payment.discountValue,
-          discountNote: parsed.data.adminNote ?? null,
-          planStartedAt: paidAt,
-          planExpiresAt: expiresAt,
-        },
-      });
-    }
-
-    if (payment.purchaseType === "EXTRA_PROPERTY") {
-      await tx.ownerProfile.update({
-        where: {
-          id: payment.ownerId,
-        },
-        data: {
-          propertyLimit: {
-            increment: Math.max(payment.quantity, 1),
-          },
-        },
-      });
-    }
-
-    await tx.auditLog.create({
-      data: {
-        actorType: "ADMIN",
-        actorId: admin.id,
-        adminUserId: admin.id,
-        action: "OWNER_PLAN_PAYMENT_MARKED_PAID",
-        entityType: "OwnerPlanPayment",
-        entityId: payment.id,
-        metadata: {
-          ownerId: payment.ownerId,
-          packageRequestId: payment.packageRequestId,
-          purchaseType: payment.purchaseType,
-          quantity: payment.quantity,
-          plan: payment.plan,
-          billingCycle: payment.billingCycle,
-          finalAmount: payment.finalAmount,
-        },
-      },
-    });
-  });
-
-  revalidateOwnerCommercialPaths(payment.ownerId);
-
-  return {
-    ok: true,
-    message:
-      payment.purchaseType === "PLAN"
-        ? "Payment marked paid and owner plan activated."
-        : payment.purchaseType === "EXTRA_PROPERTY"
-          ? "Payment marked paid and extra property slot activated."
-          : "Payment marked paid for PG verification inspection.",
-  };
-}
-
 export async function updateOwnerPlanPaymentStatus(
   _previousState: AdminOwnerActionState,
   formData: FormData,
@@ -768,141 +574,6 @@ export async function updateOwnerPlanPaymentStatus(
   return {
     ok: true,
     message: `Payment marked ${parsed.data.status.toLowerCase()}.`,
-  };
-}
-
-export async function renewOwnerPlanManually(
-  _previousState: AdminOwnerActionState,
-  formData: FormData,
-): Promise<AdminOwnerActionState> {
-  const admin = await getCurrentAdminUser();
-
-  if (!admin) {
-    return {
-      ok: false,
-      message: "No active admin user is available for this session.",
-    };
-  }
-
-  const parsed = adminRenewOwnerPlanSchema.safeParse({
-    ownerId: getText(formData, "ownerId"),
-    plan: getText(formData, "plan"),
-    billingCycle: getText(formData, "billingCycle"),
-    discountType: getText(formData, "discountType"),
-    discountValue: getText(formData, "discountValue"),
-    adminNote: getText(formData, "adminNote"),
-  });
-
-  if (!parsed.success) {
-    const flattened = parsed.error.flatten();
-    const fieldMessage = Object.values(flattened.fieldErrors).flat()[0];
-
-    return {
-      ok: false,
-      message: fieldMessage ?? flattened.formErrors[0] ?? "Please check renewal details.",
-    };
-  }
-
-  const owner = await db.ownerProfile.findUnique({
-    where: {
-      id: parsed.data.ownerId,
-    },
-    select: {
-      id: true,
-      plan: true,
-      propertyLimit: true,
-      planExpiresAt: true,
-    },
-  });
-
-  if (!owner) {
-    return {
-      ok: false,
-      message: "Owner not found.",
-    };
-  }
-
-  const planConfig = ownerPackagePlanConfig[parsed.data.plan];
-  const amount = calculatePackageAmount({
-    plan: parsed.data.plan,
-    billingCycle: parsed.data.billingCycle,
-    discountType: parsed.data.discountType,
-    discountValue: parsed.data.discountValue,
-  });
-  const paidAt = new Date();
-  const expiresAt = getPlanExpiryDate(paidAt, parsed.data.billingCycle);
-
-  await db.$transaction(async (tx) => {
-    const payment = await tx.ownerPlanPayment.create({
-      data: {
-        ownerId: owner.id,
-        purchaseType: "PLAN",
-        plan: parsed.data.plan,
-        billingCycle: parsed.data.billingCycle,
-        baseAmount: amount.baseAmount,
-        discountType: parsed.data.discountType,
-        discountValue: parsed.data.discountValue,
-        discountAmount: amount.discountAmount,
-        finalAmount: amount.finalAmount,
-        status: "PAID",
-        provider: "MANUAL",
-        receiptNumber: buildReceiptNumber("REN"),
-        adminNote: parsed.data.adminNote ?? "Manual renewal recorded by admin.",
-        paidAt,
-        expiresAt,
-        markedById: admin.id,
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    await tx.ownerProfile.update({
-      where: {
-        id: owner.id,
-      },
-      data: {
-        plan: parsed.data.plan,
-        propertyLimit: planConfig.propertyLimit,
-        whatsappLeadAccess: planConfig.whatsappLeadAccess,
-        leadExportAccess: planConfig.leadExportAccess,
-        billingCycle: parsed.data.billingCycle,
-        planBaseAmount: amount.baseAmount,
-        planDiscountAmount: amount.discountAmount,
-        planFinalAmount: amount.finalAmount,
-        discountType: parsed.data.discountType,
-        discountValue: parsed.data.discountValue,
-        discountNote: parsed.data.adminNote ?? null,
-        planStartedAt: paidAt,
-        planExpiresAt: expiresAt,
-      },
-    });
-
-    await tx.auditLog.create({
-      data: {
-        actorType: "ADMIN",
-        actorId: admin.id,
-        adminUserId: admin.id,
-        action: "OWNER_PLAN_RENEWED_MANUALLY",
-        entityType: "OwnerPlanPayment",
-        entityId: payment.id,
-        metadata: {
-          ownerId: owner.id,
-          previousPlan: owner.plan,
-          previousPlanExpiresAt: owner.planExpiresAt,
-          nextPlan: parsed.data.plan,
-          billingCycle: parsed.data.billingCycle,
-          finalAmount: amount.finalAmount,
-        },
-      },
-    });
-  });
-
-  revalidateOwnerCommercialPaths(owner.id);
-
-  return {
-    ok: true,
-    message: "Manual renewal saved and owner plan activated.",
   };
 }
 

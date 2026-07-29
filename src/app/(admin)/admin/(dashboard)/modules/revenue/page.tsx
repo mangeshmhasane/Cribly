@@ -128,7 +128,7 @@ export default async function AdminRevenueModulePage() {
               href="/admin/owners/package-requests"
               className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
             >
-              Review package requests
+              Subscription approvals
             </Link>
             <Link
               href="/admin/payments"
@@ -180,9 +180,9 @@ export default async function AdminRevenueModulePage() {
           tone={data.stats.pendingPayments > 0 ? "amber" : "slate"}
         />
         <MetricCard
-          label="Package requests"
+          label="Subscription approvals"
           value={data.stats.pendingPackageRequests}
-          helper={`${data.stats.packageRequests} total requests`}
+          helper={`${data.stats.packageRequests} total approvals`}
           icon={PackageCheck}
           tone={data.stats.pendingPackageRequests > 0 ? "amber" : "blue"}
         />
@@ -204,8 +204,8 @@ export default async function AdminRevenueModulePage() {
 
       <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <SectionCard
-          title="Pending package approvals"
-          description="Upgrade, renewal, and billing-cycle requests waiting for admin pricing decision."
+          title="Pending subscription approvals"
+          description="Upgrade, renewal, and billing-cycle approvals waiting for admin pricing decision."
           action={
             <Link href="/admin/owners/package-requests" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
               Open all
@@ -247,15 +247,15 @@ export default async function AdminRevenueModulePage() {
             ))}
             {data.pendingRequests.length === 0 ? (
               <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
-                No pending package requests right now.
+                No pending subscription approvals right now.
               </p>
             ) : null}
           </div>
         </SectionCard>
 
         <SectionCard
-          title="Pending payment confirmations"
-          description="Manual payments where owner invoice/payment reference needs finance review."
+          title="Pending Razorpay invoices"
+          description="Owner invoices awaiting Razorpay checkout or webhook/browser payment confirmation."
           action={
             <Link href="/admin/payments?status=PENDING" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
               Payment desk
@@ -282,15 +282,14 @@ export default async function AdminRevenueModulePage() {
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">
                   {payment.paymentReference
-                    ? `Reference: ${payment.paymentReference}`
+                    ? `Gateway reference: ${payment.paymentReference}`
                     : `Created ${formatDate(payment.createdAt)}`}
-                  {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
                 </p>
               </Link>
             ))}
             {data.pendingPayments.length === 0 ? (
               <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
-                No pending payment confirmations right now.
+                No pending Razorpay payments right now.
               </p>
             ) : null}
           </div>
@@ -332,7 +331,7 @@ export default async function AdminRevenueModulePage() {
             ))}
             {data.planRevenue.length === 0 ? (
               <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
-                Paid revenue by plan will appear after payment confirmation.
+                Paid revenue by plan will appear after Razorpay payment confirmation.
               </p>
             ) : null}
           </div>
@@ -479,7 +478,7 @@ export default async function AdminRevenueModulePage() {
             {
               label: "Pending approval queue",
               value: data.stats.pendingPackageRequests,
-              helper: "Package requests waiting for admin",
+              helper: "Subscription approvals waiting for admin",
               ok: data.stats.pendingPackageRequests <= 5,
             },
             {

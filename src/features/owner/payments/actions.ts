@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { OwnerPaymentStatus } from "@prisma/client";
 import { z } from "zod";
 import {
   getOwnerAddOnAmount,
@@ -25,22 +26,6 @@ export type OwnerPaymentActionState = {
   message: string;
 };
 
-const submitManualPaymentSchema = z.object({
-  paymentId: z.string().min(1),
-  manualPaymentMethod: z.enum(["UPI", "BANK_TRANSFER", "CASH", "OTHER"]),
-  paymentReference: z
-    .string()
-    .trim()
-    .min(3, "Enter UTR, transaction ID, receipt number, or reference.")
-    .max(120, "Payment reference should be 120 characters or less."),
-  ownerPaymentNote: z
-    .string()
-    .trim()
-    .max(300, "Payment note should be 300 characters or less.")
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : undefined)),
-});
-
 const requestAddOnPaymentSchema = z.object({
   addOnType: z.enum(["PG_VERIFICATION", "EXTRA_PROPERTY"]),
 });
@@ -56,6 +41,8 @@ const verifyRazorpayPaymentSchema = z.object({
   razorpaySignature: z.string().min(1),
 });
 
+const retryablePaymentStatuses: OwnerPaymentStatus[] = ["PENDING", "FAILED", "CANCELLED", "EXPIRED"];
+
 function getText(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
@@ -68,92 +55,13 @@ function buildReceiptNumber(prefix = "OWN") {
 function revalidateOwnerPaymentPaths(ownerId: string) {
   revalidatePath("/owner/payments");
   revalidatePath("/owner/packages");
+  revalidatePath("/owner/subscription");
   revalidatePath("/owner/dashboard");
   revalidatePath("/owner/profile");
   revalidatePath("/admin/payments");
   revalidatePath("/admin/modules/revenue");
   revalidatePath("/admin/owners/package-requests");
   revalidatePath(`/admin/owners/${ownerId}`);
-}
-
-export async function submitOwnerManualPaymentReference(
-  _previousState: OwnerPaymentActionState,
-  formData: FormData,
-): Promise<OwnerPaymentActionState> {
-  const owner = await getCurrentOwnerProfile();
-
-  if (!owner) {
-    return {
-      ok: false,
-      message: "No active owner profile is available for this session.",
-    };
-  }
-
-  const parsed = submitManualPaymentSchema.safeParse({
-    paymentId: getText(formData, "paymentId"),
-    manualPaymentMethod: getText(formData, "manualPaymentMethod"),
-    paymentReference: getText(formData, "paymentReference"),
-    ownerPaymentNote: getText(formData, "ownerPaymentNote"),
-  });
-
-  if (!parsed.success) {
-    const flattened = parsed.error.flatten();
-    const fieldMessage = Object.values(flattened.fieldErrors).flat()[0];
-
-    return {
-      ok: false,
-      message: fieldMessage ?? flattened.formErrors[0] ?? "Please check payment details.",
-    };
-  }
-
-  const payment = await db.ownerPlanPayment.findFirst({
-    where: {
-      id: parsed.data.paymentId,
-      ownerId: owner.id,
-    },
-    select: {
-      id: true,
-      status: true,
-    },
-  });
-
-  if (!payment) {
-    return {
-      ok: false,
-      message: "Payment record not found.",
-    };
-  }
-
-  if (payment.status !== "PENDING") {
-    return {
-      ok: false,
-      message: "Only pending invoices can be updated by owner.",
-    };
-  }
-
-  await db.ownerPlanPayment.update({
-    where: {
-      id: payment.id,
-    },
-    data: {
-      manualPaymentMethod: parsed.data.manualPaymentMethod,
-      paymentReference: parsed.data.paymentReference,
-      ownerPaymentNote: parsed.data.ownerPaymentNote ?? null,
-      paymentSubmittedAt: new Date(),
-    },
-  });
-
-  revalidatePath("/owner/payments");
-  revalidatePath("/owner/packages");
-  revalidatePath("/owner/dashboard");
-  revalidatePath("/admin/payments");
-  revalidatePath("/admin/owners/package-requests");
-  revalidatePath(`/admin/owners/${owner.id}`);
-
-  return {
-    ok: true,
-    message: "Payment reference submitted. CRIBLY admin will verify and activate your plan.",
-  };
 }
 
 export async function requestOwnerAddOnPayment(formData: FormData) {
@@ -205,7 +113,7 @@ export async function requestOwnerAddOnPayment(formData: FormData) {
       discountAmount: 0,
       finalAmount: amount,
       status: "PENDING",
-      provider: "MANUAL",
+      provider: "RAZORPAY",
       receiptNumber: buildReceiptNumber(parsed.data.addOnType === "PG_VERIFICATION" ? "VRF" : "EXT"),
       adminNote: `${getOwnerAddOnLabel(parsed.data.addOnType)} invoice created by owner.`,
     },
@@ -243,7 +151,7 @@ export async function createOwnerRazorpayOrder(
   if (!isRazorpayConfigured()) {
     return {
       ok: false,
-      message: "Razorpay keys are not configured yet. Use manual payment for now.",
+      message: "Razorpay keys are not configured yet. Please contact CRIBLY support.",
     };
   }
 
@@ -280,15 +188,15 @@ export async function createOwnerRazorpayOrder(
     };
   }
 
-  if (payment.status !== "PENDING") {
+  if (!retryablePaymentStatuses.includes(payment.status)) {
     return {
       ok: false,
-      message: "Only pending invoices can be paid online.",
+      message: "This invoice cannot be paid again.",
     };
   }
 
   const receiptNumber = payment.receiptNumber ?? buildReceiptNumber("RZP");
-  let orderId = payment.providerOrderId;
+  let orderId = payment.status === "PENDING" ? payment.providerOrderId : null;
 
   if (!orderId) {
     try {
@@ -305,7 +213,7 @@ export async function createOwnerRazorpayOrder(
     } catch {
       return {
         ok: false,
-        message: "Unable to create Razorpay order. Please use manual payment for now.",
+        message: "Unable to create Razorpay order. Please try again.",
       };
     }
   }
@@ -316,7 +224,12 @@ export async function createOwnerRazorpayOrder(
     },
     data: {
       provider: "RAZORPAY",
+      status: "PENDING",
       providerOrderId: orderId,
+      providerPaymentId: null,
+      providerSignature: null,
+      paymentReference: null,
+      paymentSubmittedAt: null,
       receiptNumber,
     },
   });

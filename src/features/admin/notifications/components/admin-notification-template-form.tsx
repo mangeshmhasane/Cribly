@@ -91,7 +91,7 @@ export function AdminNotificationTemplateForm({ template }: { template: Template
             name="ctaUrl"
             defaultValue={template.ctaUrl ?? ""}
             className="h-10 rounded-md border bg-card px-3 outline-none focus:ring-2 focus:ring-ring"
-            placeholder="/owner/packages#request-package"
+            placeholder="/owner/subscription#choose-plan"
           />
         </label>
       </div>

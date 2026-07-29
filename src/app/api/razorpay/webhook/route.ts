@@ -29,6 +29,7 @@ function revalidatePaymentPaths(ownerId: string) {
   revalidatePath("/admin/dashboard");
   revalidatePath("/owner/payments");
   revalidatePath("/owner/packages");
+  revalidatePath("/owner/subscription");
   revalidatePath("/owner/dashboard");
   revalidatePath(`/admin/owners/${ownerId}`);
 }

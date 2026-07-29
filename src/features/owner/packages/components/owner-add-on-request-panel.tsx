@@ -45,7 +45,7 @@ export function OwnerAddOnRequestPanel({
       <p className="text-sm font-semibold text-primary">Optional add-ons</p>
       <h3 className="mt-1 text-xl font-semibold">Buy only when you need it.</h3>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        These create separate pending invoices. Pay manually today, or use Razorpay once keys are connected.
+        Choose an add-on, pay online through Razorpay, and CRIBLY will activate it after payment.
       </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {addOns.map((addOn) => {
@@ -69,7 +69,7 @@ export function OwnerAddOnRequestPanel({
                   <form action={requestOwnerAddOnPayment} className="mt-4">
                     <input type="hidden" name="addOnType" value={addOn.type} />
                     <Button type="submit" size="sm" variant="outline" disabled={disabled}>
-                      {hasPendingInvoice ? "Invoice pending" : "Request invoice"}
+                      {hasPendingInvoice ? "Payment pending" : "Buy add-on"}
                     </Button>
                   </form>
                 </div>

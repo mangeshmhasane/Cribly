@@ -31,11 +31,12 @@
     "zod": "latest"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "latest",
+    "@playwright/test": "^1.62.0",
     "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "@eslint/eslintrc": "latest",
     "dotenv": "^16.6.1",
     "eslint": "latest",
     "eslint-config-next": "latest",

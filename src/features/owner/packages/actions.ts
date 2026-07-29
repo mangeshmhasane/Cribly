@@ -27,10 +27,6 @@ function getText(formData: FormData, key: string) {
   return typeof value === "string" ? value : "";
 }
 
-function buildReceiptNumber() {
-  return `CRB-${Date.now().toString(36).toUpperCase()}`;
-}
-
 export async function requestOwnerPackageUpgrade(
   _previousState: OwnerPackageActionState,
   formData: FormData,
@@ -53,7 +49,7 @@ export async function requestOwnerPackageUpgrade(
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.flatten().formErrors[0] ?? "Please check package request.",
+      message: parsed.error.flatten().formErrors[0] ?? "Please check subscription approval details.",
     };
   }
 
@@ -62,7 +58,7 @@ export async function requestOwnerPackageUpgrade(
     if (parsed.data.billingCycle === ownerCycle) {
       return {
         ok: false,
-        message: "You are already on this package and billing cycle.",
+      message: "You are already on this subscription and billing cycle.",
       };
     }
   }
@@ -70,7 +66,7 @@ export async function requestOwnerPackageUpgrade(
   if (parsed.data.requestedPlan === "FREE") {
     return {
       ok: false,
-      message: "Free plan does not need an upgrade request.",
+      message: "Free plan does not need subscription approval.",
     };
   }
 
@@ -87,7 +83,25 @@ export async function requestOwnerPackageUpgrade(
   if (pendingRequest) {
     return {
       ok: false,
-      message: "You already have a pending package request.",
+      message: "You already have a pending subscription approval.",
+    };
+  }
+
+  const pendingPlanInvoice = await db.ownerPlanPayment.findFirst({
+    where: {
+      ownerId: owner.id,
+      purchaseType: "PLAN",
+      status: "PENDING",
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (pendingPlanInvoice) {
+    return {
+      ok: false,
+      message: "You already have a pending subscription invoice. Please pay it before choosing another plan.",
     };
   }
 
@@ -96,39 +110,21 @@ export async function requestOwnerPackageUpgrade(
     billingCycle: parsed.data.billingCycle,
   });
 
-  await db.$transaction(async (tx) => {
-    const request = await tx.ownerPackageRequest.create({
-      data: {
-        ownerId: owner.id,
-        currentPlan: owner.plan,
-        requestedPlan: parsed.data.requestedPlan,
-        billingCycle: parsed.data.billingCycle,
-        baseAmount: amount.baseAmount,
-        discountAmount: 0,
-        finalAmount: amount.finalAmount,
-        message: parsed.data.message,
-      },
-    });
-
-    await tx.ownerPlanPayment.create({
-      data: {
-        ownerId: owner.id,
-        packageRequestId: request.id,
-        purchaseType: "PLAN",
-        plan: parsed.data.requestedPlan,
-        billingCycle: parsed.data.billingCycle,
-        baseAmount: amount.baseAmount,
-        discountAmount: 0,
-        finalAmount: amount.finalAmount,
-        status: "PENDING",
-        provider: "MANUAL",
-        receiptNumber: buildReceiptNumber(),
-        adminNote: "Pending admin payment confirmation. Razorpay order can be attached later.",
-      },
-    });
+  await db.ownerPackageRequest.create({
+    data: {
+      ownerId: owner.id,
+      currentPlan: owner.plan,
+      requestedPlan: parsed.data.requestedPlan,
+      billingCycle: parsed.data.billingCycle,
+      baseAmount: amount.baseAmount,
+      discountAmount: 0,
+      finalAmount: amount.finalAmount,
+      message: parsed.data.message,
+    },
   });
 
   revalidatePath("/owner/packages");
+  revalidatePath("/owner/subscription");
   revalidatePath("/owner/profile");
   revalidatePath("/admin/modules/revenue");
   revalidatePath("/admin/owners/package-requests");
@@ -136,6 +132,6 @@ export async function requestOwnerPackageUpgrade(
 
   return {
     ok: true,
-    message: "Package request submitted for admin review.",
+    message: "Subscription sent for approval. CRIBLY admin will approve pricing and generate a Razorpay invoice.",
   };
 }

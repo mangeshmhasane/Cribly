@@ -58,6 +58,23 @@ export async function getOwnerPackagePageData() {
         adminNote: true,
         reviewedAt: true,
         createdAt: true,
+        payments: {
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 1,
+          select: {
+            id: true,
+            receiptNumber: true,
+            status: true,
+            provider: true,
+            finalAmount: true,
+            providerOrderId: true,
+            providerPaymentId: true,
+            paidAt: true,
+            createdAt: true,
+          },
+        },
       },
     }),
     db.ownerPlanPayment.findMany({
@@ -75,9 +92,13 @@ export async function getOwnerPackagePageData() {
         addOnCode: true,
         plan: true,
         billingCycle: true,
+        baseAmount: true,
+        discountAmount: true,
         finalAmount: true,
         status: true,
         provider: true,
+        providerOrderId: true,
+        providerPaymentId: true,
         manualPaymentMethod: true,
         paymentReference: true,
         ownerPaymentNote: true,
@@ -158,6 +179,9 @@ export async function getOwnerPackagePageData() {
     planPayments,
     pendingRequest: packageRequests.find((request) => request.status === "PENDING") ?? null,
     pendingPayments: planPayments.filter((payment) => payment.status === "PENDING"),
+    retryPayments: planPayments.filter((payment) =>
+      ["FAILED", "CANCELLED", "EXPIRED"].includes(payment.status),
+    ),
     usage: {
       activeProperties,
       totalProperties,

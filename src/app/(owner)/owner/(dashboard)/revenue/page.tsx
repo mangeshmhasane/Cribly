@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function OwnerRevenuePage() {
-  redirect("/owner/packages");
+  redirect("/owner/subscription");
 }

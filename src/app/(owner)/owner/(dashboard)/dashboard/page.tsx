@@ -328,9 +328,9 @@ export default async function OwnerDashboardPage() {
               tone="amber"
             />
             <QuickActionCard
-              href="/owner/packages"
-              label="Plans & Revenue"
-              description="Review ROI, limits, payments, and lead access."
+              href="/owner/subscription"
+              label="Subscription"
+              description="Review plan, invoices, add-ons, and lead access."
               icon={Crown}
               tone="purple"
             />
@@ -340,11 +340,11 @@ export default async function OwnerDashboardPage() {
 
       <section className="grid gap-6 xl:grid-cols-[1fr_1fr]">
         <SectionCard
-          title="Plans & Revenue Summary"
+          title="Subscription Summary"
           description="Current plan usage and paid feature access."
           action={
             <Link
-              href="/owner/packages"
+              href="/owner/subscription"
               className="text-sm font-medium text-primary hover:underline"
             >
               View plan details
@@ -385,7 +385,7 @@ export default async function OwnerDashboardPage() {
                 KYC status: {getStatusLabel(dashboard.owner.verificationStatus)}
               </p>
               {dashboard.pendingPlanPayments.length > 0 ? (
-                <Link href="/owner/payments" className="mt-2 inline-flex font-semibold text-primary hover:underline">
+                <Link href="/owner/subscription" className="mt-2 inline-flex font-semibold text-primary hover:underline">
                   {dashboard.pendingPlanPayments.length} pending invoice
                   {dashboard.pendingPlanPayments.length === 1 ? "" : "s"}
                 </Link>

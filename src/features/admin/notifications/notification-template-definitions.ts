@@ -199,37 +199,37 @@ const defaultByKey: Record<NotificationTemplateKey, DefaultTemplate> = {
   PAYMENT_REMINDER: {
     title: "Payment pending for {{planName}}",
     body:
-      "Hi {{ownerName}}, your CRIBLY invoice of {{invoiceAmount}} is pending. Pay using the official CRIBLY details and submit the UTR/reference to activate your plan.",
-    ctaLabel: "Submit reference",
-    ctaUrl: "/owner/payments",
+      "Hi {{ownerName}}, your CRIBLY invoice of {{invoiceAmount}} is pending. Complete Razorpay checkout to activate your plan.",
+    ctaLabel: "Pay online",
+    ctaUrl: "/owner/subscription",
   },
   PLAN_EXPIRING: {
     title: "{{planName}} expires in {{daysLeft}} days",
     body:
       "Hi {{ownerName}}, your CRIBLY {{planName}} plan expires on {{expiryDate}}. Renew early to avoid interruption in paid visibility and lead access.",
     ctaLabel: "Renew plan",
-    ctaUrl: "/owner/packages#request-package",
+    ctaUrl: "/owner/subscription#choose-plan",
   },
   PLAN_EXPIRED: {
     title: "{{planName}} has expired",
     body:
       "Hi {{ownerName}}, your CRIBLY paid plan has expired. Renew now to restore plan benefits, lead access, and visibility controls.",
     ctaLabel: "Renew now",
-    ctaUrl: "/owner/packages#request-package",
+    ctaUrl: "/owner/subscription#choose-plan",
   },
   RENEWAL_OFFER: {
     title: "Renew CRIBLY with {{discountOffer}}",
     body:
       "Hi {{ownerName}}, continue your CRIBLY growth with {{discountOffer}} on {{planName}}. Request renewal and our team will confirm the invoice.",
     ctaLabel: "Request renewal",
-    ctaUrl: "/owner/packages#request-package",
+    ctaUrl: "/owner/subscription#choose-plan",
   },
   UPGRADE_NUDGE: {
     title: "Unlock better leads with CRIBLY",
     body:
       "Hi {{ownerName}}, upgrade from {{planName}} to unlock stronger lead access, callback support, and visibility benefits on CRIBLY.",
     ctaLabel: "View plans",
-    ctaUrl: "/owner/packages#request-package",
+    ctaUrl: "/owner/subscription#choose-plan",
   },
   PROPERTY_APPROVED: {
     title: "{{propertyName}} is approved",

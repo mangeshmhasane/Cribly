@@ -53,7 +53,7 @@ export default async function OwnerProfilePage() {
         description="Manage your business profile, KYC documents, package access, and verification readiness."
         actions={
           <Link
-            href="/owner/packages"
+            href="/owner/subscription"
             className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
           >
             Manage subscription
@@ -177,10 +177,10 @@ export default async function OwnerProfilePage() {
           </p>
         </div>
         <Link
-          href="/owner/packages"
+          href="/owner/subscription"
           className="inline-flex h-10 w-fit items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
         >
-          Manage package
+          Manage subscription
         </Link>
       </section>
 

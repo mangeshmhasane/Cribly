@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import {
   CalendarDays,
   Bell,
-  CreditCard,
   Headphones,
   Home,
   Inbox,
@@ -27,8 +26,7 @@ function getOwnerNavItems(unreadCount: number) {
     label: unreadCount > 0 ? `Notifications (${unreadCount})` : "Notifications",
     icon: Bell,
   },
-  { href: "/owner/packages", label: "Plans & Revenue", icon: WalletCards },
-  { href: "/owner/payments", label: "Payments", icon: CreditCard },
+  { href: "/owner/subscription", label: "Subscription", icon: WalletCards },
   { href: "/owner/profile", label: "Profile & KYC", icon: ShieldCheck },
   { href: "/owner/reviews", label: "Reviews", icon: Star },
   { href: "/owner/support", label: "Support", icon: Headphones },

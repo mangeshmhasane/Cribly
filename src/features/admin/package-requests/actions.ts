@@ -2,14 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { createOwnerNotification } from "@/features/notifications/server";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { db } from "@/server/db";
 import {
   billingCycles,
   calculatePackageAmount,
   discountTypes,
-  getPlanExpiryDate,
-  ownerPackagePlanConfig,
 } from "@/features/owner/packages/package-plans";
 
 export type AdminPackageRequestActionState = {
@@ -96,6 +95,19 @@ export async function reviewAdminPackageRequest(
           id: true,
         },
       },
+      owner: {
+        select: {
+          id: true,
+          businessName: true,
+          displayName: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          plan: true,
+          planExpiresAt: true,
+          notificationPreference: true,
+        },
+      },
     },
   });
 
@@ -113,12 +125,7 @@ export async function reviewAdminPackageRequest(
     };
   }
 
-  const requestedConfig = ownerPackagePlanConfig[request.requestedPlan];
   const startsAt = new Date();
-  const expiresAt =
-    parsed.data.decision === "APPROVED" && request.requestedPlan !== "FREE"
-      ? getPlanExpiryDate(startsAt, parsed.data.billingCycle)
-      : null;
   const amount = calculatePackageAmount({
     plan: request.requestedPlan,
     billingCycle: parsed.data.billingCycle,
@@ -140,76 +147,97 @@ export async function reviewAdminPackageRequest(
         discountAmount: amount.discountAmount,
         finalAmount: amount.finalAmount,
         discountNote: parsed.data.discountNote ?? null,
-        startsAt: parsed.data.decision === "APPROVED" ? startsAt : null,
-        expiresAt,
+        startsAt: null,
+        expiresAt: null,
         adminNote: parsed.data.adminNote ?? null,
         reviewedById: admin.id,
         reviewedAt: startsAt,
       },
     });
 
-    const existingPaymentId = request.payments[0]?.id;
-    const paymentData = {
-      ownerId: request.ownerId,
-      packageRequestId: request.id,
-      purchaseType: "PLAN",
-      plan: request.requestedPlan,
-      billingCycle: parsed.data.billingCycle,
-      baseAmount: amount.baseAmount,
-      discountType: parsed.data.discountType,
-      discountValue: parsed.data.discountValue,
-      discountAmount: amount.discountAmount,
-      finalAmount: amount.finalAmount,
-      status: parsed.data.decision === "APPROVED" ? "PAID" : "CANCELLED",
-      provider: "MANUAL",
-      adminNote:
-        parsed.data.decision === "APPROVED"
-          ? parsed.data.adminNote ?? "Manual payment marked paid by admin."
-          : parsed.data.adminNote ?? "Package request rejected by admin.",
-      paidAt: parsed.data.decision === "APPROVED" ? startsAt : null,
-      expiresAt,
-      markedById: admin.id,
-    } as const;
-
-    const payment = existingPaymentId
-      ? await tx.ownerPlanPayment.update({
-          where: {
-            id: existingPaymentId,
-          },
-          data: paymentData,
-          select: {
-            id: true,
-          },
-        })
-      : await tx.ownerPlanPayment.create({
-          data: {
-            ...paymentData,
-            receiptNumber: buildReceiptNumber(),
-          },
-          select: {
-            id: true,
-          },
-        });
+    let paymentId: string | null = null;
 
     if (parsed.data.decision === "APPROVED") {
-      await tx.ownerProfile.update({
+      const existingPaymentId = request.payments[0]?.id;
+      const paymentData = {
+        ownerId: request.ownerId,
+        packageRequestId: request.id,
+        purchaseType: "PLAN",
+        plan: request.requestedPlan,
+        billingCycle: parsed.data.billingCycle,
+        baseAmount: amount.baseAmount,
+        discountType: parsed.data.discountType,
+        discountValue: parsed.data.discountValue,
+        discountAmount: amount.discountAmount,
+        finalAmount: amount.finalAmount,
+        status: "PENDING",
+        provider: "RAZORPAY",
+        providerOrderId: null,
+        providerPaymentId: null,
+        providerSignature: null,
+        paymentReference: null,
+        ownerPaymentNote: null,
+        paymentSubmittedAt: null,
+        adminNote:
+          parsed.data.adminNote ?? "Subscription approved. Razorpay invoice created for owner payment.",
+        paidAt: null,
+        expiresAt: null,
+        markedById: admin.id,
+      } as const;
+
+      const payment = existingPaymentId
+        ? await tx.ownerPlanPayment.update({
+            where: {
+              id: existingPaymentId,
+            },
+            data: paymentData,
+            select: {
+              id: true,
+              receiptNumber: true,
+            },
+          })
+        : await tx.ownerPlanPayment.create({
+            data: {
+              ...paymentData,
+              receiptNumber: buildReceiptNumber(),
+            },
+            select: {
+              id: true,
+              receiptNumber: true,
+            },
+          });
+
+      paymentId = payment.id;
+
+      await createOwnerNotification(
+        tx,
+        {
+          ...request.owner,
+          planPayments: [
+            {
+              finalAmount: amount.finalAmount,
+            },
+          ],
+        },
+        {
+          key: "PAYMENT_REMINDER",
+          extraVariables: {
+            paymentAmount: `Rs ${amount.finalAmount.toLocaleString("en-IN")}`,
+            pendingPaymentCount: "1",
+          },
+          sentById: admin.id,
+          adminNote: `Subscription approved. Razorpay invoice ${payment.receiptNumber ?? payment.id} is ready.`,
+        },
+      );
+    } else if (request.payments[0]?.id) {
+      await tx.ownerPlanPayment.update({
         where: {
-          id: request.ownerId,
+          id: request.payments[0].id,
         },
         data: {
-          plan: request.requestedPlan,
-          propertyLimit: requestedConfig.propertyLimit,
-          whatsappLeadAccess: requestedConfig.whatsappLeadAccess,
-          leadExportAccess: requestedConfig.leadExportAccess,
-          billingCycle: parsed.data.billingCycle,
-          planBaseAmount: amount.baseAmount,
-          planDiscountAmount: amount.discountAmount,
-          planFinalAmount: amount.finalAmount,
-          discountType: parsed.data.discountType,
-          discountValue: parsed.data.discountValue,
-          discountNote: parsed.data.discountNote ?? null,
-          planStartedAt: startsAt,
-          planExpiresAt: expiresAt,
+          status: "CANCELLED",
+          adminNote: parsed.data.adminNote ?? "Subscription approval rejected by admin.",
+          markedById: admin.id,
         },
       });
     }
@@ -231,7 +259,7 @@ export async function reviewAdminPackageRequest(
           baseAmount: amount.baseAmount,
           discountAmount: amount.discountAmount,
           finalAmount: amount.finalAmount,
-          paymentId: payment.id,
+          paymentId,
         },
       },
     });
@@ -244,13 +272,14 @@ export async function reviewAdminPackageRequest(
   revalidatePath("/admin/payments");
   revalidatePath(`/admin/owners/${request.ownerId}`);
   revalidatePath("/owner/packages");
+  revalidatePath("/owner/subscription");
   revalidatePath("/owner/profile");
 
   return {
     ok: true,
     message:
       parsed.data.decision === "APPROVED"
-        ? "Package request approved and owner rights updated."
-        : "Package request rejected.",
+        ? "Subscription approved. Razorpay invoice is ready for owner payment."
+        : "Subscription request rejected.",
   };
 }

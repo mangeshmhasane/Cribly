@@ -59,7 +59,7 @@ const discountPresets: Array<{
     label: "Rs 500 off",
     discountType: "FIXED",
     discountValue: 500,
-    helper: "Small manual adjustment",
+    helper: "Small admin adjustment",
   },
 ];
 
@@ -111,9 +111,9 @@ export function AdminPackageRequestReviewForm({
     <form action={formAction} className="grid gap-3 rounded-md border bg-background p-3">
       <input type="hidden" name="requestId" value={requestId} />
       <div>
-        <h3 className="text-sm font-semibold">Plan approval</h3>
+        <h3 className="text-sm font-semibold">Subscription approval</h3>
         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-          Approving creates or updates the invoice and activates owner rights.
+          Approving creates or updates a Razorpay invoice. Owner rights activate after payment.
         </p>
       </div>
       <div className="grid gap-2">
@@ -198,7 +198,7 @@ export function AdminPackageRequestReviewForm({
           {amount.discountAmount > 0 ? `, discount ${formatInr(amount.discountAmount)}` : ""}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Owner access starts after approval and follows the selected billing cycle.
+          Owner access starts after Razorpay payment and follows the selected billing cycle.
         </p>
       </div>
       <input

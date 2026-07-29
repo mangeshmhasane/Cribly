@@ -27,9 +27,9 @@ export default async function OwnerSettingsPage() {
             <p className="font-semibold">Profile & KYC</p>
             <p className="mt-1 text-sm text-muted-foreground">Update business documents and contact details.</p>
           </Link>
-          <Link href="/owner/packages" className="rounded-lg border p-4 hover:border-primary/60">
-            <p className="font-semibold">Plans & Revenue</p>
-            <p className="mt-1 text-sm text-muted-foreground">Review plan ROI, request upgrades, and manage paid lead access.</p>
+          <Link href="/owner/subscription" className="rounded-lg border p-4 hover:border-primary/60">
+            <p className="font-semibold">Subscription</p>
+            <p className="mt-1 text-sm text-muted-foreground">Review your plan, invoices, add-ons, and paid lead access.</p>
           </Link>
           <Link href="/owner/support" className="rounded-lg border p-4 hover:border-primary/60">
             <p className="font-semibold">Support</p>

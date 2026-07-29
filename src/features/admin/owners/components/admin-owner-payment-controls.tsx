@@ -5,18 +5,12 @@ import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { formatInr } from "@/lib/format";
 import {
-  billingCycleLabels,
-  billingCycles,
-  discountTypes,
   ownerPackagePlanLabels,
-  ownerPackagePlans,
   type BillingCycleValue,
   type OwnerPackagePlan,
 } from "@/features/owner/packages/package-plans";
 import {
   extendOwnerPlanValidity,
-  markOwnerPlanPaymentPaid,
-  renewOwnerPlanManually,
   updateOwnerPlanPaymentStatus,
   type AdminOwnerActionState,
 } from "../actions";
@@ -67,82 +61,44 @@ function ActionMessage({ state }: { state: AdminOwnerActionState }) {
 
 export function AdminOwnerPaymentControls({
   ownerId,
-  currentPlan,
   pendingPayments,
 }: AdminOwnerPaymentControlsProps) {
-  const [markPaidState, markPaidAction] = useActionState(markOwnerPlanPaymentPaid, initialState);
   const [statusState, statusAction] = useActionState(updateOwnerPlanPaymentStatus, initialState);
-  const [renewState, renewAction] = useActionState(renewOwnerPlanManually, initialState);
   const [extendState, extendAction] = useActionState(extendOwnerPlanValidity, initialState);
 
   return (
     <div className="grid gap-4">
-      <form action={markPaidAction} className="grid gap-3 rounded-lg border bg-background p-4">
+      <section className="grid gap-3 rounded-lg border bg-background p-4">
         <div>
-          <h3 className="font-semibold">Mark payment received</h3>
+          <h3 className="font-semibold">Pending Razorpay invoices</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Activates the owner plan for a pending invoice.
+            Owners must complete these invoices through Razorpay. Successful payments activate automatically.
           </p>
         </div>
-        <select
-          name="paymentId"
-          className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          disabled={pendingPayments.length === 0}
-        >
-          {pendingPayments.length > 0 ? (
-            pendingPayments.map((payment) => (
-              <option key={payment.id} value={payment.id}>
-                {payment.receiptNumber ?? payment.id} - {ownerPackagePlanLabels[payment.plan]} -{" "}
-                {formatInr(payment.finalAmount)}
-              </option>
-            ))
-          ) : (
-            <option>No pending payment</option>
-          )}
-        </select>
         {pendingPayments.length > 0 ? (
-          <div className="grid gap-2 rounded-md bg-muted p-3 text-xs text-muted-foreground">
+          <div className="grid gap-2">
             {pendingPayments.map((payment) => (
-              <div key={payment.id}>
-                <p className="font-semibold text-foreground">
-                  {payment.receiptNumber ?? payment.id}
-                </p>
-                <p>
-                  Owner reference: {payment.paymentReference ?? "Not submitted"}{" "}
-                  {payment.manualPaymentMethod ? `(${payment.manualPaymentMethod})` : ""}
-                </p>
-                {payment.ownerPaymentNote ? <p>{payment.ownerPaymentNote}</p> : null}
+              <div key={payment.id} className="rounded-md border bg-card p-3 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">{payment.receiptNumber ?? payment.id}</p>
+                    <p className="mt-1 text-muted-foreground">
+                      {ownerPackagePlanLabels[payment.plan]} - {formatInr(payment.finalAmount)}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                    Pending online payment
+                  </span>
+                </div>
               </div>
             ))}
           </div>
-        ) : null}
-        <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
-          <select
-            name="manualPaymentMethod"
-            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
-            <option value="">Payment mode</option>
-            <option value="UPI">UPI</option>
-            <option value="BANK_TRANSFER">Bank transfer</option>
-            <option value="CASH">Cash</option>
-            <option value="OTHER">Other</option>
-          </select>
-          <input
-            name="paymentReference"
-            placeholder="UTR / transaction / receipt reference"
-            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-        </div>
-        <input
-          name="adminNote"
-          placeholder="Admin note, optional"
-          className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <ActionMessage state={markPaidState} />
-          <SubmitButton label="Mark paid" />
-        </div>
-      </form>
+        ) : (
+          <p className="rounded-md border bg-card p-3 text-sm text-muted-foreground">
+            No pending online invoices for this owner.
+          </p>
+        )}
+      </section>
 
       <form action={statusAction} className="grid gap-3 rounded-lg border bg-background p-4">
         <div>
@@ -184,69 +140,6 @@ export function AdminOwnerPaymentControls({
         <div className="flex items-center justify-between gap-3">
           <ActionMessage state={statusState} />
           <SubmitButton label="Update status" />
-        </div>
-      </form>
-
-      <form action={renewAction} className="grid gap-3 rounded-lg border bg-background p-4">
-        <input type="hidden" name="ownerId" value={ownerId} />
-        <div>
-          <h3 className="font-semibold">Manual renewal</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Creates a paid manual invoice and renews the owner plan.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <select
-            name="plan"
-            defaultValue={currentPlan === "FREE" ? "STARTER" : currentPlan}
-            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
-            {ownerPackagePlans
-              .filter((plan) => plan !== "FREE")
-              .map((plan) => (
-                <option key={plan} value={plan}>
-                  {ownerPackagePlanLabels[plan]}
-                </option>
-              ))}
-          </select>
-          <select
-            name="billingCycle"
-            defaultValue="MONTHLY"
-            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
-            {billingCycles.map((cycle) => (
-              <option key={cycle} value={cycle}>
-                {billingCycleLabels[cycle]}
-              </option>
-            ))}
-          </select>
-          <select
-            name="discountType"
-            defaultValue="NONE"
-            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
-            {discountTypes.map((type) => (
-              <option key={type} value={type}>
-                {type === "NONE" ? "No discount" : type === "PERCENT" ? "Percent discount" : "Fixed discount"}
-              </option>
-            ))}
-          </select>
-          <input
-            name="discountValue"
-            type="number"
-            min="0"
-            defaultValue="0"
-            className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-        </div>
-        <input
-          name="adminNote"
-          placeholder="Renewal note, optional"
-          className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <ActionMessage state={renewState} />
-          <SubmitButton label="Renew plan" />
         </div>
       </form>
 

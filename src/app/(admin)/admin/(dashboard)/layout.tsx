@@ -19,7 +19,7 @@ const adminNavItems = [
   { href: "/admin/owners", label: "Owners" },
   ...priorityModuleItems.filter((item) => item.href === "/admin/modules/kyc"),
   { href: "/admin/payments", label: "Payments" },
-  { href: "/admin/owners/package-requests", label: "Plans" },
+  { href: "/admin/owners/package-requests", label: "Subscriptions" },
   ...priorityModuleItems.filter((item) => item.href === "/admin/modules/reports"),
   { href: "/admin/history", label: "History" },
   ...remainingModuleItems,

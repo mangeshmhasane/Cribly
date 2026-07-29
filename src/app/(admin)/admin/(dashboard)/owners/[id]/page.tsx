@@ -266,8 +266,7 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
                       ) : null}
                       {payment.paymentReference ? (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          Ref {payment.paymentReference}
-                          {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                          Gateway ref {payment.paymentReference}
                         </p>
                       ) : null}
                     </td>

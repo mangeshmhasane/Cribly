@@ -123,6 +123,7 @@ function revalidateNotificationPaths() {
   revalidatePath("/owner/notifications");
   revalidatePath("/owner/packages");
   revalidatePath("/owner/payments");
+  revalidatePath("/owner/subscription");
   revalidatePath("/account/notifications");
 }
 

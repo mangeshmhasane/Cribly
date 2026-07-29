@@ -201,7 +201,7 @@ export default async function AdminHealthModulePage() {
               ["Pending property reviews", data.stats.pendingPropertyReviews, "/admin/properties?status=PENDING_REVIEW", "Listings waiting for moderation"],
               ["Open support tickets", data.stats.openSupportTickets, "/admin/modules/support", "Customer and owner support pressure"],
               ["Unassigned support tickets", data.stats.unassignedSupportTickets, "/admin/modules/support", "Needs admin ownership"],
-              ["Pending payments", data.stats.pendingPayments, "/admin/payments", "Manual payment follow-up"],
+              ["Pending payments", data.stats.pendingPayments, "/admin/payments", "Razorpay invoice follow-up"],
               ["New leads", data.stats.newLeads, "/admin/leads", "Fresh seeker/owner demand"],
               ["Unassigned leads", data.stats.unassignedLeads, "/admin/leads", "Needs admin routing"],
             ].map(([label, value, href, helper]) => (

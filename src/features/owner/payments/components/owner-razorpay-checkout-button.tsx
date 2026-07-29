@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,8 @@ type OwnerRazorpayCheckoutButtonProps = {
   paymentId: string;
   disabled?: boolean;
   isConfigured: boolean;
+  label?: string;
+  pendingLabel?: string;
 };
 
 type RazorpayCheckoutResponse = {
@@ -26,6 +29,7 @@ type RazorpayOptions = {
   currency: string;
   name: string;
   description: string;
+  image?: string;
   order_id: string;
   prefill?: {
     name?: string | null;
@@ -34,6 +38,9 @@ type RazorpayOptions = {
   };
   theme?: {
     color?: string;
+  };
+  modal?: {
+    ondismiss?: () => void;
   };
   handler: (response: RazorpayCheckoutResponse) => void;
 };
@@ -75,7 +82,10 @@ export function OwnerRazorpayCheckoutButton({
   paymentId,
   disabled,
   isConfigured,
+  label,
+  pendingLabel,
 }: OwnerRazorpayCheckoutButtonProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
 
@@ -83,7 +93,7 @@ export function OwnerRazorpayCheckoutButton({
     setMessage("");
 
     if (!isConfigured) {
-      setMessage("Razorpay setup pending. Use manual payment for now.");
+      setMessage("Razorpay setup is pending. Please contact CRIBLY support.");
       return;
     }
 
@@ -91,7 +101,7 @@ export function OwnerRazorpayCheckoutButton({
       const loaded = await loadRazorpayScript();
 
       if (!loaded) {
-        setMessage("Unable to load Razorpay checkout. Please try manual payment.");
+        setMessage("Unable to load Razorpay checkout. Please try again.");
         return;
       }
 
@@ -111,6 +121,7 @@ export function OwnerRazorpayCheckoutButton({
         currency: order.currency,
         name: "CRIBLY",
         description: order.description ?? "CRIBLY payment",
+        image: "/icon.png",
         order_id: order.orderId,
         prefill: {
           name: order.ownerName,
@@ -118,7 +129,12 @@ export function OwnerRazorpayCheckoutButton({
           contact: order.ownerPhone,
         },
         theme: {
-          color: "#6d28d9",
+          color: "#4f16ff",
+        },
+        modal: {
+          ondismiss: () => {
+            setMessage("Payment window closed. Your invoice is still pending.");
+          },
         },
         handler: async (response) => {
           const verifyData = new FormData();
@@ -129,6 +145,9 @@ export function OwnerRazorpayCheckoutButton({
 
           const result = await verifyOwnerRazorpayPayment(verifyData);
           setMessage(result.message);
+          if (result.ok) {
+            router.refresh();
+          }
         },
       });
 
@@ -146,7 +165,11 @@ export function OwnerRazorpayCheckoutButton({
         className="rounded-full"
       >
         <CreditCard className="mr-2 h-4 w-4" aria-hidden="true" />
-        {isPending ? "Preparing..." : isConfigured ? "Pay online" : "Razorpay setup pending"}
+        {isPending
+          ? pendingLabel ?? "Preparing..."
+          : isConfigured
+            ? label ?? "Pay online"
+            : "Razorpay setup pending"}
       </Button>
       {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
     </div>

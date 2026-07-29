@@ -39,9 +39,9 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
   if (requests.length === 0) {
     return (
       <div className="rounded-lg border bg-card p-8 text-center">
-        <h2 className="text-xl font-semibold">No plan requests</h2>
+        <h2 className="text-xl font-semibold">No subscription approvals</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Owner subscription, renewal, and upgrade requests will appear here.
+          Owner renewal and upgrade approvals will appear here.
         </p>
       </div>
     );
@@ -112,9 +112,7 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                 </span>
                 <span>{requestedConfig.propertyLimit} listing limit</span>
                 <span>WhatsApp: {requestedConfig.whatsappLeadAccess ? "Enabled" : "Disabled"}</span>
-                <span>
-                  Payment: {payment ? `${payment.status} via ${payment.provider}` : "Not created"}
-                </span>
+                <span>Payment: {payment ? `${payment.status} via Razorpay` : "Not created"}</span>
                 <span>
                   Current expiry:{" "}
                   {request.owner.planExpiresAt ? formatDate(request.owner.planExpiresAt) : "Not set"}
@@ -152,10 +150,9 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                   ) : null}
                   {payment.paymentReference ? (
                     <p className="text-xs text-muted-foreground md:col-span-4">
-                      Owner reference: {payment.paymentReference}
-                      {payment.manualPaymentMethod ? ` (${payment.manualPaymentMethod})` : ""}
+                      Gateway reference: {payment.paymentReference}
                       {payment.paymentSubmittedAt
-                        ? ` - submitted ${formatDate(payment.paymentSubmittedAt)}`
+                        ? ` - verified ${formatDate(payment.paymentSubmittedAt)}`
                         : ""}
                     </p>
                   ) : null}
@@ -167,7 +164,7 @@ export function AdminPackageRequestTable({ requests }: AdminPackageRequestTableP
                 </div>
               ) : (
                 <div className="rounded-md border bg-background p-3 text-sm text-muted-foreground">
-                  No invoice exists yet. Approval will create and mark the manual invoice as paid.
+                  No invoice exists yet. Approval creates a Razorpay-payable invoice for the owner.
                 </div>
               )}
 

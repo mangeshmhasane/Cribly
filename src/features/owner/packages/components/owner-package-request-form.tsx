@@ -51,7 +51,7 @@ function SubmitButton({ disabled, label }: { disabled: boolean; label: string })
 
   return (
     <Button type="submit" disabled={pending || disabled} className="w-full rounded-full px-6 sm:w-auto">
-      {pending ? "Requesting..." : label}
+      {pending ? "Sending..." : label}
       {!pending ? <ArrowRight className="ml-2 h-4 w-4" /> : null}
     </Button>
   );
@@ -110,7 +110,7 @@ export function OwnerPackageRequestForm({
       <section className="rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-sm font-semibold text-primary">Plans for PG owners</p>
+            <p className="text-sm font-semibold text-primary">Subscriptions for PG owners</p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight">Pick the plan that matches your growth.</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
               Start simple, upgrade when leads increase, and keep verification or extra-property purchases as
@@ -282,10 +282,10 @@ export function OwnerPackageRequestForm({
         </div>
 
         <aside className="h-fit rounded-2xl border bg-card p-5 shadow-sm lg:sticky lg:top-24">
-          <p className="text-sm font-semibold text-primary">Request summary</p>
+          <p className="text-sm font-semibold text-primary">Approval summary</p>
           <div className="mt-4 grid gap-3 text-sm">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Plan</span>
+              <span className="text-muted-foreground">Subscription</span>
               <span className="font-semibold">{ownerPackagePlanLabels[selectedPlan]}</span>
             </div>
             <div className="flex items-center justify-between gap-4">
@@ -304,12 +304,11 @@ export function OwnerPackageRequestForm({
             ) : null}
             <div className="border-t pt-3">
               <div className="flex items-center justify-between gap-4">
-                <span className="font-semibold">Amount to approve</span>
+                <span className="font-semibold">Invoice amount</span>
                 <span className="text-2xl font-semibold">{formatInr(amount.finalAmount)}</span>
               </div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                Admin can apply discount and confirm payment. Razorpay checkout will later replace manual payment
-                confirmation.
+                CRIBLY admin reviews pricing. After approval, pay securely online through Razorpay.
               </p>
             </div>
           </div>
@@ -317,13 +316,13 @@ export function OwnerPackageRequestForm({
           <textarea
             name="message"
             rows={4}
-            placeholder="Optional: mention properties, discount request, PG verification, or extra property requirement."
+            placeholder="Optional: mention your properties, discount requirement, PG verification, or extra property need."
             className="mt-4 w-full rounded-xl border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
 
           {pendingPlan ? (
             <p className="mt-3 text-sm text-amber-700">
-              You already have a pending request for {ownerPackagePlanLabels[pendingPlan as OwnerPackagePlan] ?? pendingPlan}.
+              You already have a subscription approval pending for {ownerPackagePlanLabels[pendingPlan as OwnerPackagePlan] ?? pendingPlan}.
             </p>
           ) : null}
           {isSameCurrentCycle ? (

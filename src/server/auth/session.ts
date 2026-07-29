@@ -84,7 +84,8 @@ function getClearedCookieOptions(): SessionCookieOptions {
 }
 
 function withoutDomain(options: SessionCookieOptions): SessionCookieOptions {
-  const { domain: _domain, ...rest } = options;
+  const rest = { ...options };
+  delete rest.domain;
 
   return rest;
 }

@@ -17,15 +17,10 @@ import {
   ProgressRow,
   SectionCard,
 } from "@/features/admin/components/command-center";
-import { AdminPaymentSettingsForm } from "@/features/admin/payments/components/admin-payment-settings-form";
 import { AdminPaymentFilters } from "@/features/admin/payments/components/admin-payment-filters";
-import { AdminCreateOwnerInvoiceForm } from "@/features/admin/payments/components/admin-create-owner-invoice-form";
-import { AdminRazorpayReadinessCard } from "@/features/admin/payments/components/admin-razorpay-readiness-card";
+import { AdminCreateOwnerInvoiceDialog } from "@/features/admin/payments/components/admin-create-owner-invoice-dialog";
 import { getAdminPaymentOperationsData } from "@/features/admin/payments/queries";
-import {
-  markOwnerPlanPaymentPaidFromOperations,
-  updateOwnerPlanPaymentStatusFromOperations,
-} from "@/features/admin/payments/actions";
+import { updateOwnerPlanPaymentStatusFromOperations } from "@/features/admin/payments/actions";
 import {
   parseAdminPaymentFilters,
   type AdminPaymentSearchParamsInput,
@@ -35,7 +30,6 @@ import {
   ownerPackagePlanConfig,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
-import { PaymentInstructionsCard } from "@/features/payments/components/payment-instructions-card";
 import { getOwnerPurchaseTypeLabel } from "@/features/payments/owner-payment-types";
 import { PaymentTimeline } from "@/features/payments/components/payment-timeline";
 import { getPaymentDocumentLabel } from "@/features/payments/payment-receipt";
@@ -53,17 +47,6 @@ const paymentStatusClasses: Record<string, string> = {
   CANCELLED: "bg-slate-100 text-slate-700 border-slate-200",
   EXPIRED: "bg-rose-50 text-rose-700 border-rose-200",
 };
-
-const manualPaymentMethodLabels: Record<string, string> = {
-  UPI: "UPI",
-  BANK_TRANSFER: "Bank transfer",
-  CASH: "Cash",
-  OTHER: "Other",
-};
-
-function getManualMethodLabel(value: string | null) {
-  return value ? manualPaymentMethodLabels[value] ?? value : "Not shared";
-}
 
 function daysUntil(date: Date | null) {
   if (!date) {
@@ -147,6 +130,14 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
   const data = await getAdminPaymentOperationsData(filters);
   const totalPaymentValue = data.stats.paidAmount + data.stats.pendingAmount;
   const pendingInvoices = data.payments.filter((payment) => payment.status === "PENDING");
+  const totalStatusCount = Math.max(
+    data.stats.pendingPayments + data.stats.paidPayments + data.stats.failedPayments,
+    1,
+  );
+  const totalOperationalValue = Math.max(
+    data.stats.paidAmount + data.stats.pendingAmount + data.stats.failedAmount,
+    1,
+  );
 
   return (
     <div className="grid gap-6">
@@ -156,17 +147,12 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
         description="Track owner invoices, paid receipts, pending confirmations, renewal risks, and plan revenue from one admin workspace."
         actions={
           <>
+            <AdminCreateOwnerInvoiceDialog owners={data.ownersForInvoice} />
             <Link
               href="/admin/owners/package-requests"
-              className="inline-flex h-10 items-center rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
-            >
-              Package requests
-            </Link>
-            <Link
-              href="/admin/modules/reports"
               className="inline-flex h-10 items-center rounded-md border border-white/25 px-4 text-sm font-semibold text-white hover:bg-white/10"
             >
-              Revenue reports
+              Subscription approvals
             </Link>
           </>
         }
@@ -218,66 +204,178 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
         <MetricCard
           label="Failed / cancelled"
           value={data.stats.failedPayments}
-          helper="Needs cleanup or follow-up"
+          helper={formatInr(data.stats.failedAmount)}
           icon={AlertTriangle}
           tone={data.stats.failedPayments > 0 ? "rose" : "slate"}
         />
         <MetricCard
-          label="Expiring soon"
-          value={data.stats.expiringOwners}
-          helper="Next 15 days"
+          label="Webhook issues"
+          value={data.stats.recentWebhookIssueCount}
+          helper={`${data.stats.recentWebhookSuccessCount} captured in 7 days`}
           icon={WalletCards}
-          tone={data.stats.expiringOwners > 0 ? "amber" : "slate"}
+          tone={data.stats.recentWebhookIssueCount > 0 ? "rose" : "emerald"}
         />
       </section>
 
       <AdminPaymentFilters filters={filters} resultCount={data.payments.length} />
 
-      <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-        <PaymentInstructionsCard
-          instructions={data.paymentInstructions}
-          title="Owner-facing payment instructions"
-          description="This is exactly what owners see before submitting a manual payment reference."
-        />
-        <SectionCard
-          title="Edit payment destination"
-          description="Update CRIBLY UPI, bank, QR/link, cash, and support details shown to all owners."
-        >
-          <AdminPaymentSettingsForm instructions={data.paymentInstructions} />
+      <section className="grid gap-6 xl:grid-cols-[1fr_1fr_0.8fr]">
+        <SectionCard title="Payment status visual" description="Invoice count split by current payment status.">
+          <div className="grid gap-4">
+            <ProgressRow label="Paid" value={data.stats.paidPayments} total={totalStatusCount} tone="bg-emerald-600" />
+            <ProgressRow label="Pending" value={data.stats.pendingPayments} total={totalStatusCount} tone="bg-amber-500" />
+            <ProgressRow label="Failed / closed" value={data.stats.failedPayments} total={totalStatusCount} tone="bg-rose-500" />
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Revenue pivot" description="Money split across paid, pending, and failed invoices.">
+          <div className="grid gap-4">
+            <ProgressRow label="Paid revenue" value={data.stats.paidAmount} total={totalOperationalValue} tone="bg-emerald-600" />
+            <ProgressRow label="Pending pipeline" value={data.stats.pendingAmount} total={totalOperationalValue} tone="bg-blue-600" />
+            <ProgressRow label="Failed value" value={data.stats.failedAmount} total={totalOperationalValue} tone="bg-rose-500" />
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Webhook health" description="Razorpay webhook events from the last 7 days.">
+          <div className="grid gap-3">
+            <div className="rounded-lg border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Captured payments</p>
+              <p className="mt-2 text-3xl font-semibold text-emerald-700">
+                {data.stats.recentWebhookSuccessCount}
+              </p>
+            </div>
+            <div className="rounded-lg border bg-background p-4">
+              <p className="text-sm text-muted-foreground">Webhook issues</p>
+              <p className={cn("mt-2 text-3xl font-semibold", data.stats.recentWebhookIssueCount > 0 ? "text-rose-700" : "text-slate-900")}>
+                {data.stats.recentWebhookIssueCount}
+              </p>
+            </div>
+          </div>
         </SectionCard>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[0.85fr_1.15fr]">
-        <SectionCard
-          title="Razorpay automation readiness"
-          description="Online checkout uses environment keys. Secrets are never shown here."
-        >
-          <AdminRazorpayReadinessCard />
-        </SectionCard>
+      <SectionCard
+        title="Razorpay operations snapshot"
+        description="Use this to understand where owner payments are stuck before calling or notifying owners."
+      >
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              label: "Invoice not attempted",
+              value: data.stats.awaitingCheckoutPayments,
+              helper: "Pending invoices where owner has not opened Razorpay yet.",
+              tone: data.stats.awaitingCheckoutPayments > 0 ? "amber" : "slate",
+              href: "/admin/payments?status=PENDING",
+            },
+            {
+              label: "Checkout started",
+              value: data.stats.checkoutStartedPayments,
+              helper: "Razorpay order exists, but payment is still pending.",
+              tone: "blue",
+              href: "/admin/payments?status=PENDING&provider=RAZORPAY",
+            },
+            {
+              label: "Stale pending",
+              value: data.stats.stalePendingPayments,
+              helper: "Pending for more than 24 hours.",
+              tone: data.stats.stalePendingPayments > 0 ? "rose" : "emerald",
+              href: "/admin/payments?status=PENDING",
+            },
+            {
+              label: "Expiring owners",
+              value: data.stats.expiringOwners,
+              helper: "Paid plans expiring in the next 15 days.",
+              tone: data.stats.expiringOwners > 0 ? "amber" : "slate",
+              href: "/admin/payments#renewals",
+            },
+          ].map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="rounded-lg border bg-background p-4 transition hover:border-primary/60"
+            >
+              <p className="text-sm font-medium text-muted-foreground">{item.label}</p>
+              <p className="mt-2 text-3xl font-semibold">{item.value}</p>
+              <p
+                className={cn(
+                  "mt-2 text-sm leading-6",
+                  item.tone === "rose"
+                    ? "text-rose-700"
+                    : item.tone === "amber"
+                      ? "text-amber-700"
+                      : "text-muted-foreground",
+                )}
+              >
+                {item.helper}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </SectionCard>
 
+      {data.failedPaymentRecords.length > 0 ? (
         <SectionCard
-          title="Create owner invoice"
-          description="Create a pending invoice for plan purchase, PG verification, or extra property access. Existing mark-paid controls activate it after payment."
+          title="Failed payment recovery"
+          description="These invoices did not complete. Owners can retry from their Subscription page; admin can review the reason and create a fresh invoice only if needed."
+          action={
+            <Link href="/admin/payments?status=FAILED" className="text-sm font-medium text-primary hover:underline">
+              View failed only
+            </Link>
+          }
         >
-          <AdminCreateOwnerInvoiceForm owners={data.ownersForInvoice} />
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {data.failedPaymentRecords.slice(0, 6).map((payment) => (
+              <article key={payment.id} className="rounded-lg border bg-background p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <Link href={`/admin/owners/${payment.owner.id}`} className="font-semibold hover:text-primary">
+                      {payment.ownerName}
+                    </Link>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {ownerPackagePlanLabels[payment.plan]} | {formatInr(payment.finalAmount)}
+                    </p>
+                  </div>
+                  <PaymentStatusBadge status={payment.status} />
+                </div>
+                <div className="mt-3 rounded-md bg-muted p-3 text-xs leading-5 text-muted-foreground">
+                  <p>
+                    {payment.providerPaymentId
+                      ? `Payment ID: ${payment.providerPaymentId}`
+                      : payment.providerOrderId
+                        ? `Order ID: ${payment.providerOrderId}`
+                        : "No Razorpay order was recorded."}
+                  </p>
+                  <p className="mt-1">
+                    Owner action: retry from <span className="font-semibold text-foreground">Owner Subscription</span>.
+                  </p>
+                </div>
+                <Link
+                  href={`/admin/payments/${payment.id}/receipt`}
+                  className="mt-3 inline-flex h-8 items-center rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                >
+                  Open invoice
+                </Link>
+              </article>
+            ))}
+          </div>
         </SectionCard>
-      </section>
+      ) : null}
 
       <section className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <SectionCard
-          title="Pending payment desk"
-          description="Confirm manual payments and activate owner plan access from the operations queue."
+          title="Pending Razorpay payments"
+          description="Owners complete these invoices through Razorpay. Webhook/browser verification activates access automatically."
         >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-left text-sm">
+            <table className="w-full min-w-[900px] text-left text-sm">
               <thead className="border-b text-xs uppercase tracking-normal text-muted-foreground">
                 <tr>
                   <th className="px-3 py-3 font-semibold">Invoice</th>
                   <th className="px-3 py-3 font-semibold">Owner</th>
                   <th className="px-3 py-3 font-semibold">Plan</th>
                   <th className="px-3 py-3 font-semibold">Amount</th>
-                  <th className="px-3 py-3 font-semibold">Reference</th>
-                  <th className="px-3 py-3 font-semibold">Action</th>
+                  <th className="px-3 py-3 font-semibold">Gateway</th>
+                  <th className="px-3 py-3 font-semibold">Admin action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -321,14 +419,16 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                     </td>
                     <td className="px-3 py-4">
                       <p className="font-medium">
-                        {payment.paymentReference ?? "Reference not submitted"}
+                        {payment.providerOrderId ?? "Razorpay order not created yet"}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {getManualMethodLabel(payment.manualPaymentMethod)}
-                      </p>
+                      {payment.providerPaymentId ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Payment ID: {payment.providerPaymentId}
+                        </p>
+                      ) : null}
                       {payment.paymentSubmittedAt ? (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          Submitted {formatDate(payment.paymentSubmittedAt)}
+                          Browser verified {formatDate(payment.paymentSubmittedAt)}
                         </p>
                       ) : (
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -342,42 +442,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                       ) : null}
                     </td>
                     <td className="px-3 py-4">
-                      <form action={markOwnerPlanPaymentPaidFromOperations} className="grid gap-2">
-                        <input type="hidden" name="paymentId" value={payment.id} />
-                        <div className="grid gap-2 sm:grid-cols-[120px_1fr]">
-                          <select
-                            name="manualPaymentMethod"
-                            defaultValue={payment.manualPaymentMethod ?? ""}
-                            className="h-9 rounded-md border bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring"
-                          >
-                            <option value="">Mode</option>
-                            <option value="UPI">UPI</option>
-                            <option value="BANK_TRANSFER">Bank</option>
-                            <option value="CASH">Cash</option>
-                            <option value="OTHER">Other</option>
-                          </select>
-                          <input
-                            name="paymentReference"
-                            defaultValue={payment.paymentReference ?? ""}
-                            className="h-9 rounded-md border bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring"
-                            placeholder="UTR / ref"
-                          />
-                        </div>
-                        <input
-                          name="adminNote"
-                          className="h-9 w-full rounded-md border bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring"
-                          placeholder="Admin note"
-                        />
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="submit"
-                            className="inline-flex h-9 w-fit items-center rounded-md bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
-                          >
-                            Mark paid
-                          </button>
-                        </div>
-                      </form>
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2">
                         {(["FAILED", "CANCELLED", "EXPIRED"] as const).map((status) => (
                           <form key={status} action={updateOwnerPlanPaymentStatusFromOperations}>
                             <input type="hidden" name="paymentId" value={payment.id} />
@@ -459,7 +524,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
             })}
             {data.planRevenue.length === 0 ? (
               <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
-                Paid plan revenue will appear here after admin confirms payments.
+                Paid plan revenue will appear here after Razorpay payments are verified.
               </p>
             ) : null}
           </div>
@@ -469,7 +534,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
       <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
         <SectionCard
           title="Payment lifecycle timeline"
-          description="Latest invoice state across owner submission, admin verification, and plan expiry."
+          description="Latest invoice state across invoice creation, Razorpay checkout, webhook/browser verification, and plan expiry."
         >
           <div className="grid gap-3 md:grid-cols-2">
             {data.payments.slice(0, 4).map((payment) => (
@@ -530,7 +595,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
         </SectionCard>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-2">
+      <section id="renewals" className="grid gap-6 xl:grid-cols-2">
         <SectionCard
           title="Renewal watchlist"
           description="Paid owners whose access expires in the next 15 days."
@@ -566,7 +631,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
 
       <SectionCard
         title="Payment ledger"
-        description="Recent owner plan invoices, payment status, provider, admin marker, and expiry."
+        description="Recent owner plan invoices, Razorpay status, gateway reference, and expiry."
         action={<CreditCard className="h-5 w-5 text-blue-600" aria-hidden="true" />}
       >
         <div className="overflow-x-auto">
@@ -580,7 +645,7 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                 <th className="px-3 py-3 font-semibold">Discount</th>
                 <th className="px-3 py-3 font-semibold">Final</th>
                 <th className="px-3 py-3 font-semibold">Status</th>
-                <th className="px-3 py-3 font-semibold">Reference</th>
+                <th className="px-3 py-3 font-semibold">Gateway</th>
                 <th className="px-3 py-3 font-semibold">Paid / Expiry</th>
                 <th className="px-3 py-3 font-semibold">Admin</th>
               </tr>
@@ -641,13 +706,13 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                     <PaymentStatusBadge status={payment.status} />
                   </td>
                   <td className="px-3 py-4">
-                    <p>{payment.paymentReference ?? "Not shared"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {getManualMethodLabel(payment.manualPaymentMethod)}
+                    <p>{payment.provider}</p>
+                    <p className="mt-1 max-w-56 break-all text-xs text-muted-foreground">
+                      {payment.providerPaymentId ?? payment.providerOrderId ?? payment.paymentReference ?? "No gateway reference"}
                     </p>
                     {payment.paymentSubmittedAt ? (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Submitted {formatDate(payment.paymentSubmittedAt)}
+                        Verified {formatDate(payment.paymentSubmittedAt)}
                       </p>
                     ) : null}
                   </td>

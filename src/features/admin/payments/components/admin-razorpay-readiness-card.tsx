@@ -81,7 +81,7 @@ export function AdminRazorpayReadinessCard() {
           <p className="mt-1 opacity-80">
             {readiness.fullyReady
               ? "Owners can pay online, and webhook events can verify payments even if the browser closes."
-              : "Manual payment fallback remains active until checkout keys and webhook secret are configured."}
+              : "Owners cannot complete online payments until checkout keys and webhook secret are configured."}
           </p>
         </div>
       </div>

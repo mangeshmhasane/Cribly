@@ -235,7 +235,7 @@ export function getPlanLifecycle(owner: {
       label: "Payment pending",
       tone: "amber" as const,
       daysLeft: null,
-      helper: "Submit payment reference or wait for admin confirmation.",
+      helper: "Complete Razorpay payment to activate access.",
     };
   }
 
@@ -386,14 +386,14 @@ export function getOwnerPlanActionLabel(args: {
   currentBillingCycle: string;
 }) {
   if (args.selectedPlan === args.currentPlan && args.billingCycle !== args.currentBillingCycle) {
-    return "Request billing-cycle change";
+    return "Send billing change for approval";
   }
 
   if (args.selectedPlan === args.currentPlan) {
-    return "Request renewal";
+    return "Send renewal for approval";
   }
 
-  return "Request upgrade";
+  return "Send upgrade for approval";
 }
 
 export function getOwnerPlanNotifications(owner: {
@@ -439,10 +439,10 @@ export function getOwnerBillingNotifications(owner: {
       title: "Payment pending",
       message: `${owner.pendingPaymentCount} invoice${
         owner.pendingPaymentCount === 1 ? "" : "s"
-      }${amountText} awaiting confirmation. Submit payment reference to activate plan access faster.`,
+      }${amountText} awaiting payment. Complete Razorpay checkout to activate plan access faster.`,
       tone: "amber",
-      href: "/owner/payments",
-      actionLabel: "Open payments",
+      href: "/owner/subscription",
+      actionLabel: "Open subscription",
       priority: "high",
     });
   }
@@ -453,7 +453,7 @@ export function getOwnerBillingNotifications(owner: {
       title: "Activate a paid plan",
       message: "Paid plans unlock map visibility, CRIBLY support, and lead access based on package.",
       tone: "blue",
-      href: "/owner/packages#request-package",
+      href: "/owner/subscription#choose-plan",
       actionLabel: "View plans",
       priority: "medium",
     });
@@ -465,7 +465,7 @@ export function getOwnerBillingNotifications(owner: {
       title: "Upgrade for leads",
       message: "Growth and above unlock WhatsApp/callback access and CRIBLY lead flow.",
       tone: "blue",
-      href: "/owner/packages#request-package",
+      href: "/owner/subscription#choose-plan",
       actionLabel: "Upgrade plan",
       priority: "low",
     });
@@ -478,9 +478,9 @@ export function getOwnerBillingNotifications(owner: {
       notifications.push({
         key: "plan-expired",
         title: "Plan expired",
-        message: "Renew the package to keep paid visibility and lead access active.",
+      message: "Renew the subscription to keep paid visibility and lead access active.",
         tone: "rose",
-        href: "/owner/packages#request-package",
+        href: "/owner/subscription#choose-plan",
         actionLabel: "Renew now",
         priority: "high",
       });
@@ -490,7 +490,7 @@ export function getOwnerBillingNotifications(owner: {
         title: "Plan expiring soon",
         message: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left. Renew early to avoid lead access interruption.`,
         tone: "amber",
-        href: "/owner/packages#request-package",
+        href: "/owner/subscription#choose-plan",
         actionLabel: "Renew early",
         priority: "medium",
       });

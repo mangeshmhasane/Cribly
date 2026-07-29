@@ -75,9 +75,7 @@ export function buildPaymentReceiptHtml(payment: ReceiptPayment) {
   const paymentDate = payment.paidAt ? formatDate(payment.paidAt) : "Not paid yet";
   const expiryDate = payment.expiresAt ? formatDate(payment.expiresAt) : "Not set";
   const reference = payment.paymentReference ?? "Not submitted";
-  const method = payment.manualPaymentMethod
-    ? payment.manualPaymentMethod.replaceAll("_", " ")
-    : payment.provider;
+  const method = payment.provider;
   const purchaseLabel = getOwnerPurchaseTypeLabel(payment.purchaseType);
   const purchaseHelper = getOwnerPurchaseTypeHelper(payment.purchaseType);
   const lineDescription =
@@ -181,7 +179,7 @@ export function buildPaymentReceiptHtml(payment: ReceiptPayment) {
           <p class="value">${escapeHtml(paymentDate)}</p>
         </div>
         <div class="box">
-          <p class="label">Payment mode / reference</p>
+          <p class="label">Payment provider / reference</p>
           <p class="value">${escapeHtml(method)}</p>
           <p class="muted">${escapeHtml(reference)}</p>
         </div>

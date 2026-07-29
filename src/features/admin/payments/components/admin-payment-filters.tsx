@@ -63,6 +63,23 @@ export function AdminPaymentFilters({ filters, resultCount }: AdminPaymentFilter
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {[
+          { href: "/admin/payments?provider=RAZORPAY", label: "Razorpay only" },
+          { href: "/admin/payments?status=PENDING", label: "Pending invoices" },
+          { href: "/admin/payments?status=FAILED", label: "Failed payments" },
+          { href: "/admin/payments?status=PAID", label: "Paid receipts" },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold text-muted-foreground transition hover:border-primary/60 hover:text-primary"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
+
       <div className="grid gap-3 lg:grid-cols-[minmax(220px,1fr)_150px_150px_160px_150px_150px_150px_auto]">
         <label className="grid gap-1 text-sm font-medium">
           Search
@@ -130,9 +147,9 @@ export function AdminPaymentFilters({ filters, resultCount }: AdminPaymentFilter
             className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="">All providers</option>
-            {adminPaymentProviderOptions.map((provider) => (
+            {adminPaymentProviderOptions.filter((provider) => provider === "RAZORPAY").map((provider) => (
               <option key={provider} value={provider}>
-                {provider === "MANUAL" ? "Manual" : "Razorpay"}
+                Razorpay
               </option>
             ))}
           </select>

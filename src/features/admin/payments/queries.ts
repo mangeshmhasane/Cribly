@@ -218,6 +218,8 @@ function withOwnerName<T extends { owner: {
 export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters = {}) {
   const now = new Date();
   const renewalWindowEnd = addDays(now, 15);
+  const stalePendingCutoff = addDays(now, -1);
+  const webhookWindowStart = addDays(now, -7);
   const where = buildPaymentWhere(filters);
 
   const [
@@ -228,7 +230,13 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
     failedPayments,
     paidAggregate,
     pendingAggregate,
+    failedAggregate,
     discountAggregate,
+    awaitingCheckoutPayments,
+    checkoutStartedPayments,
+    stalePendingPayments,
+    recentWebhookSuccessCount,
+    recentWebhookIssueCount,
     planRevenue,
     expiringOwners,
     expiredOwners,
@@ -285,10 +293,68 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
     db.ownerPlanPayment.aggregate({
       where: {
         ...where,
+        status: {
+          in: ["FAILED", "CANCELLED", "EXPIRED"],
+        },
+      },
+      _sum: {
+        finalAmount: true,
+      },
+    }),
+    db.ownerPlanPayment.aggregate({
+      where: {
+        ...where,
         status: "PAID",
       },
       _sum: {
         discountAmount: true,
+      },
+    }),
+    db.ownerPlanPayment.count({
+      where: {
+        ...where,
+        status: "PENDING",
+        providerOrderId: null,
+      },
+    }),
+    db.ownerPlanPayment.count({
+      where: {
+        ...where,
+        status: "PENDING",
+        providerOrderId: {
+          not: null,
+        },
+      },
+    }),
+    db.ownerPlanPayment.count({
+      where: {
+        ...where,
+        status: "PENDING",
+        createdAt: {
+          lt: stalePendingCutoff,
+        },
+      },
+    }),
+    db.auditLog.count({
+      where: {
+        entityType: "OwnerPlanPayment",
+        action: "RAZORPAY_PAYMENT_CAPTURED_WEBHOOK",
+        createdAt: {
+          gte: webhookWindowStart,
+        },
+      },
+    }),
+    db.auditLog.count({
+      where: {
+        entityType: "OwnerPlanPayment",
+        action: {
+          in: razorpayWebhookAuditActions.filter(
+            (action) => action !== "RAZORPAY_PAYMENT_CAPTURED_WEBHOOK",
+          ),
+        },
+        createdAt: {
+          gte: webhookWindowStart,
+        },
       },
     }),
     db.ownerPlanPayment.groupBy({
@@ -473,11 +539,20 @@ export async function getAdminPaymentOperationsData(filters: AdminPaymentFilters
       failedPayments,
       paidAmount: paidAggregate._sum.finalAmount ?? 0,
       pendingAmount: pendingAggregate._sum.finalAmount ?? 0,
+      failedAmount: failedAggregate._sum.finalAmount ?? 0,
       discountAmount: discountAggregate._sum.discountAmount ?? 0,
+      awaitingCheckoutPayments,
+      checkoutStartedPayments,
+      stalePendingPayments,
+      recentWebhookSuccessCount,
+      recentWebhookIssueCount,
       expiringOwners: expiringOwners.length,
       expiredOwners: expiredOwners.length,
     },
     payments: payments.map(withOwnerName),
+    failedPaymentRecords: payments
+      .filter((payment) => ["FAILED", "CANCELLED", "EXPIRED"].includes(payment.status))
+      .map(withOwnerName),
     planRevenue: planRevenue.map((plan) => ({
       plan: plan.plan,
       count: plan._count.id,

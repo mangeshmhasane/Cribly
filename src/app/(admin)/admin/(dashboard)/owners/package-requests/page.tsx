@@ -22,9 +22,9 @@ export default async function AdminPackageRequestsPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader
-          eyebrow="Plans and revenue"
-          title="Plan requests"
-          description="Review owner subscription, renewal, and upgrade requests with invoice and discount controls."
+          eyebrow="Subscriptions"
+          title="Subscription approvals"
+          description="Approve owner renewal and upgrade pricing, then let Razorpay payment activate access."
         />
         <Link
           href="/admin/owners"
@@ -36,7 +36,7 @@ export default async function AdminPackageRequestsPage() {
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-sm text-muted-foreground">Total plan requests</p>
+          <p className="text-sm text-muted-foreground">Total approvals</p>
           <p className="mt-2 text-3xl font-semibold">{requests.length}</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
@@ -48,7 +48,7 @@ export default async function AdminPackageRequestsPage() {
           <p className="mt-2 text-3xl font-semibold">{requests.length - pendingCount}</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <p className="text-sm text-muted-foreground">Approved plan revenue</p>
+          <p className="text-sm text-muted-foreground">Approved invoice value</p>
           <p className="mt-2 text-3xl font-semibold">{formatInr(approvedAmount)}</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
