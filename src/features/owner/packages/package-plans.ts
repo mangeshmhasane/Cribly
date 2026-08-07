@@ -319,7 +319,10 @@ export function getOwnerPlanFeatureRows(plan: OwnerPackagePlan) {
 
   return [
     {
-      label: `${config.propertyLimit} active propert${config.propertyLimit === 1 ? "y" : "ies"}`,
+      label:
+        config.propertyLimit === 1
+          ? "1 active property"
+          : `${config.propertyLimit} active properties`,
       enabled: true,
       helper: "Listing limit included in this plan.",
     },
@@ -386,14 +389,14 @@ export function getOwnerPlanActionLabel(args: {
   currentBillingCycle: string;
 }) {
   if (args.selectedPlan === args.currentPlan && args.billingCycle !== args.currentBillingCycle) {
-    return "Send billing change for approval";
+    return "Create billing invoice";
   }
 
   if (args.selectedPlan === args.currentPlan) {
-    return "Send renewal for approval";
+    return "Create renewal invoice";
   }
 
-  return "Send upgrade for approval";
+  return "Create upgrade invoice";
 }
 
 export function getOwnerPlanNotifications(owner: {

@@ -44,9 +44,9 @@ export function StayTypeCarousel({ cards }: StayTypeCarouselProps) {
           <p className="mt-1 text-sm text-muted-foreground">
             Choose the stay style that matches your daily life.
           </p>
-          <p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-primary">
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary sm:bg-transparent sm:px-0 sm:py-0">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            Slide to explore more stay styles
+            Swipe to explore more stay styles
           </p>
         </div>
         <button
@@ -68,7 +68,7 @@ export function StayTypeCarousel({ cards }: StayTypeCarouselProps) {
             <Link
               key={item.title}
               href={item.href}
-              className="group relative min-h-56 shrink-0 basis-[88%] snap-start overflow-hidden rounded-lg border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]"
+              className="group relative min-h-56 shrink-0 basis-[82%] snap-start overflow-hidden rounded-lg border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]"
             >
               <Image
                 src={item.imageUrl}
@@ -96,7 +96,12 @@ export function StayTypeCarousel({ cards }: StayTypeCarouselProps) {
             </Link>
           ))}
         </div>
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-20 bg-gradient-to-l from-background to-transparent sm:block" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-background to-transparent sm:w-20" />
+      </div>
+      <div className="flex items-center justify-center gap-1.5 sm:hidden" aria-hidden="true">
+        <span className="h-1.5 w-8 rounded-full bg-primary" />
+        <span className="h-1.5 w-2 rounded-full bg-muted-foreground/30" />
+        <span className="h-1.5 w-2 rounded-full bg-muted-foreground/30" />
       </div>
     </div>
   );

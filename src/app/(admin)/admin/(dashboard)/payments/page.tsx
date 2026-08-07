@@ -1,13 +1,11 @@
 ﻿import Link from "next/link";
 import {
   AlertTriangle,
-  BadgeIndianRupee,
   CalendarClock,
   CheckCircle2,
   CreditCard,
   Download,
   FileText,
-  IndianRupee,
   ReceiptText,
   WalletCards,
 } from "lucide-react";
@@ -20,14 +18,12 @@ import {
 import { AdminPaymentFilters } from "@/features/admin/payments/components/admin-payment-filters";
 import { AdminCreateOwnerInvoiceDialog } from "@/features/admin/payments/components/admin-create-owner-invoice-dialog";
 import { getAdminPaymentOperationsData } from "@/features/admin/payments/queries";
-import { updateOwnerPlanPaymentStatusFromOperations } from "@/features/admin/payments/actions";
 import {
   parseAdminPaymentFilters,
   type AdminPaymentSearchParamsInput,
 } from "@/features/admin/payments/search-params";
 import {
   billingCycleLabels,
-  ownerPackagePlanConfig,
   ownerPackagePlanLabels,
 } from "@/features/owner/packages/package-plans";
 import { getOwnerPurchaseTypeLabel } from "@/features/payments/owner-payment-types";
@@ -128,23 +124,17 @@ function OwnerRenewalRow({
 export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsPageProps) {
   const filters = parseAdminPaymentFilters((await searchParams) ?? {});
   const data = await getAdminPaymentOperationsData(filters);
-  const totalPaymentValue = data.stats.paidAmount + data.stats.pendingAmount;
   const pendingInvoices = data.payments.filter((payment) => payment.status === "PENDING");
   const totalStatusCount = Math.max(
     data.stats.pendingPayments + data.stats.paidPayments + data.stats.failedPayments,
     1,
   );
-  const totalOperationalValue = Math.max(
-    data.stats.paidAmount + data.stats.pendingAmount + data.stats.failedAmount,
-    1,
-  );
-
   return (
     <div className="grid gap-6">
       <CommandHero
         eyebrow="Revenue operations"
         title="Payments"
-        description="Track owner invoices, paid receipts, pending confirmations, renewal risks, and plan revenue from one admin workspace."
+        description="Monitor Razorpay invoices, receipts, failed payments, stale pending payments, and webhook health."
         actions={
           <>
             <AdminCreateOwnerInvoiceDialog owners={data.ownersForInvoice} />
@@ -219,20 +209,12 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
 
       <AdminPaymentFilters filters={filters} resultCount={data.payments.length} />
 
-      <section className="grid gap-6 xl:grid-cols-[1fr_1fr_0.8fr]">
+      <section className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
         <SectionCard title="Payment status visual" description="Invoice count split by current payment status.">
           <div className="grid gap-4">
             <ProgressRow label="Paid" value={data.stats.paidPayments} total={totalStatusCount} tone="bg-emerald-600" />
             <ProgressRow label="Pending" value={data.stats.pendingPayments} total={totalStatusCount} tone="bg-amber-500" />
             <ProgressRow label="Failed / closed" value={data.stats.failedPayments} total={totalStatusCount} tone="bg-rose-500" />
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Revenue pivot" description="Money split across paid, pending, and failed invoices.">
-          <div className="grid gap-4">
-            <ProgressRow label="Paid revenue" value={data.stats.paidAmount} total={totalOperationalValue} tone="bg-emerald-600" />
-            <ProgressRow label="Pending pipeline" value={data.stats.pendingAmount} total={totalOperationalValue} tone="bg-blue-600" />
-            <ProgressRow label="Failed value" value={data.stats.failedAmount} total={totalOperationalValue} tone="bg-rose-500" />
           </div>
         </SectionCard>
 
@@ -375,7 +357,6 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                   <th className="px-3 py-3 font-semibold">Plan</th>
                   <th className="px-3 py-3 font-semibold">Amount</th>
                   <th className="px-3 py-3 font-semibold">Gateway</th>
-                  <th className="px-3 py-3 font-semibold">Admin action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -441,36 +422,11 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-3 py-4">
-                      <div className="flex flex-wrap gap-2">
-                        {(["FAILED", "CANCELLED", "EXPIRED"] as const).map((status) => (
-                          <form key={status} action={updateOwnerPlanPaymentStatusFromOperations}>
-                            <input type="hidden" name="paymentId" value={payment.id} />
-                            <input type="hidden" name="status" value={status} />
-                            <input
-                              type="hidden"
-                              name="adminNote"
-                              value={`Payment marked ${status.toLowerCase()} from payment desk.`}
-                            />
-                            <button
-                              type="submit"
-                              className="inline-flex h-8 items-center rounded-md border px-2 text-xs font-semibold text-muted-foreground hover:bg-accent"
-                            >
-                              {status === "FAILED"
-                                ? "Fail"
-                                : status === "CANCELLED"
-                                  ? "Cancel"
-                                  : "Expire"}
-                            </button>
-                          </form>
-                        ))}
-                      </div>
-                    </td>
                   </tr>
                 ))}
                 {pendingInvoices.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                    <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
                       No pending invoices right now.
                     </td>
                   </tr>
@@ -480,55 +436,6 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
           </div>
         </SectionCard>
 
-        <SectionCard
-          title="Plan revenue pivot"
-          description="Paid invoice value by owner plan."
-          action={<BadgeIndianRupee className="h-5 w-5 text-emerald-600" aria-hidden="true" />}
-        >
-          <div className="grid gap-4">
-            {data.planRevenue.map((plan) => {
-              const limit = Math.max(totalPaymentValue, 1);
-
-              return (
-                <div key={plan.plan} className="rounded-lg border bg-background p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold">{ownerPackagePlanLabels[plan.plan]}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {plan.count} paid invoice{plan.count === 1 ? "" : "s"}
-                      </p>
-                    </div>
-                    <p className="font-semibold">{formatInr(plan.amount)}</p>
-                  </div>
-                  <div className="mt-4">
-                    <ProgressRow
-                      label="Revenue share"
-                      value={plan.amount}
-                      total={limit}
-                      tone={
-                        plan.plan === "ENTERPRISE"
-                          ? "bg-purple-600"
-                          : plan.plan === "PREMIUM"
-                            ? "bg-blue-600"
-                            : "bg-emerald-600"
-                      }
-                    />
-                  </div>
-                  {plan.discountAmount > 0 ? (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      Discount given: {formatInr(plan.discountAmount)}
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })}
-            {data.planRevenue.length === 0 ? (
-              <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
-                Paid plan revenue will appear here after Razorpay payments are verified.
-              </p>
-            ) : null}
-          </div>
-        </SectionCard>
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
@@ -742,35 +649,6 @@ export default async function AdminPaymentsPage({ searchParams }: AdminPaymentsP
               ) : null}
             </tbody>
           </table>
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        title="Pricing reference"
-        description="Current package base pricing used before admin discounts."
-        action={<IndianRupee className="h-5 w-5 text-emerald-600" aria-hidden="true" />}
-      >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {Object.entries(ownerPackagePlanConfig)
-            .filter(([plan]) => plan !== "FREE")
-            .map(([plan, config]) => (
-              <div key={plan} className="rounded-lg border bg-background p-4">
-                <p className="font-semibold">
-                  {ownerPackagePlanLabels[plan as keyof typeof ownerPackagePlanLabels]}
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">{config.highlight}</p>
-                <div className="mt-4 grid gap-2 text-sm">
-                  {Object.entries(config.prices).map(([cycle, price]) => (
-                    <div key={cycle} className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">
-                        {billingCycleLabels[cycle as keyof typeof billingCycleLabels]}
-                      </span>
-                      <span className="font-medium">{formatInr(price)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
         </div>
       </SectionCard>
     </div>

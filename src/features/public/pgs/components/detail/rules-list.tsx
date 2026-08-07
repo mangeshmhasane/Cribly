@@ -61,29 +61,29 @@ export function RulesList({ rules }: RulesListProps) {
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
       {rules.map((rule) => {
         const Icon = getRuleIcon(rule.title);
         const allowed = isRuleAllowed(rule);
 
         return (
-          <div key={rule.id} className="rounded-lg border bg-card p-4">
-            <div className="flex items-center gap-3">
+          <div key={rule.id} className="rounded-lg border bg-card p-3 sm:p-4">
+            <div className="flex items-start gap-2 sm:items-center sm:gap-3">
               <span
-                className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 ${
                   allowed ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
                 }`}
               >
                 {allowed ? (
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 ) : (
-                  <X className="h-5 w-5" aria-hidden="true" />
+                  <X className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <h3 className="font-semibold">{rule.title}</h3>
+                <h3 className="text-sm font-semibold leading-snug sm:text-base">{rule.title}</h3>
                 <span
-                  className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs ${
                     allowed
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-rose-50 text-rose-700"

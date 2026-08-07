@@ -40,8 +40,8 @@ export function AdminNotificationDeliveryForm({
             defaultValue="LOGGED"
             className="h-10 rounded-md border bg-card px-3 outline-none focus:ring-2 focus:ring-ring"
           >
-            <option value="LOGGED">Logged manually</option>
-            <option value="SENT">Sent manually</option>
+            <option value="LOGGED">Logged for follow-up</option>
+            <option value="SENT">Marked as sent</option>
             <option value="FAILED">Failed</option>
             <option value="SKIPPED">Skipped</option>
           </select>
@@ -51,7 +51,7 @@ export function AdminNotificationDeliveryForm({
           <input
             name="adminNote"
             className="h-10 rounded-md border bg-card px-3 outline-none focus:ring-2 focus:ring-ring"
-            placeholder="Called owner, WhatsApp sent manually, waiting for reply..."
+            placeholder="Called owner, message sent, waiting for reply..."
           />
         </label>
       </div>

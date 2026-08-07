@@ -3,7 +3,6 @@
 import {
   CheckCircle2,
   KeyRound,
-  MessageCircle,
   MessageSquareText,
   Phone,
   UserRound,
@@ -15,6 +14,7 @@ import { useActionState, useEffect, useMemo, useState, type ReactNode } from "re
 import { CriblyLogo } from "@/components/brand/cribly-logo";
 import {
   completeUserProfileAction,
+  resendUserOtpAction,
   requestUserOtpAction,
   type UserOtpAuthState,
   verifyUserOtpAction,
@@ -47,6 +47,10 @@ export function UserAuthPopup({ isOpen, onClose }: UserAuthPopupProps) {
     verifyUserOtpAction,
     initialState,
   );
+  const [resendState, resendOtp, isResendingOtp] = useActionState(
+    resendUserOtpAction,
+    initialState,
+  );
   const [profileState, completeProfile, isCompletingProfile] = useActionState(
     completeUserProfileAction,
     initialState,
@@ -61,10 +65,14 @@ export function UserAuthPopup({ isOpen, onClose }: UserAuthPopupProps) {
       return verifyState;
     }
 
-    return otpState;
-  }, [otpState, profileState, verifyState]);
+    if (resendState.step !== "mobile") {
+      return resendState;
+    }
 
-  const phone = activeState.phone || otpState.phone || verifyState.phone || "";
+    return otpState;
+  }, [otpState, profileState, resendState, verifyState]);
+
+  const phone = activeState.phone || otpState.phone || verifyState.phone || resendState.phone || "";
 
   useEffect(() => {
     if (activeState.step === "authenticated") {
@@ -109,9 +117,9 @@ export function UserAuthPopup({ isOpen, onClose }: UserAuthPopupProps) {
             phone={phone}
             message={activeState.message}
             verifyAction={verifyOtp}
-            resendAction={requestOtp}
+            resendAction={resendOtp}
             isVerifying={isVerifyingOtp}
-            isResending={isRequestingOtp}
+            isResending={isResendingOtp}
           />
         ) : null}
 
@@ -335,7 +343,7 @@ function OtpStep({
       ) : (
         <div className="grid gap-3 rounded-md border bg-muted/30 p-3">
           <p className="text-center text-sm font-medium">Didn&apos;t get the OTP?</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2">
             <form action={resendAction} onSubmit={restartResendTimer}>
               <input type="hidden" name="phone" value={phone} />
               <input type="hidden" name="channel" value="SMS" />
@@ -347,19 +355,6 @@ function OtpStep({
               >
                 <MessageSquareText className="h-4 w-4" />
                 Resend by SMS
-              </Button>
-            </form>
-            <form action={resendAction} onSubmit={restartResendTimer}>
-              <input type="hidden" name="phone" value={phone} />
-              <input type="hidden" name="channel" value="WHATSAPP" />
-              <Button
-                type="submit"
-                variant="outline"
-                className="w-full"
-                disabled={isResending}
-              >
-                <MessageCircle className="h-4 w-4" />
-                Resend on WhatsApp
               </Button>
             </form>
           </div>

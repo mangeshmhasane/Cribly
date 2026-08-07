@@ -13,7 +13,9 @@ import {
   Home,
   IndianRupee,
   MapPin,
+  MessageCircle,
   Pencil,
+  Phone,
   ShieldCheck,
   UsersRound,
   Utensils,
@@ -34,6 +36,7 @@ import {
   sharingTypeLabels,
 } from "@/features/owner/properties/validation";
 import { OwnerPropertyAvailabilityForm } from "@/features/owner/properties/components/owner-property-availability-form";
+import { OwnerPropertyGallery } from "@/features/owner/properties/components/owner-property-gallery";
 import { OwnerPropertyImageManager } from "@/features/owner/properties/components/owner-property-image-manager";
 import { ownerPropertyStatusLabels } from "@/features/owner/properties/search-params";
 import { getOwnerPropertyDetail } from "@/features/owner/properties/queries";
@@ -93,6 +96,16 @@ function getTimelineNote(metadata: unknown) {
   return typeof note === "string" && note.length > 0 ? note : null;
 }
 
+function getWhatsAppNumber(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+
+  return digits;
+}
+
 export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyDetailPageProps) {
   const { id } = await params;
   const [property, imageSettings] = await Promise.all([
@@ -105,7 +118,6 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
   }
 
   const images = property.images;
-  const primaryImage = images[0];
   const amenityGroups = Map.groupBy(property.amenities, (amenity) => amenity.category ?? "Other");
   const totalRoomBeds = property.roomTypes.reduce(
     (total, roomType) => total + (roomType.totalBeds ?? 0),
@@ -133,6 +145,60 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
 
   return (
     <div className="grid gap-6">
+      <section className="grid gap-3 rounded-lg border bg-white p-4 shadow-sm md:hidden">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">
+              Property snapshot
+            </p>
+            <h1 className="mt-1 truncate text-xl font-semibold">{property.title}</h1>
+            <p className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+              <span className="line-clamp-2">
+                {property.locality}, {property.city}
+              </span>
+            </p>
+          </div>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusTone(property.status)}`}>
+            {ownerPropertyStatusLabels[property.status] ?? property.status}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-lg bg-blue-50 p-3">
+            <p className="text-xs text-blue-700">Available</p>
+            <p className="mt-1 text-lg font-semibold text-blue-950">{ownerAvailableSlots}</p>
+          </div>
+          <div className="rounded-lg bg-emerald-50 p-3">
+            <p className="text-xs text-emerald-700">Leads</p>
+            <p className="mt-1 text-lg font-semibold text-emerald-950">{property.leadCounts.total}</p>
+          </div>
+          <div className="rounded-lg bg-purple-50 p-3">
+            <p className="text-xs text-purple-700">Photos</p>
+            <p className="mt-1 text-lg font-semibold text-purple-950">{images.length}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href={`/owner/properties/${property.id}/edit`}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-slate-950 px-3 text-sm font-semibold text-white"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            Edit
+          </Link>
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold"
+          >
+            <MapPin className="h-4 w-4 text-blue-600" aria-hidden="true" />
+            Map
+          </a>
+        </div>
+      </section>
+
       <CommandHero
         eyebrow="My property"
         title={property.title}
@@ -180,7 +246,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
         </div>
       </CommandHero>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-5">
         <MetricCard
           label="Status"
           value={ownerPropertyStatusLabels[property.status] ?? property.status}
@@ -362,34 +428,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
           title="Photos"
           description={`${images.length} uploaded photos. The first photo is used as the public cover image.`}
         >
-          {primaryImage ? (
-            <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
-              <div className="overflow-hidden rounded-lg border bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={primaryImage.url}
-                  alt={primaryImage.altText ?? property.title}
-                  className="h-80 w-full object-cover"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {images.slice(1, 5).map((image) => (
-                  <div key={image.id} className="overflow-hidden rounded-lg border bg-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={image.url}
-                      alt={image.altText ?? property.title}
-                      className="h-[150px] w-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
-              No photos uploaded yet.
-            </p>
-          )}
+          <OwnerPropertyGallery images={images} title={property.title} />
         </SectionCard>
 
         <SectionCard title="Property overview" description="Admin-facing readiness and owner operations summary.">
@@ -423,7 +462,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
         </SectionCard>
       </section>
 
-      <nav className="sticky top-0 z-10 flex gap-2 overflow-x-auto border-y bg-slate-50 py-3">
+      <nav className="sticky top-[4.25rem] z-20 -mx-4 flex gap-2 overflow-x-auto border-y bg-slate-50/95 px-4 py-3 backdrop-blur md:top-0 md:mx-0 md:px-0">
         {[
           ["#rooms", "Rooms"],
           ["#amenities", "Amenities"],
@@ -435,7 +474,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
           <a
             key={href}
             href={href}
-            className="shrink-0 rounded-full border bg-white px-4 py-2 text-sm font-medium hover:border-primary"
+            className="shrink-0 rounded-full border bg-white px-4 py-2 text-sm font-medium shadow-sm hover:border-primary"
           >
             {label}
           </a>
@@ -447,9 +486,14 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
           {property.roomTypes.map((roomType) => (
             <div key={roomType.id} className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto]">
               <div>
-                <h3 className="font-semibold">
-                  {roomType.displayName ?? sharingTypeLabels[roomType.sharingType]}
-                </h3>
+                <div className="flex items-start justify-between gap-3 md:block">
+                  <h3 className="font-semibold">
+                    {roomType.displayName ?? sharingTypeLabels[roomType.sharingType]}
+                  </h3>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 md:hidden">
+                    {roomType.availableBeds ?? 0} available
+                  </span>
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {roomType.availableBeds ?? 0} available of {roomType.totalBeds ?? "not listed"} beds
                 </p>
@@ -487,9 +531,9 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
 
       <section className="grid gap-6 lg:grid-cols-2">
         <SectionCard id="rules" title="Property rules" description="Only rules configured by owner are visible here.">
-          <div className="grid gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
             {property.rules.map((rule) => (
-              <div key={rule.id} className="rounded-lg border p-4">
+              <div key={rule.id} className="rounded-lg border p-3 md:p-4">
                 <p className="font-semibold">{rule.title}</p>
                 {rule.description ? (
                   <p className="mt-1 text-sm text-muted-foreground">{rule.description}</p>
@@ -538,7 +582,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
           {property.leads.length > 0 ? (
             <div className="grid gap-3">
               {property.leads.map((lead) => (
-                <div key={lead.id} className="rounded-lg border p-4 text-sm">
+                <div key={lead.id} className="rounded-lg border p-3 text-sm md:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">{lead.name}</p>
                     <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getStatusTone(lead.status)}`}>
@@ -549,6 +593,30 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
                     {leadTypeLabels[lead.type] ?? lead.type} | {lead.phone}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{formatDate(lead.createdAt)}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={`tel:${lead.phone}`}
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      Call
+                    </a>
+                    <a
+                      href={`https://wa.me/${getWhatsAppNumber(lead.phone)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                    >
+                      <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                      WhatsApp
+                    </a>
+                    <Link
+                      href={`/owner/leads/${lead.id}`}
+                      className="inline-flex h-9 items-center justify-center rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                    >
+                      Details
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>
@@ -563,7 +631,7 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
           {property.visitBookings.length > 0 ? (
             <div className="grid gap-3">
               {property.visitBookings.map((visit) => (
-                <div key={visit.id} className="rounded-lg border p-4 text-sm">
+                <div key={visit.id} className="rounded-lg border p-3 text-sm md:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">{visit.name}</p>
                     <span className={`rounded-full px-2 py-1 text-xs font-semibold ${getStatusTone(visit.status)}`}>
@@ -574,6 +642,24 @@ export default async function OwnerPropertyDetailPage({ params }: OwnerPropertyD
                   <p className="mt-1 text-xs text-muted-foreground">
                     {visit.preferredAt ? formatDate(visit.preferredAt) : formatDate(visit.createdAt)}
                   </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={`tel:${visit.phone}`}
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Phone className="h-4 w-4" aria-hidden="true" />
+                      Call
+                    </a>
+                    <a
+                      href={`https://wa.me/${getWhatsAppNumber(visit.phone)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                    >
+                      <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                      WhatsApp
+                    </a>
+                  </div>
                 </div>
               ))}
             </div>

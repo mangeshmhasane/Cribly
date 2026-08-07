@@ -59,6 +59,30 @@ const initialState: OwnerPropertyActionState = {
   message: "",
 };
 
+const propertyFormSections = [
+  { id: "basic-info", label: "Basic" },
+  { id: "pricing", label: "Pricing" },
+  { id: "food-menu", label: "Food" },
+  { id: "amenities", label: "Amenities" },
+  { id: "services", label: "Services" },
+  { id: "rules", label: "Rules" },
+  { id: "room-types", label: "Rooms" },
+  { id: "images", label: "Photos" },
+];
+
+const maxRoomTypeRows = 5;
+
+const fieldErrorLabels: Record<string, string> = {
+  title: "Property title",
+  city: "City",
+  locality: "Locality",
+  address: "Address",
+  pincode: "Pincode",
+  contactPhone: "Contact phone",
+  roomTypes: "Room types",
+  images: "Images",
+};
+
 const serviceAmenitySlugs = new Set([
   "housekeeping",
   "laundry",
@@ -116,18 +140,44 @@ function FieldError({ message }: { message?: string }) {
 }
 
 function FormSection({
+  id,
   title,
   children,
 }: {
+  id: string;
   title: string;
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-4 rounded-lg border bg-card p-4">
+    <section id={id} className="scroll-mt-32 grid gap-4 rounded-lg border bg-card p-4">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
   );
+}
+
+function getFieldErrorSummary(fieldErrors?: Record<string, string | undefined>) {
+  return Object.entries(fieldErrors ?? {})
+    .filter((entry): entry is [string, string] => Boolean(entry[1]))
+    .map(([field, message]) => ({
+      field,
+      label: fieldErrorLabels[field] ?? field.replaceAll(".", " "),
+      message,
+    }));
+}
+
+function getInitialRoomTypeCount(
+  submittedRoomTypes: NonNullable<OwnerPropertyActionState["submittedValues"]>["roomTypes"] | undefined,
+  savedRoomTypes: OwnerPropertyFormData["roomTypes"] | undefined,
+) {
+  const submittedCount =
+    submittedRoomTypes?.filter((roomType) => roomType.sharingType || roomType.monthlyRent).length ??
+    0;
+  const savedCount =
+    savedRoomTypes?.filter((roomType) => roomType.sharingType || roomType.monthlyRentNumber !== null)
+      .length ?? 0;
+
+  return Math.min(maxRoomTypeRows, Math.max(1, submittedCount, savedCount));
 }
 
 export function OwnerPropertyForm({
@@ -147,6 +197,7 @@ export function OwnerPropertyForm({
   const [selectedImageFileNames, setSelectedImageFileNames] = useState<string[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const submittedValues = state.submittedValues;
+  const fieldErrorSummary = getFieldErrorSummary(state.fieldErrors);
   const initialCity =
     (typeof submittedValues?.city === "string" && submittedValues.city.length > 0
       ? submittedValues.city
@@ -154,6 +205,9 @@ export function OwnerPropertyForm({
     cityOptions[0]?.city ??
     "Hyderabad";
   const [selectedCity, setSelectedCity] = useState(initialCity);
+  const [visibleRoomTypeCount, setVisibleRoomTypeCount] = useState(() =>
+    getInitialRoomTypeCount(submittedValues?.roomTypes, property?.roomTypes),
+  );
   const [managedImages, setManagedImages] = useState<ManagedImage[]>(() => {
     const sourceImages = submittedValues?.images ?? property?.images ?? [];
 
@@ -366,11 +420,45 @@ export function OwnerPropertyForm({
     });
   };
 
+  const addRoomTypeRow = () => {
+    setVisibleRoomTypeCount((count) => Math.min(maxRoomTypeRows, count + 1));
+  };
+
   return (
-    <form ref={formRef} action={formAction} className="grid gap-6">
+    <form ref={formRef} action={formAction} className="grid gap-6 pb-24 md:pb-0">
       {extraFields}
 
-      <FormSection title="Basic info">
+      <nav className="sticky top-[4.25rem] z-20 -mx-4 flex gap-2 overflow-x-auto border-y bg-slate-50/95 px-4 py-2 backdrop-blur [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+        {propertyFormSections.map((section) => (
+          <a
+            key={section.id}
+            href={`#${section.id}`}
+            className="inline-flex h-9 shrink-0 items-center rounded-full border bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm"
+          >
+            {section.label}
+          </a>
+        ))}
+      </nav>
+
+      {fieldErrorSummary.length > 0 ? (
+        <section className="grid gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-950">
+          <div>
+            <h2 className="font-semibold">Please fix these details</h2>
+            <p className="mt-1 text-sm text-rose-800">
+              Your entered data is still here. Update the highlighted items and submit again.
+            </p>
+          </div>
+          <ul className="grid gap-2 text-sm">
+            {fieldErrorSummary.map((error) => (
+              <li key={error.field} className="rounded-md bg-white/70 px-3 py-2">
+                <span className="font-semibold">{error.label}:</span> {error.message}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <FormSection id="basic-info" title="Basic info">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm md:col-span-2">
             <span className="font-medium">Property title</span>
@@ -531,7 +619,7 @@ export function OwnerPropertyForm({
         </div>
       </FormSection>
 
-      <FormSection title="Pricing and charges">
+      <FormSection id="pricing" title="Pricing and charges">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm">
             <span className="font-medium">Deposit</span>
@@ -627,7 +715,7 @@ export function OwnerPropertyForm({
         </div>
       </FormSection>
 
-      <FormSection title="Food menu">
+      <FormSection id="food-menu" title="Food menu">
         <p className="text-sm text-muted-foreground">
           Set meal timings once, then add each day&apos;s menu items one per line. Empty meals will not be shown on the public page.
         </p>
@@ -667,7 +755,7 @@ export function OwnerPropertyForm({
         </div>
       </FormSection>
 
-      <FormSection title="Amenities">
+      <FormSection id="amenities" title="Amenities">
         {normalAmenities.length > 0 ? (
           <>
             <div className="flex flex-wrap gap-2">
@@ -721,7 +809,7 @@ export function OwnerPropertyForm({
         )}
       </FormSection>
 
-      <FormSection title="Services">
+      <FormSection id="services" title="Services">
         {serviceAmenities.length > 0 ? (
           <>
             <div className="flex flex-wrap gap-2">
@@ -775,7 +863,7 @@ export function OwnerPropertyForm({
         )}
       </FormSection>
 
-      <FormSection title="Rules">
+      <FormSection id="rules" title="Rules">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="grid gap-2 text-sm">
             <span className="font-medium">Curfew time</span>
@@ -866,13 +954,37 @@ export function OwnerPropertyForm({
         </div>
       </FormSection>
 
-      <FormSection title="Room types">
+      <FormSection id="room-types" title="Room types">
         <div className="grid gap-4">
-          {Array.from({ length: 5 }, (_, index) => {
+          <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+            <div>
+              <p className="text-sm font-semibold">Add only the room types you offer</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Example: Single, Double, Triple. Keep unused rows hidden to make the form shorter.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={addRoomTypeRow}
+              disabled={visibleRoomTypeCount >= maxRoomTypeRows}
+              className="h-9 rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Add room type
+            </button>
+          </div>
+
+          {Array.from({ length: maxRoomTypeRows }, (_, index) => {
+            const isVisible = index < visibleRoomTypeCount;
+
             return (
-              <div key={index} className="grid gap-4 rounded-lg border bg-background p-4">
+              <div
+                key={index}
+                className={isVisible ? "grid gap-4 rounded-lg border bg-background p-4" : "hidden"}
+              >
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold">Room type {index + 1}</h3>
+                  <h3 className="text-sm font-semibold">
+                    {index === 0 ? "Primary room type" : `Room type ${index + 1}`}
+                  </h3>
                   {index === 0 ? (
                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
                       Add at least one
@@ -910,10 +1022,13 @@ export function OwnerPropertyForm({
               </div>
             );
           })}
+          <p className="text-xs text-muted-foreground">
+            Showing {visibleRoomTypeCount} of {maxRoomTypeRows} possible room type rows.
+          </p>
         </div>
       </FormSection>
 
-      <FormSection title="Images">
+      <FormSection id="images" title="Images">
         {Array.from({ length: imageUploadLimit }, (_, index) => {
           const image = managedImages[index];
 
@@ -1091,7 +1206,7 @@ export function OwnerPropertyForm({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="hidden flex-wrap items-center gap-3 md:flex">
         <SubmitButton intent="draft">
           {isApproved ? "Save changes" : "Save draft"}
         </SubmitButton>
@@ -1100,6 +1215,24 @@ export function OwnerPropertyForm({
             {mode === "create" ? "Submit for review" : "Resubmit for review"}
           </SubmitButton>
         ) : null}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-3 border-t bg-background/95 p-3 shadow-[0_-10px_30px_rgba(15,23,42,0.12)] backdrop-blur md:hidden">
+        <SubmitButton intent="draft">
+          {isApproved ? "Save changes" : "Save draft"}
+        </SubmitButton>
+        {!isApproved ? (
+          <SubmitButton intent="review">
+            {mode === "create" ? "Submit review" : "Resubmit"}
+          </SubmitButton>
+        ) : (
+          <a
+            href="#basic-info"
+            className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium"
+          >
+            Top
+          </a>
+        )}
       </div>
     </form>
   );

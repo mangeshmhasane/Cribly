@@ -189,7 +189,58 @@ export default async function OwnerSubscriptionPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid gap-3 md:hidden">
+        <div className="rounded-xl border bg-card p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Current plan</p>
+              <h2 className="mt-1 text-2xl font-semibold">
+                {ownerPackagePlanLabels[data.owner.plan]}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {billingCycleLabels[data.owner.billingCycle]} | Valid till{" "}
+                {formatOptionalDate(data.owner.planExpiresAt)}
+              </p>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${paymentTone(
+                planLifecycle.tone === "rose" ? "FAILED" : planLifecycle.tone === "amber" ? "PENDING" : "PAID",
+              )}`}
+            >
+              {planLifecycle.label}
+            </span>
+          </div>
+          <div className="mt-4 grid gap-3">
+            <ProgressRow
+              label="Property slots"
+              value={data.usage.totalProperties}
+              total={data.owner.propertyLimit}
+            />
+            <ProgressRow
+              label="Lead activity"
+              value={data.usage.leadsThisMonth}
+              total={leadActivityTotal}
+              tone="bg-emerald-600"
+            />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a
+              href="#choose-plan"
+              className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground"
+            >
+              Choose plan
+            </a>
+            <a
+              href="#invoices"
+              className="inline-flex h-10 items-center justify-center rounded-md border px-3 text-sm font-semibold"
+            >
+              Invoices
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="hidden gap-4 sm:grid-cols-2 md:grid xl:grid-cols-5">
         <MetricCard
           label="Plan status"
           value={planLifecycle.label}
@@ -304,7 +355,7 @@ export default async function OwnerSubscriptionPage() {
 
       {data.pendingPayments.length > 0 || data.retryPayments.length > 0 ? (
         <SectionCard
-          title="Pay or retry"
+          title="Pay online"
           description="All owner payments now go through Razorpay. Failed or expired invoices can be retried with a fresh Razorpay order."
         >
           <div className="grid gap-3">
@@ -349,12 +400,14 @@ export default async function OwnerSubscriptionPage() {
         <OwnerPackageRequestForm
           currentPlan={data.owner.plan}
           currentBillingCycle={data.owner.billingCycle}
-          pendingPlan={data.pendingRequest?.requestedPlan ?? pendingPlanPayment?.plan ?? null}
+          pendingPlan={pendingPlanPayment?.plan ?? null}
           recommendedPlan={recommendedPlan}
+          pgVerificationStatus={data.addOns.pgVerificationPayment?.status ?? null}
         />
 
         <OwnerAddOnRequestPanel
           currentPlan={data.owner.plan}
+          pgVerificationStatus={data.addOns.pgVerificationPayment?.status ?? null}
           pendingAddOnTypes={data.pendingPayments
             .map((payment) => payment.addOnCode)
             .filter((value): value is string => Boolean(value))}
@@ -363,7 +416,7 @@ export default async function OwnerSubscriptionPage() {
 
       <section id="invoices" className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
         <SectionCard
-          title="Recent invoices"
+          title="Invoices and receipts"
           description="Receipts are available once Razorpay confirms the payment."
           action={
             <Link href="/owner/support" className="text-sm font-medium text-primary hover:underline">
@@ -371,7 +424,59 @@ export default async function OwnerSubscriptionPage() {
             </Link>
           }
         >
-          <div className="overflow-x-auto">
+          <div className="grid gap-3 md:hidden">
+            {latestPayments.map((payment) => (
+              <article key={payment.id} className="rounded-xl border bg-background p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-semibold">
+                      {payment.receiptNumber ?? payment.id.slice(0, 8)}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {getOwnerPurchaseTypeLabel(payment.purchaseType)}
+                    </p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${paymentTone(payment.status)}`}>
+                    {payment.status}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                  <div className="rounded-lg bg-card p-3">
+                    <p className="text-xs text-muted-foreground">Amount</p>
+                    <p className="mt-1 font-semibold">{formatInr(payment.finalAmount)}</p>
+                  </div>
+                  <div className="rounded-lg bg-card p-3">
+                    <p className="text-xs text-muted-foreground">Date</p>
+                    <p className="mt-1 font-semibold">
+                      {payment.paidAt ? formatDate(payment.paidAt) : formatDate(payment.createdAt)}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  {payment.status === "PAID" ? (
+                    <Link
+                      href={`/owner/payments/${payment.id}/receipt`}
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border bg-card text-sm font-semibold text-primary"
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      {getPaymentDocumentLabel(payment.status)}
+                    </Link>
+                  ) : (
+                    <span className="block rounded-md border bg-card px-3 py-2 text-center text-xs text-muted-foreground">
+                      Receipt available after payment
+                    </span>
+                  )}
+                </div>
+              </article>
+            ))}
+            {latestPayments.length === 0 ? (
+              <div className="rounded-lg border bg-background p-6 text-center text-sm text-muted-foreground">
+                No invoices yet. Choose a plan or add-on to generate the first invoice.
+              </div>
+            ) : null}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full text-sm">
               <thead className="text-left text-muted-foreground">
                 <tr className="border-b">
@@ -428,7 +533,7 @@ export default async function OwnerSubscriptionPage() {
           </div>
         </SectionCard>
 
-        <SectionCard title="Approval history" description="Admin approval creates the Razorpay invoice.">
+        <SectionCard title="Subscription requests" description="CRIBLY approval creates the Razorpay invoice.">
           <OwnerPackageRequestHistory requests={data.packageRequests} />
           {data.packageRequests.length === 0 ? (
             <div className="mt-4 rounded-lg border bg-background p-4 text-sm text-muted-foreground">
@@ -443,7 +548,7 @@ export default async function OwnerSubscriptionPage() {
               <div>
                 <p className="font-semibold">How it works</p>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Choose a subscription, CRIBLY admin approves pricing, then you pay the generated invoice by Razorpay.
+                  Choose a subscription, CRIBLY approves pricing, then you pay the generated invoice by Razorpay.
                   Access updates automatically after successful payment.
                 </p>
               </div>

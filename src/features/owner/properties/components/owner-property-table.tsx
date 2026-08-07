@@ -52,6 +52,117 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
 
   return (
     <div className="grid gap-4">
+      <div className="grid gap-3 md:hidden">
+        {properties.map((property) => {
+          const rent =
+            property.minPriceNumber !== null ? formatInr(property.minPriceNumber) : "Not listed";
+          const leadTotal = Math.max(property.leadCounts.total, 1);
+          const hotLeadPercent = Math.round(
+            ((property.leadCounts.new + property.leadCounts.visitScheduled) / leadTotal) * 100,
+          );
+
+          return (
+            <article key={property.id} className="overflow-hidden rounded-xl border bg-card shadow-sm">
+              <div className="grid gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="line-clamp-2 text-lg font-semibold leading-snug">
+                        {property.title}
+                      </h2>
+                      {property.isVerified ? (
+                        <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-label="Verified" />
+                      ) : null}
+                    </div>
+                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden="true" />
+                      <span className="line-clamp-1">
+                        {property.locality}, {property.city}
+                      </span>
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${getStatusClass(
+                      property.status,
+                    )}`}
+                  >
+                    {ownerPropertyStatusLabels[property.status] ?? property.status}
+                  </span>
+                </div>
+
+                {property.rejectedReason ? (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+                    <p className="font-semibold">Admin correction note</p>
+                    <p className="mt-1 line-clamp-3 whitespace-pre-line">{property.rejectedReason}</p>
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-3 gap-2 text-sm">
+                  <div className="rounded-lg bg-slate-50 p-3">
+                    <p className="text-xs text-muted-foreground">Rent</p>
+                    <p className="mt-1 font-semibold">{rent}</p>
+                  </div>
+                  <div className="rounded-lg bg-slate-50 p-3">
+                    <p className="text-xs text-muted-foreground">Slots</p>
+                    <p className="mt-1 font-semibold">
+                      {property.availableBeds !== null ? property.availableBeds : "-"}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-slate-50 p-3">
+                    <p className="text-xs text-muted-foreground">Leads</p>
+                    <p className="mt-1 font-semibold">{property.leadCounts.total}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  <span className="rounded-full bg-blue-50 px-2 py-1 font-semibold text-blue-700">
+                    {propertyTypeLabels[property.propertyType] ?? property.propertyType}
+                  </span>
+                  <span className="rounded-full bg-slate-100 px-2 py-1">
+                    Updated {formatDate(property.updatedAt)}
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-2 py-1 font-semibold text-emerald-700">
+                    {hotLeadPercent}% hot/open
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 border-t bg-slate-50 p-3">
+                <Link
+                  href={`/owner/properties/${property.id}`}
+                  className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground"
+                >
+                  {property.status === "REJECTED" ? "View fixes" : "Overview"}
+                </Link>
+                {property.canEdit ? (
+                  <Link
+                    href={`/owner/properties/${property.id}/edit`}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-md border bg-card px-3 text-sm font-semibold"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                    Edit
+                  </Link>
+                ) : (
+                  <span className="inline-flex h-10 items-center justify-center rounded-md border bg-card px-3 text-sm text-muted-foreground">
+                    Under review
+                  </span>
+                )}
+                {property.status === "APPROVED" ? (
+                  <Link
+                    href={`/pgs/${property.slug}`}
+                    className="col-span-2 inline-flex h-10 items-center justify-center gap-2 rounded-md border bg-card px-3 text-sm font-semibold"
+                  >
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                    Public view
+                  </Link>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="hidden gap-4 md:grid">
       {properties.map((property) => {
         const rent =
           property.minPriceNumber !== null ? formatInr(property.minPriceNumber) : "Not listed";
@@ -167,6 +278,7 @@ export function OwnerPropertyTable({ properties }: OwnerPropertyTableProps) {
           </article>
         );
       })}
+      </div>
     </div>
   );
 }

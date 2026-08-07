@@ -219,7 +219,73 @@ export function OwnerLeadList({ leads }: OwnerLeadListProps) {
         </table>
       </div>
 
-      <div className="grid gap-4 xl:hidden">
+      <div className="grid gap-3 md:hidden">
+        {leads.map((lead) => {
+          const latestNote = lead.notes[0];
+
+          return (
+            <article key={lead.id} className="overflow-hidden rounded-xl border bg-card shadow-sm">
+              <div className="grid gap-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="line-clamp-1 text-lg font-semibold">{lead.name}</h2>
+                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+                      <Phone className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      {lead.phone}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${getStatusClass(lead.status)}`}>
+                    {getStatusLabel(lead.status)}
+                  </span>
+                </div>
+
+                <div className="grid gap-2 rounded-lg bg-slate-50 p-3 text-sm">
+                  <p className="flex gap-2">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-foreground">
+                        {lead.property
+                          ? `${lead.property.title}, ${lead.property.locality}`
+                          : lead.preferredLocality ?? "Preferred area not specified"}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {lead.property?.city ?? lead.preferredLocality ?? "Not specified"}
+                      </span>
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                    <span>
+                      <span className="block font-medium text-foreground">Source</span>
+                      {getLeadTypeLabel(lead.type)}
+                    </span>
+                    <span>
+                      <span className="block font-medium text-foreground">Move-in</span>
+                      {lead.moveInDate ? formatDate(lead.moveInDate) : "Not specified"}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="line-clamp-3 rounded-lg border bg-background p-3 text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">Last note: </span>
+                  {latestNote?.note ?? "No internal note yet."}
+                </p>
+              </div>
+
+              <div className="grid gap-3 border-t bg-slate-50 p-3">
+                <LeadActionButtons lead={lead} />
+                <OwnerLeadStatusForm
+                  leadId={lead.id}
+                  currentStatus={lead.status}
+                  compact
+                  showNote={false}
+                />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="hidden gap-4 md:grid xl:hidden">
         {leads.map((lead) => {
           const latestNote = lead.notes[0];
 

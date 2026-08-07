@@ -67,14 +67,14 @@ export function AmenityList({
   }
 
   return (
-    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-5 lg:grid-cols-4">
       {amenities.map((amenity) => {
         const { Icon, tone } = getAmenityVisual(amenity.name, amenity.slug);
 
         return (
           <div
             key={amenity.id}
-            className="flex min-w-0 items-center gap-3 text-sm font-semibold text-foreground"
+            className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground sm:gap-3"
           >
             <Icon className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true" />
             <span className="truncate">{amenity.name}</span>

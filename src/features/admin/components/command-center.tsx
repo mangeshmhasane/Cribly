@@ -52,6 +52,15 @@ const metricToneClasses = {
   slate: "bg-slate-100 text-slate-700",
 };
 
+const chartToneTextClasses = {
+  blue: "text-blue-600",
+  emerald: "text-emerald-600",
+  amber: "text-amber-500",
+  rose: "text-rose-500",
+  purple: "text-purple-600",
+  slate: "text-slate-500",
+};
+
 export function MetricCard({
   label,
   value,
@@ -139,6 +148,82 @@ export function ProgressRow({
       <div className="h-2 overflow-hidden rounded-full bg-secondary">
         <div className={cn("h-full rounded-full", tone)} style={{ width: `${percent}%` }} />
       </div>
+    </div>
+  );
+}
+
+export function DonutMetric({
+  label,
+  value,
+  total,
+  tone = "emerald",
+  helper,
+}: {
+  label: string;
+  value: number;
+  total: number;
+  tone?: MetricCardProps["tone"];
+  helper?: string;
+}) {
+  const percent = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
+  const colorClass = chartToneTextClasses[tone ?? "emerald"];
+
+  return (
+    <div className="grid gap-3 rounded-lg border bg-background p-4">
+      <div className="flex items-center gap-4">
+        <div
+          className={cn("grid h-20 w-20 shrink-0 place-items-center rounded-full", colorClass)}
+          style={{
+            background: `conic-gradient(currentColor ${percent * 3.6}deg, hsl(var(--secondary)) 0deg)`,
+          }}
+        >
+          <div className="grid h-14 w-14 place-items-center rounded-full bg-card text-sm font-semibold">
+            {percent}%
+          </div>
+        </div>
+        <div className="min-w-0">
+          <p className="font-semibold">{label}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {value} of {total || 0}
+          </p>
+          {helper ? <p className="mt-1 text-xs text-muted-foreground">{helper}</p> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MiniBarChart({
+  items,
+}: {
+  items: Array<{
+    label: string;
+    value: number;
+    tone?: string;
+  }>;
+}) {
+  const maxValue = Math.max(...items.map((item) => item.value), 1);
+
+  return (
+    <div className="grid gap-3">
+      {items.map((item) => {
+        const percent = Math.max(4, Math.round((item.value / maxValue) * 100));
+
+        return (
+          <div key={item.label} className="grid gap-1.5">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="font-medium">{item.label}</span>
+              <span className="text-muted-foreground">{item.value}</span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-secondary">
+              <div
+                className={cn("h-full rounded-full", item.tone ?? "bg-blue-600")}
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

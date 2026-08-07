@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { Building2, MapPin, ShieldCheck } from "lucide-react";
+import { getPropertyImageObjectPosition } from "@/features/properties/property-images";
 import { formatInr } from "@/lib/format";
 import type { PublicPropertyCardData } from "../queries";
 import { SharePropertyButton } from "./share-property-button";
@@ -37,10 +38,12 @@ function PropertyImage({
   src,
   alt,
   sizes,
+  objectPosition,
 }: {
   src: string | null;
   alt: string;
   sizes: string;
+  objectPosition?: string | null;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -64,6 +67,7 @@ function PropertyImage({
       fill
       sizes={sizes}
       className="object-cover transition duration-300 group-hover:scale-[1.03]"
+      style={{ objectPosition: getPropertyImageObjectPosition(objectPosition) }}
       onError={() => setFailed(true)}
     />
   );
@@ -82,6 +86,7 @@ export function PropertyCard({ property }: PropertyCardProps) {
             src={property.coverImageUrl}
             alt={property.coverImageAlt ?? property.title}
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            objectPosition={property.coverImagePosition}
           />
         </Link>
         {property.isVerified ? (
@@ -160,18 +165,19 @@ export function PropertyListCard({ property }: PropertyCardProps) {
       : "Availability on request";
 
   return (
-    <article className="grid overflow-hidden rounded-lg border bg-card shadow-sm transition hover:border-primary/50 md:grid-cols-[220px_minmax(0,1fr)_190px]">
-      <div className="group relative min-h-56 bg-muted md:min-h-full">
+    <article className="grid overflow-hidden rounded-xl border bg-card shadow-sm transition hover:border-primary/50 md:grid-cols-[220px_minmax(0,1fr)_190px] md:rounded-lg">
+      <div className="group relative min-h-48 bg-muted sm:min-h-56 md:min-h-full">
         <Link
           href={`/pgs/${property.slug}`}
           className="absolute inset-0"
           aria-label={`View ${property.title}`}
         >
-        <PropertyImage
-          src={property.coverImageUrl}
-          alt={property.coverImageAlt ?? property.title}
-          sizes="(min-width: 1024px) 220px, 100vw"
-        />
+          <PropertyImage
+            src={property.coverImageUrl}
+            alt={property.coverImageAlt ?? property.title}
+            sizes="(min-width: 1024px) 220px, 100vw"
+            objectPosition={property.coverImagePosition}
+          />
         </Link>
         {property.isVerified ? (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/95 px-2.5 py-1 text-xs font-semibold text-emerald-700 shadow-sm">
@@ -189,45 +195,56 @@ export function PropertyListCard({ property }: PropertyCardProps) {
         </div>
       </div>
 
-      <div className="grid gap-4 p-4">
+      <div className="grid gap-3 p-3 sm:p-4 md:gap-4">
         <div className="grid gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md border px-2 py-1 text-xs font-medium">
+            <span className="rounded-md border px-2 py-1 text-[11px] font-medium md:text-xs">
               {getPropertyTypeLabel(property.propertyType)}
             </span>
-            <span className="rounded-md bg-secondary px-2 py-1 text-xs">
+            <span className="rounded-md bg-secondary px-2 py-1 text-[11px] md:text-xs">
               {getGenderLabel(property.genderAllowed)}
             </span>
           </div>
-          <Link href={`/pgs/${property.slug}`} className="text-xl font-semibold hover:underline">
+          <Link
+            href={`/pgs/${property.slug}`}
+            className="line-clamp-2 text-lg font-semibold leading-snug hover:underline md:text-xl"
+          >
             {property.title}
           </Link>
-          <p className="text-sm font-medium text-primary">
+          <p className="inline-flex items-center gap-1 text-sm font-medium text-primary md:hidden">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="line-clamp-1">
+              {property.locality}, {property.city}
+            </span>
+          </p>
+          <p className="hidden text-sm font-medium text-primary md:block">
             {property.locality}, {property.city}
           </p>
         </div>
 
         <div className="grid gap-2 text-sm text-muted-foreground">
-          <p>{sharingSummary}</p>
-          <p>{bedSummary}</p>
+          <div className="grid gap-0.5">
+            <p className="line-clamp-1">{sharingSummary}</p>
+            <p className="line-clamp-1">{bedSummary}</p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <span className="rounded-md bg-secondary px-2 py-1 text-xs">
+            <span className="rounded-md bg-secondary px-2 py-1 text-[11px] md:text-xs">
               {property.hasFood ? "Food available" : "Food not listed"}
             </span>
-            <span className="rounded-md bg-secondary px-2 py-1 text-xs">
+            <span className="rounded-md bg-secondary px-2 py-1 text-[11px] md:text-xs">
               {property.hasWifi ? "WiFi" : "WiFi not listed"}
             </span>
-            <span className="rounded-md bg-secondary px-2 py-1 text-xs">
+            <span className="rounded-md bg-secondary px-2 py-1 text-[11px] md:text-xs">
               {property.hasAcRoom ? "AC rooms" : "Non-AC rooms"}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-4 border-t p-4 md:border-l md:border-t-0 md:text-right">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-3 border-t p-3 sm:p-4 md:grid-cols-1 md:items-start md:gap-4 md:border-l md:border-t-0 md:text-right">
         <div>
           <p className="text-xs text-muted-foreground">Starting rent</p>
-          <p className="mt-1 text-2xl font-semibold">
+          <p className="mt-0.5 text-xl font-semibold md:mt-1 md:text-2xl">
             {property.startingPrice !== null ? formatInr(property.startingPrice) : "On request"}
           </p>
           <p className="text-xs text-muted-foreground">per month</p>

@@ -51,16 +51,17 @@ export function PropertyActionButtons({
 
   return (
     <div className="mt-4 grid gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center [&_button]:w-full sm:[&_button]:w-auto">
         <a
           href={mapUrl}
           target="_blank"
           rel="noreferrer"
           aria-label="Open property location in Google Maps"
           title="Open map"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-gradient-to-br from-sky-500 to-emerald-500 text-white shadow-sm transition hover:from-sky-600 hover:to-emerald-600"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-gradient-to-br from-sky-500 to-emerald-500 px-3 text-sm font-semibold text-white shadow-sm transition hover:from-sky-600 hover:to-emerald-600 sm:w-10 sm:px-0"
         >
           <MapPinned className="h-5 w-5" aria-hidden="true" />
+          <span className="sm:sr-only">Map</span>
         </a>
 
         <WishlistButton
@@ -73,7 +74,7 @@ export function PropertyActionButtons({
         <SharePropertyButton title={title} slug={slug} variant="button" />
 
         {canRequestCallback ? (
-          <form action={formAction}>
+          <form action={formAction} className="col-span-2 sm:col-span-1">
             <input type="hidden" name="propertyId" value={propertyId} />
             <CallbackButton />
           </form>

@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import {
   CommandHero,
+  DonutMetric,
+  MiniBarChart,
   MetricCard,
   ProgressRow,
   QuickActionCard,
@@ -38,6 +40,7 @@ export default async function AdminDashboardPage() {
   const dashboard = await getAdminDashboardData();
   const { stats } = dashboard;
   const actionCount = stats.pendingProperties + stats.pendingOwners + stats.newLeads;
+  const activeOwnerBase = stats.verifiedOwners + stats.pendingOwners + stats.suspendedOwners;
 
   return (
     <div className="grid gap-6">
@@ -158,6 +161,46 @@ export default async function AdminDashboardPage() {
         />
       </section>
 
+      <section className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+        <SectionCard
+          title="Operations health"
+          description="Fast visual snapshot of listing quality and owner verification."
+          action={<ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DonutMetric
+              label="Approved inventory"
+              value={stats.approvedProperties}
+              total={stats.totalProperties}
+              tone="emerald"
+              helper="Live listings visible to users"
+            />
+            <DonutMetric
+              label="Verified owners"
+              value={stats.verifiedOwners}
+              total={activeOwnerBase}
+              tone="blue"
+              helper="Owner profiles ready for growth"
+            />
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Admin workload"
+          description="Where the team should focus before launch checks."
+          action={<UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />}
+        >
+          <MiniBarChart
+            items={[
+              { label: "Property reviews", value: stats.pendingProperties, tone: "bg-orange-500" },
+              { label: "Owner checks", value: stats.pendingOwners, tone: "bg-emerald-500" },
+              { label: "New leads", value: stats.newLeads, tone: "bg-blue-600" },
+              { label: "Unassigned leads", value: stats.unassignedLeads, tone: "bg-rose-500" },
+            ]}
+          />
+        </SectionCard>
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <SectionCard
           title="Property pipeline"
@@ -165,52 +208,40 @@ export default async function AdminDashboardPage() {
           action={<ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />}
         >
           <div className="grid gap-4">
-          <ProgressRow
-            label="Approved"
-            value={stats.approvedProperties}
-            total={stats.totalProperties}
-            tone="bg-emerald-500"
-          />
-          <ProgressRow
-            label="Pending"
-            value={stats.pendingProperties}
-            total={stats.totalProperties}
-            tone="bg-orange-500"
-          />
-          <ProgressRow
-            label="Rejected"
-            value={stats.rejectedProperties}
-            total={stats.totalProperties}
-            tone="bg-rose-500"
-          />
+            <ProgressRow
+              label="Approved"
+              value={stats.approvedProperties}
+              total={stats.totalProperties}
+              tone="bg-emerald-500"
+            />
+            <ProgressRow
+              label="Pending"
+              value={stats.pendingProperties}
+              total={stats.totalProperties}
+              tone="bg-orange-500"
+            />
+            <ProgressRow
+              label="Rejected"
+              value={stats.rejectedProperties}
+              total={stats.totalProperties}
+              tone="bg-rose-500"
+            />
           </div>
         </SectionCard>
 
         <SectionCard
-          title="Owner network"
-          description="Verification and risk view for the owner base."
-          action={<UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />}
+          title="Revenue operations"
+          description="Subscription actions that can directly affect platform revenue."
+          action={<IndianRupee className="h-5 w-5 text-primary" aria-hidden="true" />}
         >
-          <div className="grid gap-4">
-          <ProgressRow
-            label="Verified"
-            value={stats.verifiedOwners}
-            total={stats.totalOwners}
-            tone="bg-emerald-500"
+          <MiniBarChart
+            items={[
+              { label: "Pending invoices", value: stats.pendingPlanPayments, tone: "bg-amber-500" },
+              { label: "Expiring plans", value: stats.expiringPaidOwners, tone: "bg-blue-600" },
+              { label: "Expired paid plans", value: stats.expiredPaidOwners, tone: "bg-rose-500" },
+              { label: "Upgrade targets", value: stats.freeOwners + stats.starterOwners, tone: "bg-emerald-500" },
+            ]}
           />
-          <ProgressRow
-            label="Pending"
-            value={stats.pendingOwners}
-            total={stats.totalOwners}
-            tone="bg-amber-500"
-          />
-          <ProgressRow
-            label="Suspended"
-            value={stats.suspendedOwners}
-            total={stats.totalOwners}
-            tone="bg-rose-500"
-          />
-          </div>
         </SectionCard>
       </section>
 

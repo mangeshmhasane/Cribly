@@ -22,6 +22,7 @@ export async function getAdminReportsData() {
     propertiesByStatus,
     leadsByStatus,
     leadsByType,
+    leadsByLocality,
     propertiesByCity,
     pendingProperties,
     packageRequests,
@@ -86,6 +87,23 @@ export async function getAdminReportsData() {
       _count: {
         _all: true,
       },
+    }),
+    db.lead.groupBy({
+      by: ["preferredLocality"],
+      where: {
+        preferredLocality: {
+          not: null,
+        },
+      },
+      _count: {
+        _all: true,
+      },
+      orderBy: {
+        _count: {
+          preferredLocality: "desc",
+        },
+      },
+      take: 8,
     }),
     db.property.groupBy({
       by: ["city"],
@@ -320,6 +338,15 @@ export async function getAdminReportsData() {
   const newLeads = leadsByStatus.find((row) => row.status === "NEW")?._count._all ?? 0;
   const convertedLeads =
     leadsByStatus.find((row) => row.status === "CONVERTED")?._count._all ?? 0;
+  const visitScheduledLeads =
+    leadsByStatus.find((row) => row.status === "VISIT_SCHEDULED")?._count._all ?? 0;
+  const contactedLeads =
+    leadsByStatus.find((row) => row.status === "CONTACTED")?._count._all ?? 0;
+  const assignedLeads =
+    leadsByStatus.find((row) => row.status === "ASSIGNED")?._count._all ?? 0;
+  const paidOwners = ownersByPlan
+    .filter((row) => row.plan !== "FREE")
+    .reduce((total, row) => total + row._count._all, 0);
 
   return {
     stats: {
@@ -330,6 +357,9 @@ export async function getAdminReportsData() {
       pendingProperties: pendingPropertiesCount,
       totalLeads,
       newLeads,
+      assignedLeads,
+      contactedLeads,
+      visitScheduledLeads,
       convertedLeads,
       monthlyRevenue,
       approvedPackageRevenue: approvedPackageTotals._sum.finalAmount ?? 0,
@@ -338,9 +368,17 @@ export async function getAdminReportsData() {
       approvedPackageCount: approvedPackageTotals._count._all,
       expiringSoonCount: expiringSubscriptions.length,
       expiredSubscriptionCount: expiredSubscriptions.length,
-      paidOwners: ownersByPlan
-        .filter((row) => row.plan !== "FREE")
-        .reduce((total, row) => total + row._count._all, 0),
+      paidOwners,
+      approvalRate:
+        totalProperties > 0 ? Math.round((approvedProperties / totalProperties) * 100) : 0,
+      leadConversionRate:
+        totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 100) : 0,
+      paidOwnerAdoptionRate:
+        totalOwners > 0 ? Math.round((paidOwners / totalOwners) * 100) : 0,
+      renewalRiskRate:
+        paidOwners > 0
+          ? Math.round(((expiringSubscriptions.length + expiredSubscriptions.length) / paidOwners) * 100)
+          : 0,
     },
     ownersByPlan: ownersByPlan.map((row) => ({
       plan: row.plan,
@@ -371,6 +409,19 @@ export async function getAdminReportsData() {
       type: row.type,
       count: row._count._all,
     })),
+    leadFunnel: [
+      { label: "New", status: "NEW", count: newLeads },
+      { label: "Assigned", status: "ASSIGNED", count: assignedLeads },
+      { label: "Contacted", status: "CONTACTED", count: contactedLeads },
+      { label: "Visit scheduled", status: "VISIT_SCHEDULED", count: visitScheduledLeads },
+      { label: "Converted", status: "CONVERTED", count: convertedLeads },
+    ],
+    leadsByLocality: leadsByLocality
+      .map((row) => ({
+        locality: row.preferredLocality ?? "Not specified",
+        count: row._count._all,
+      }))
+      .sort((a, b) => b.count - a.count),
     propertiesByCity: propertiesByCity
       .map((row) => ({
         city: row.city,

@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
+  Filter,
   FileCheck2,
   FileWarning,
+  Search,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
@@ -27,14 +29,88 @@ import { getAdminKycQueueData } from "@/features/admin/kyc/queries";
 import {
   ownerDocumentStatusLabels,
   ownerDocumentTypeLabels,
+  requiredOwnerDocumentTypes,
 } from "@/features/owner/profile/document-labels";
 import { formatDate } from "@/lib/format";
 
 type AdminKycQueuePageProps = {
   searchParams?: Promise<{
     ownerId?: string;
+    q?: string;
+    status?: string;
+    documentStatus?: string;
   }>;
 };
+
+const kycStatusTabs = [
+  { value: "ALL", label: "All" },
+  { value: "PENDING", label: "Pending" },
+  { value: "UNDER_REVIEW", label: "Under review" },
+  { value: "VERIFIED", label: "Verified" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "SUSPENDED", label: "Suspended" },
+] as const;
+
+const documentStatusOptions = [
+  { value: "ALL", label: "All documents" },
+  { value: "PENDING", label: "Pending docs" },
+  { value: "APPROVED", label: "Approved docs" },
+  { value: "REJECTED", label: "Rejected docs" },
+  { value: "MISSING", label: "Missing required" },
+] as const;
+
+type KycStatusFilter = (typeof kycStatusTabs)[number]["value"];
+type KycDocumentStatusFilter = (typeof documentStatusOptions)[number]["value"];
+
+function normalizeKycStatus(value: string | undefined) {
+  return (kycStatusTabs.some((tab) => tab.value === value) ? value : "ALL") as KycStatusFilter;
+}
+
+function normalizeDocumentStatus(value: string | undefined) {
+  return (
+    documentStatusOptions.some((option) => option.value === value) ? value : "ALL"
+  ) as KycDocumentStatusFilter;
+}
+
+function buildKycHref(params: {
+  q?: string;
+  status?: string;
+  documentStatus?: string;
+  ownerId?: string;
+}) {
+  const searchParams = new URLSearchParams();
+
+  if (params.q) {
+    searchParams.set("q", params.q);
+  }
+
+  if (params.status && params.status !== "ALL") {
+    searchParams.set("status", params.status);
+  }
+
+  if (params.documentStatus && params.documentStatus !== "ALL") {
+    searchParams.set("documentStatus", params.documentStatus);
+  }
+
+  if (params.ownerId) {
+    searchParams.set("ownerId", params.ownerId);
+  }
+
+  const query = searchParams.toString();
+
+  return query ? `/admin/modules/kyc?${query}` : "/admin/modules/kyc";
+}
+
+function getLatestDocumentByType(
+  documents: NonNullable<Awaited<ReturnType<typeof getAdminKycQueueData>>["selectedOwner"]>["documents"],
+  documentType: string,
+): NonNullable<Awaited<ReturnType<typeof getAdminKycQueueData>>["selectedOwner"]>["documents"][number] | null {
+  const [latestDocument] = documents
+    .filter((document) => document.documentType === documentType)
+    .sort((first, second) => second.updatedAt.getTime() - first.updatedAt.getTime());
+
+  return latestDocument ?? null;
+}
 
 function getStatusTone(status: string) {
   if (status === "VERIFIED" || status === "APPROVED") {
@@ -66,7 +142,14 @@ function getRiskTone(score: number) {
 
 export default async function AdminKycQueuePage({ searchParams }: AdminKycQueuePageProps) {
   const params = (await searchParams) ?? {};
-  const data = await getAdminKycQueueData(params.ownerId);
+  const activeStatus = normalizeKycStatus(params.status);
+  const activeDocumentStatus = normalizeDocumentStatus(params.documentStatus);
+  const query = params.q?.trim() ?? "";
+  const data = await getAdminKycQueueData(params.ownerId, {
+    q: query,
+    status: activeStatus,
+    documentStatus: activeDocumentStatus,
+  });
   const selectedOwner = data.selectedOwner;
 
   return (
@@ -146,13 +229,73 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
       <section className="grid gap-6 xl:grid-cols-[minmax(360px,0.9fr)_minmax(0,1.25fr)]">
         <SectionCard
           title={`Owner verification queue (${data.owners.length})`}
-          description="Select an owner to review KYC progress, document status, and risk signals."
+          description={`${data.allOwnerCount} total owner profiles. Select an owner to review KYC progress, document status, and risk signals.`}
         >
+          <form action="/admin/modules/kyc" className="mb-4 grid gap-3">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input
+                name="q"
+                defaultValue={query}
+                placeholder="Search owner, phone, email, business"
+                className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+              />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <label className="flex items-center gap-2 rounded-md border bg-background px-3">
+                <Filter className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <select
+                  name="documentStatus"
+                  defaultValue={activeDocumentStatus}
+                  className="h-10 flex-1 bg-transparent text-sm outline-none"
+                >
+                  {documentStatusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                className="inline-flex h-10 items-center justify-center rounded-md bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                Apply
+              </button>
+            </div>
+            {activeStatus !== "ALL" ? <input type="hidden" name="status" value={activeStatus} /> : null}
+          </form>
+
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+            {kycStatusTabs.map((tab) => (
+              <Link
+                key={tab.value}
+                href={buildKycHref({
+                  q: query,
+                  status: tab.value,
+                  documentStatus: activeDocumentStatus,
+                })}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  activeStatus === tab.value
+                    ? "border-slate-950 bg-slate-950 text-white"
+                    : "bg-background hover:border-primary"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </div>
+
           <div className="grid max-h-[760px] gap-2 overflow-y-auto pr-1">
             {data.owners.map((owner) => (
               <Link
                 key={owner.id}
-                href={`/admin/modules/kyc?ownerId=${owner.id}`}
+                href={buildKycHref({
+                  q: query,
+                  status: activeStatus,
+                  documentStatus: activeDocumentStatus,
+                  ownerId: owner.id,
+                })}
                 className={`rounded-lg border p-3 transition hover:border-primary/60 ${
                   selectedOwner?.id === owner.id ? "border-primary bg-blue-50/60" : "bg-background"
                 }`}
@@ -182,6 +325,11 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
                 </div>
               </Link>
             ))}
+            {data.owners.length === 0 ? (
+              <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+                No owners match the selected KYC filters.
+              </p>
+            ) : null}
           </div>
         </SectionCard>
 
@@ -298,6 +446,39 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
               description="Approve, reject, or request corrections for owner KYC documents."
             >
               <div className="grid gap-3">
+                <div className="grid gap-3 md:grid-cols-3">
+                  {requiredOwnerDocumentTypes.map((type) => {
+                    const latestDocument = getLatestDocumentByType(selectedOwner.documents, type);
+                    const status: KycDocumentStatusFilter = latestDocument?.status ?? "MISSING";
+
+                    return (
+                      <div key={type} className="rounded-lg border bg-slate-50 p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-semibold">
+                            {ownerDocumentTypeLabels[type] ?? type}
+                          </p>
+                          <span
+                            className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                              status === "MISSING"
+                                ? "bg-amber-50 text-amber-700"
+                                : getStatusTone(status)
+                            }`}
+                          >
+                            {status === "MISSING"
+                              ? "Missing"
+                              : ownerDocumentStatusLabels[status] ?? status}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {latestDocument
+                            ? `Last updated ${formatDate(latestDocument.updatedAt)}`
+                            : "Owner has not uploaded this required document."}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
                 {selectedOwner.missingRequiredDocumentTypes.length > 0 ? (
                   <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                     Missing required documents:{" "}
@@ -325,7 +506,7 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
                         <p className="mt-2 text-sm text-rose-700">{document.rejectionReason}</p>
                       ) : null}
                       <a
-                        href={document.fileUrl}
+                        href={`/admin/modules/kyc/documents/${document.id}/open`}
                         target="_blank"
                         rel="noreferrer"
                         className="mt-3 inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"
@@ -395,7 +576,7 @@ export default async function AdminKycQueuePage({ searchParams }: AdminKycQueueP
             </section>
           </div>
         ) : (
-          <SectionCard title="No owners found" description="Create owners or run the demo seed.">
+          <SectionCard title="No owners found" description="Owner KYC records will appear here after owner signup.">
             <p className="text-sm text-muted-foreground">The KYC queue is empty.</p>
           </SectionCard>
         )}

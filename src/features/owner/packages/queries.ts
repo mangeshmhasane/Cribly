@@ -182,6 +182,18 @@ export async function getOwnerPackagePageData() {
     retryPayments: planPayments.filter((payment) =>
       ["FAILED", "CANCELLED", "EXPIRED"].includes(payment.status),
     ),
+    addOns: {
+      pgVerificationPayment:
+        planPayments.find(
+          (payment) =>
+            payment.purchaseType === "PG_VERIFICATION" &&
+            ["PENDING", "PAID"].includes(payment.status),
+        ) ?? null,
+      pendingExtraPropertyPayment:
+        planPayments.find(
+          (payment) => payment.purchaseType === "EXTRA_PROPERTY" && payment.status === "PENDING",
+        ) ?? null,
+    },
     usage: {
       activeProperties,
       totalProperties,

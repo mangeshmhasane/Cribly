@@ -61,6 +61,7 @@ export type PublicPropertyCardData = {
   city: string;
   coverImageUrl: string | null;
   coverImageAlt: string | null;
+  coverImagePosition: string | null;
   startingPrice: number | null;
   genderAllowed: string;
   propertyType: string;
@@ -613,6 +614,7 @@ export async function getPublicProperties(filters: PgFilters, userId?: string) {
         select: {
           url: true,
           altText: true,
+          objectPosition: true,
         },
       },
       amenities: {
@@ -670,6 +672,7 @@ export async function getPublicProperties(filters: PgFilters, userId?: string) {
       city: property.city,
       coverImageUrl: coverImage?.url ?? null,
       coverImageAlt: coverImage?.altText ?? property.title,
+      coverImagePosition: coverImage?.objectPosition ?? null,
       startingPrice,
       genderAllowed: property.genderAllowed,
       propertyType: property.propertyType,
@@ -728,6 +731,7 @@ export async function getHomepageFeaturedProperties() {
         select: {
           url: true,
           altText: true,
+          objectPosition: true,
         },
       },
       amenities: {
@@ -772,6 +776,7 @@ export async function getHomepageFeaturedProperties() {
       city: property.city,
       coverImageUrl: coverImage?.url ?? null,
       coverImageAlt: coverImage?.altText ?? property.title,
+      coverImagePosition: coverImage?.objectPosition ?? null,
       startingPrice,
       genderAllowed: property.genderAllowed,
       propertyType: property.propertyType,

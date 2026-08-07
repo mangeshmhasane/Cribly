@@ -139,7 +139,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>{formatLabel(user.role)}</span>
-                  <span>{user._count.leads} leads · {user._count.savedProperties} saved</span>
+                  <span>{user._count.leads} leads - {user._count.savedProperties} saved</span>
                 </div>
               </Link>
             ))}
@@ -300,7 +300,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
             </section>
           </div>
         ) : (
-          <SectionCard title="No users found" description="Run the demo seed or create users.">
+          <SectionCard title="No users found" description="Users will appear here after seeker or owner signup.">
             <p className="text-sm text-muted-foreground">The user queue is empty.</p>
           </SectionCard>
         )}

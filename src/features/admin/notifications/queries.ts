@@ -73,6 +73,7 @@ export async function getAdminNotificationTemplatesData(
     readyProviderCount,
     enabledAutomationCount,
     automationDeliveryCount,
+    recentAutomationRuns,
   ] = await Promise.all([
     db.platformNotificationTemplate.findMany({
       orderBy: [
@@ -264,6 +265,29 @@ export async function getAdminNotificationTemplatesData(
     db.platformNotificationProviderSetting.count({ where: { health: "READY", isEnabled: true } }),
     db.platformNotificationAutomationRule.count({ where: { isEnabled: true } }),
     db.platformNotificationDeliveryLog.count({ where: { provider: "AUTOMATION" } }),
+    db.auditLog.findMany({
+      where: {
+        action: {
+          in: ["NOTIFICATION_AUTOMATION_RUN", "NOTIFICATION_RETRY_QUEUE_RUN"],
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 6,
+      select: {
+        id: true,
+        action: true,
+        metadata: true,
+        createdAt: true,
+        adminUser: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    }),
   ]);
 
   const templates = notificationTemplateKeys.flatMap((key) =>
@@ -279,6 +303,30 @@ export async function getAdminNotificationTemplatesData(
       };
     }),
   );
+
+  const hydratedAutomationRules = defaultAutomationRules.map((defaultRule) => {
+    const stored = automationRules.find(
+      (rule) => rule.key === defaultRule.key && rule.channel === defaultRule.channel,
+    );
+
+    return {
+      ...defaultRule,
+      ...stored,
+      isSaved: Boolean(stored),
+    };
+  });
+  const activeAutomationRules = hydratedAutomationRules.filter((rule) => rule.isEnabled);
+  const pausedAutomationRules = hydratedAutomationRules.filter((rule) => !rule.isEnabled);
+  const activeRulesWithoutReadyProvider = activeAutomationRules.filter((rule) => {
+    const provider = providerSettings.find((setting) => setting.channel === rule.channel);
+    const defaultProvider = defaultProviderSettings.find((setting) => setting.channel === rule.channel);
+    const mergedProvider = {
+      ...defaultProvider,
+      ...provider,
+    };
+
+    return !mergedProvider.isEnabled || mergedProvider.health !== "READY";
+  });
 
   return {
     stats: {
@@ -298,6 +346,8 @@ export async function getAdminNotificationTemplatesData(
       readyProviderCount,
       enabledAutomationCount,
       automationDeliveryCount,
+      pausedAutomationCount: pausedAutomationRules.length,
+      activeRulesWithoutReadyProviderCount: activeRulesWithoutReadyProvider.length,
     },
     providerSettings: defaultProviderSettings.map((defaultSetting) => {
       const stored = providerSettings.find((setting) => setting.channel === defaultSetting.channel);
@@ -308,17 +358,10 @@ export async function getAdminNotificationTemplatesData(
         isSaved: Boolean(stored),
       };
     }),
-    automationRules: defaultAutomationRules.map((defaultRule) => {
-      const stored = automationRules.find(
-        (rule) => rule.key === defaultRule.key && rule.channel === defaultRule.channel,
-      );
-
-      return {
-        ...defaultRule,
-        ...stored,
-        isSaved: Boolean(stored),
-      };
-    }),
+    automationRules: hydratedAutomationRules,
+    activeAutomationRules,
+    pausedAutomationRules,
+    activeRulesWithoutReadyProvider,
     templates,
     ownerOptions: ownerOptions.map((owner) => ({
       ...owner,
@@ -362,6 +405,7 @@ export async function getAdminNotificationTemplatesData(
       .filter((template) => template.updatedAt)
       .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
       .slice(0, 8),
+    recentAutomationRuns,
   };
 }
 

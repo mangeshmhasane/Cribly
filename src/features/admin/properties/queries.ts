@@ -239,6 +239,8 @@ export async function getAdminPropertyDetail(propertyId: string) {
           id: true,
           url: true,
           altText: true,
+          category: true,
+          objectPosition: true,
           isPrimary: true,
         },
       },

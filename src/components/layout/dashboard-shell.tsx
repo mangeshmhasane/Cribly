@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { CriblyLogo } from "@/components/brand/cribly-logo";
+import { DashboardMobileMenu } from "@/components/layout/dashboard-mobile-menu";
 
 type DashboardShellProps = {
   title: string;
@@ -25,7 +26,7 @@ export function DashboardShell({
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="grid min-h-screen md:grid-cols-[260px_1fr]">
-        <aside className="border-r border-white/10 bg-slate-950 text-white">
+        <aside className="hidden border-r border-white/10 bg-slate-950 text-white md:block">
           <div className="sticky top-0 grid max-h-screen gap-6 overflow-y-auto px-4 py-5">
             <Link href={logoHref} className="inline-flex items-center">
               <CriblyLogo className="rounded-md bg-white px-2 py-1" />
@@ -59,20 +60,32 @@ export function DashboardShell({
         </aside>
 
         <div className="min-w-0">
-          <header className="border-b bg-white">
+          <header className="sticky top-0 z-30 border-b bg-white md:static">
             <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-              <div>
+              <Link href={logoHref} className="inline-flex items-center md:hidden">
+                <CriblyLogo className="h-10 rounded-md bg-white" />
+              </Link>
+              <div className="hidden md:block">
                 <p className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">
                   CRIBLY
                 </p>
                 <p className="text-base font-semibold">{title} Command Center</p>
               </div>
-              <Link
-                href={logoutHref}
-                className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
-              >
-                Logout
-              </Link>
+              <div className="flex items-center gap-2">
+                <DashboardMobileMenu
+                  title={title}
+                  navItems={navItems.map((item) => ({
+                    href: item.href,
+                    label: item.label,
+                  }))}
+                />
+                <Link
+                  href={logoutHref}
+                  className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+                >
+                  Logout
+                </Link>
+              </div>
             </div>
           </header>
 

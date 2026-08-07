@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
+import { getPropertyImageObjectPosition } from "@/features/properties/property-images";
 import type { PropertyDetailData } from "../../detail-queries";
 
 type PropertyGalleryProps = {
@@ -82,6 +83,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
             priority
             sizes="(min-width: 1024px) 66vw, 100vw"
             className="object-cover transition duration-300 group-hover:scale-[1.02]"
+            style={{ objectPosition: getPropertyImageObjectPosition(coverImage.objectPosition) }}
           />
           <span className="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-full bg-background/95 px-3 py-1 text-sm font-semibold text-foreground shadow-sm">
             <Images className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -102,6 +104,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
                 fill
                 sizes="(min-width: 1024px) 33vw, 50vw"
                 className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                style={{ objectPosition: getPropertyImageObjectPosition(image.objectPosition) }}
               />
               {index === visibleSecondaryImages.length - 1 && hiddenImageCount > 0 ? (
                 <div className="absolute inset-0 flex items-end justify-end bg-foreground/35 p-3">
@@ -193,6 +196,7 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
                       fill
                       sizes="96px"
                       className="object-cover"
+                      style={{ objectPosition: getPropertyImageObjectPosition(image.objectPosition) }}
                     />
                   </button>
                 );

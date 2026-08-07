@@ -1,10 +1,12 @@
 import {
+  AlertTriangle,
   BellRing,
   CheckCircle2,
   Clock3,
   CreditCard,
   MessageSquareText,
   PackageCheck,
+  PauseCircle,
   PlugZap,
   Settings2,
   Smartphone,
@@ -45,11 +47,22 @@ function formatStatus(value: string) {
   return value.replaceAll("_", " ").toLowerCase();
 }
 
+function getAutomationRunValue(metadata: unknown, key: string) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return 0;
+  }
+
+  const value = (metadata as Record<string, unknown>)[key];
+
+  return typeof value === "number" ? value : 0;
+}
+
 export default async function AdminNotificationsPage({
   searchParams,
 }: AdminNotificationsPageProps) {
   const params = (await searchParams) ?? {};
   const data = await getAdminNotificationTemplatesData(params);
+  const lastAutomationRun = data.recentAutomationRuns[0] ?? null;
 
   return (
     <div className="grid gap-6">
@@ -136,14 +149,14 @@ export default async function AdminNotificationsPage({
         <MetricCard
           label="Logged attempts"
           value={data.stats.loggedDeliveryCount}
-          helper="Manual records"
+          helper="Delivery records"
           icon={MessageSquareText}
           tone="blue"
         />
         <MetricCard
-          label="Manual sent"
+          label="Marked sent"
           value={data.stats.sentDeliveryCount}
-          helper="Marked as sent"
+          helper="Admin confirmed"
           icon={CheckCircle2}
           tone="emerald"
         />
@@ -170,8 +183,8 @@ export default async function AdminNotificationsPage({
         />
         <MetricCard
           label="Automation rules"
-          value={data.stats.enabledAutomationCount}
-          helper="Enabled billing rules"
+          value={`${data.stats.enabledAutomationCount} active`}
+          helper={`${data.stats.pausedAutomationCount} paused`}
           icon={Settings2}
           tone={data.stats.enabledAutomationCount > 0 ? "blue" : "slate"}
         />
@@ -273,24 +286,102 @@ export default async function AdminNotificationsPage({
 
         <SectionCard
           title="Automation rules"
-          description="Control which billing reminders should run once background jobs/providers are connected."
+          description="Keep reminder jobs clean: active rules first, paused rules separate, and provider gaps visible."
           action={<Clock3 className="h-5 w-5 text-amber-600" aria-hidden="true" />}
         >
           <AdminNotificationAutomationRunForm />
 
+          <div className="mb-4 grid gap-3 rounded-lg border bg-background p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">Automation readiness</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Active reminders are checked against provider health, owner preferences, daily
+                  attempt limits, and quiet hours.
+                </p>
+              </div>
+              <span
+                className={
+                  data.stats.activeRulesWithoutReadyProviderCount > 0
+                    ? "rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800"
+                    : "rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"
+                }
+              >
+                {data.stats.activeRulesWithoutReadyProviderCount > 0
+                  ? `${data.stats.activeRulesWithoutReadyProviderCount} provider gaps`
+                  : "Providers clean"}
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-md border bg-blue-50 p-3 text-sm text-blue-950">
+                <p className="text-xs font-medium text-blue-700">Active rules</p>
+                <p className="mt-1 text-2xl font-semibold">{data.activeAutomationRules.length}</p>
+              </div>
+              <div className="rounded-md border bg-slate-50 p-3 text-sm text-slate-950">
+                <p className="text-xs font-medium text-slate-600">Paused rules</p>
+                <p className="mt-1 text-2xl font-semibold">{data.pausedAutomationRules.length}</p>
+              </div>
+              <div className="rounded-md border bg-emerald-50 p-3 text-sm text-emerald-950">
+                <p className="text-xs font-medium text-emerald-700">Last created</p>
+                <p className="mt-1 text-2xl font-semibold">
+                  {lastAutomationRun
+                    ? getAutomationRunValue(lastAutomationRun.metadata, "createdCount")
+                    : 0}
+                </p>
+              </div>
+            </div>
+            {data.activeRulesWithoutReadyProvider.length > 0 ? (
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+                <p className="font-semibold">Provider attention needed</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {data.activeRulesWithoutReadyProvider.map((rule) => (
+                    <span
+                      key={`${rule.key}-${rule.channel}`}
+                      className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold"
+                    >
+                      {notificationTemplateKeyLabels[rule.key]} -{" "}
+                      {notificationChannelLabels[rule.channel]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
           <div className="mb-4 grid gap-3 rounded-lg border bg-amber-50 p-4 text-sm leading-6 text-amber-950">
             <p className="font-semibold">Recommended first automation sequence</p>
             <p>
-              Payment reminder on pending invoice, plan expiring 7 days before expiry,
-              plan expired 1 day after expiry, and upgrade nudge for Free owners.
+              Payment reminder, plan expiring, plan expired, renewal offer, and upgrade nudge.
+              Keep external channels paused until the provider is READY.
             </p>
           </div>
+
+          <div className="mb-4 grid gap-3">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              <p className="text-sm font-semibold">Active rules</p>
+            </div>
+            {data.activeAutomationRules.length > 0 ? (
+              data.activeAutomationRules.map((rule) => (
+                <AdminNotificationAutomationForm
+                  key={`${rule.key}-${rule.channel}`}
+                  rule={rule}
+                />
+              ))
+            ) : (
+              <p className="rounded-md border bg-background p-3 text-sm text-muted-foreground">
+                No active automation rules yet.
+              </p>
+            )}
+          </div>
+
           <div className="grid gap-4">
-            {data.automationRules.map((rule) => (
-              <AdminNotificationAutomationForm
-                key={`${rule.key}-${rule.channel}`}
-                rule={rule}
-              />
+            <div className="flex items-center gap-2">
+              <PauseCircle className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              <p className="text-sm font-semibold">Paused rules</p>
+            </div>
+            {data.pausedAutomationRules.map((rule) => (
+              <AdminNotificationAutomationForm key={`${rule.key}-${rule.channel}`} rule={rule} />
             ))}
           </div>
         </SectionCard>
@@ -298,8 +389,8 @@ export default async function AdminNotificationsPage({
 
       <section className="grid gap-6 xl:grid-cols-[1fr_0.85fr]">
         <SectionCard
-          title="Manual send preview"
-          description="Pick an owner and template to preview the final message, then record the manual delivery attempt."
+          title="Delivery preview"
+          description="Pick an owner and template to preview the final message, then record the delivery attempt."
           action={<MessageSquareText className="h-5 w-5 text-primary" aria-hidden="true" />}
         >
           <form action="/admin/modules/notifications" className="grid gap-3 rounded-lg border bg-background p-4 md:grid-cols-3">
@@ -397,9 +488,37 @@ export default async function AdminNotificationsPage({
 
         <SectionCard
           title="Recent delivery log"
-          description="Manual attempts recorded before provider integrations are connected."
+          description="Delivery records from automation, retries, admin confirmation, and future providers."
         >
           <div className="grid max-h-[680px] gap-3 overflow-y-auto pr-1">
+            <div className="rounded-lg border bg-slate-50 p-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                <p className="text-sm font-semibold">Recent automation runs</p>
+              </div>
+              <div className="mt-3 grid gap-2">
+                {data.recentAutomationRuns.map((run) => (
+                  <div key={run.id} className="rounded-md border bg-white p-3 text-xs">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold">{run.action.replaceAll("_", " ").toLowerCase()}</p>
+                      <span className="text-muted-foreground">{formatDate(run.createdAt)}</span>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">
+                      Created {getAutomationRunValue(run.metadata, "createdCount")} of{" "}
+                      {getAutomationRunValue(run.metadata, "eligibleCount")} eligible, skipped{" "}
+                      {getAutomationRunValue(run.metadata, "skippedCount")}, quiet-hour pauses{" "}
+                      {getAutomationRunValue(run.metadata, "quietHoursRuleCount")}
+                    </p>
+                  </div>
+                ))}
+                {data.recentAutomationRuns.length === 0 ? (
+                  <p className="rounded-md border bg-white p-3 text-xs text-muted-foreground">
+                    No automation run has been recorded yet.
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
             {data.recentDeliveryLogs.map((log) => (
               <div key={log.id} className="rounded-lg border bg-background p-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">

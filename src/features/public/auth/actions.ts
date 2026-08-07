@@ -66,7 +66,7 @@ export async function verifyUserOtpAction(
     return {
       step: "otp",
       phone: parsed.data.phone,
-      message: "Invalid OTP. Use 123456 for local testing.",
+      message: `Invalid OTP. Use ${DEV_USER_OTP} for local testing.`,
     };
   }
 
@@ -100,6 +100,26 @@ export async function verifyUserOtpAction(
     step: "profile",
     phone: parsed.data.phone,
     message: "OTP verified. Complete your profile.",
+  };
+}
+
+export async function resendUserOtpAction(
+  _previousState: UserOtpAuthState,
+  formData: FormData,
+): Promise<UserOtpAuthState> {
+  const parsed = requestOtpSchema.safeParse({
+    phone: getFormValue(formData, "phone"),
+    channel: getFormValue(formData, "channel") || "SMS",
+  });
+
+  if (!parsed.success) {
+    return invalidState(parsed.error.issues[0]?.message || "Check the mobile number.");
+  }
+
+  return {
+    step: "otp",
+    phone: parsed.data.phone,
+    message: `OTP resent by ${parsed.data.channel === "WHATSAPP" ? "WhatsApp" : "Text"}. Use ${DEV_USER_OTP} for local testing.`,
   };
 }
 

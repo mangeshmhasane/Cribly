@@ -7,6 +7,10 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import type { ZodError } from "zod";
 import { hasFoodMenuItems, type FoodMenu } from "@/features/properties/food-menu";
+import {
+  normalizePropertyImageCategory,
+  normalizePropertyImageFocus,
+} from "@/features/properties/property-images";
 import { getPropertyImageSettings } from "@/features/platform/settings";
 import { toSlug } from "@/lib/slug";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
@@ -821,6 +825,8 @@ export async function uploadOwnerPropertyImages(
         propertyId: property.id,
         url: image.url,
         altText: image.altText,
+        category: null,
+        objectPosition: "CENTER",
         sortOrder: nextSortOrder + index,
         isPrimary: existingImageState._count.id === 0 && index === 0,
       })),
@@ -858,6 +864,8 @@ export async function updateOwnerPropertyImageAlt(
   const propertyId = getFormText(formData, "propertyId");
   const imageId = getFormText(formData, "imageId");
   const altText = getFormText(formData, "altText").trim().slice(0, 120);
+  const category = normalizePropertyImageCategory(formData.get("category"));
+  const objectPosition = normalizePropertyImageFocus(formData.get("objectPosition"));
   const property = propertyId ? await getOwnedPropertyForManagement(propertyId) : null;
 
   if (!property || !imageId) {
@@ -874,6 +882,8 @@ export async function updateOwnerPropertyImageAlt(
     },
     data: {
       altText: altText || null,
+      category,
+      objectPosition,
     },
   });
 
@@ -888,7 +898,7 @@ export async function updateOwnerPropertyImageAlt(
 
   return {
     ok: true,
-    message: "Photo text updated.",
+    message: "Photo display settings updated.",
   };
 }
 
@@ -1129,6 +1139,8 @@ async function writePropertyRelations(
         propertyId,
         url: image.url,
         altText: image.altText,
+        category: null,
+        objectPosition: "CENTER",
         sortOrder: index,
         isPrimary: index === 0,
       })),

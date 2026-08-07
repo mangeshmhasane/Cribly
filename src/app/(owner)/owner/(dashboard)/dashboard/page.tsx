@@ -130,7 +130,54 @@ export default async function OwnerDashboardPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid gap-3 md:hidden">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <Home className="h-5 w-5 text-blue-600" aria-hidden="true" />
+            <p className="mt-3 text-xs text-muted-foreground">Properties</p>
+            <p className="text-2xl font-semibold">{stats.totalProperties}</p>
+            <p className="text-xs text-muted-foreground">{stats.approvedProperties} active</p>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <UsersRound className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+            <p className="mt-3 text-xs text-muted-foreground">Active leads</p>
+            <p className="text-2xl font-semibold">{activeLeads}</p>
+            <p className="text-xs text-muted-foreground">{stats.totalLeads} total</p>
+          </div>
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
+            <CalendarCheck className="h-5 w-5 text-amber-600" aria-hidden="true" />
+            <p className="mt-3 text-xs text-muted-foreground">Visits</p>
+            <p className="text-2xl font-semibold">{stats.visitScheduledLeads}</p>
+            <p className="text-xs text-muted-foreground">Scheduled</p>
+          </div>
+          <Link
+            href="/owner/subscription"
+            className="rounded-xl border bg-card p-4 shadow-sm hover:border-primary/50"
+          >
+            <Crown className="h-5 w-5 text-purple-600" aria-hidden="true" />
+            <p className="mt-3 text-xs text-muted-foreground">Plan</p>
+            <p className="line-clamp-1 text-lg font-semibold">{ownerPlan}</p>
+            <p className="text-xs text-primary">Manage</p>
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            href="/owner/properties/new"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add property
+          </Link>
+          <Link
+            href="/owner/leads"
+            className="inline-flex h-11 items-center justify-center rounded-lg border bg-card px-3 text-sm font-semibold"
+          >
+            View leads
+          </Link>
+        </div>
+      </section>
+
+      <section className="hidden gap-4 sm:grid-cols-2 md:grid xl:grid-cols-5">
         <MetricCard
           label="Total Properties"
           value={stats.totalProperties}

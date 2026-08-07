@@ -81,6 +81,8 @@ export async function getPublicPropertyBySlug(slug: string) {
           id: true,
           url: true,
           altText: true,
+          category: true,
+          objectPosition: true,
           isPrimary: true,
         },
       },
@@ -182,6 +184,7 @@ function mapPublicPropertyCard(property: SimilarPropertyRaw): PublicPropertyCard
     city: property.city,
     coverImageUrl: coverImage?.url ?? null,
     coverImageAlt: coverImage?.altText ?? property.title,
+    coverImagePosition: coverImage?.objectPosition ?? null,
     startingPrice,
     genderAllowed: property.genderAllowed,
     propertyType: property.propertyType,
@@ -259,6 +262,7 @@ async function getSimilarPropertiesRaw(property: {
         select: {
           url: true,
           altText: true,
+          objectPosition: true,
         },
       },
       amenities: {

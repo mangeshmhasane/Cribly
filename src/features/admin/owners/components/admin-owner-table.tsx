@@ -32,8 +32,8 @@ export function AdminOwnerTable({ owners }: AdminOwnerTableProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-card">
-      <table className="w-full border-collapse text-sm">
+    <div className="overflow-x-auto rounded-lg border bg-card">
+      <table className="w-full min-w-[1040px] border-collapse text-sm">
         <thead className="bg-muted text-left">
           <tr>
             <th className="px-4 py-3 font-medium">Owner</th>

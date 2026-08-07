@@ -1,4 +1,11 @@
 import Image from "next/image";
+import {
+  getPropertyImageObjectPosition,
+  propertyImageCategoryLabels,
+  propertyImageFocusLabels,
+  type PropertyImageCategory,
+  type PropertyImageFocusPosition,
+} from "@/features/properties/property-images";
 import { formatDate, formatInr } from "@/lib/format";
 import {
   adminPropertyStatusLabels,
@@ -173,12 +180,26 @@ export function AdminPropertyDetailView({ property }: AdminPropertyDetailViewPro
                     fill
                     sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
                     className="object-cover transition group-hover:scale-[1.02]"
+                    style={{ objectPosition: getPropertyImageObjectPosition(image.objectPosition) }}
                   />
                 </div>
-                <div className="bg-background p-3">
+                <div className="grid gap-2 bg-background p-3">
                   <p className="truncate text-sm font-medium">
                     {image.altText ?? `Photo ${index + 1}`}
                   </p>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full bg-secondary px-2 py-1">
+                      {image.category
+                        ? propertyImageCategoryLabels[image.category as PropertyImageCategory]
+                        : "No category"}
+                    </span>
+                    <span className="rounded-full bg-secondary px-2 py-1">
+                      Focus:{" "}
+                      {propertyImageFocusLabels[
+                        (image.objectPosition ?? "CENTER") as PropertyImageFocusPosition
+                      ] ?? "Center"}
+                    </span>
+                  </div>
                   <a
                     href={image.url}
                     target="_blank"

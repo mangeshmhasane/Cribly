@@ -22,7 +22,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={pending} className="h-10">
+    <Button type="submit" disabled={pending} className="h-10 w-full sm:w-auto">
       {pending ? "Updating..." : "Update availability"}
     </Button>
   );
@@ -35,7 +35,7 @@ export function OwnerPropertyAvailabilityForm({
   const [state, formAction] = useActionState(updateOwnerPropertyAvailability, initialState);
 
   return (
-    <form action={formAction} className="grid gap-4 rounded-lg border bg-card p-5 shadow-sm">
+    <form action={formAction} className="grid gap-4 rounded-lg border bg-card p-4 shadow-sm md:p-5">
       <input type="hidden" name="propertyId" value={propertyId} />
       <div>
         <h2 className="text-lg font-semibold">Quick availability update</h2>

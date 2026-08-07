@@ -52,12 +52,14 @@ export function PropertyOverview({ property }: PropertyOverviewProps) {
       </div>
 
       <div className="grid gap-2">
-        <h1 className="text-4xl font-semibold tracking-normal">{property.title}</h1>
+        <h1 className="text-2xl font-semibold leading-tight tracking-normal sm:text-3xl lg:text-4xl">
+          {property.title}
+        </h1>
         <a
           href={mapUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex w-fit max-w-full items-start gap-2 text-base text-muted-foreground transition hover:text-primary"
+          className="inline-flex w-fit max-w-full items-start gap-2 text-sm text-muted-foreground transition hover:text-primary sm:text-base"
         >
           <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-600">
             <MapPin className="h-4 w-4" aria-hidden="true" />

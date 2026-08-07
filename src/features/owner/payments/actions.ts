@@ -26,8 +26,15 @@ export type OwnerPaymentActionState = {
   message: string;
 };
 
+export type OwnerAddOnPaymentResult = {
+  ok: boolean;
+  message: string;
+  paymentId?: string;
+};
+
 const requestAddOnPaymentSchema = z.object({
   addOnType: z.enum(["PG_VERIFICATION", "EXTRA_PROPERTY"]),
+  quantity: z.coerce.number().int().min(1).max(25).default(1),
 });
 
 const createRazorpayOrderSchema = z.object({
@@ -64,49 +71,69 @@ function revalidateOwnerPaymentPaths(ownerId: string) {
   revalidatePath(`/admin/owners/${ownerId}`);
 }
 
-export async function requestOwnerAddOnPayment(formData: FormData) {
+export async function requestOwnerAddOnPayment(formData: FormData): Promise<OwnerAddOnPaymentResult> {
   const owner = await getCurrentOwnerProfile();
 
   if (!owner) {
-    return;
+    return {
+      ok: false,
+      message: "No active owner profile is available for this session.",
+    };
   }
 
   const parsed = requestAddOnPaymentSchema.safeParse({
     addOnType: getText(formData, "addOnType"),
+    quantity: getText(formData, "quantity") || "1",
   });
 
   if (!parsed.success) {
-    return;
+    return {
+      ok: false,
+      message: "Please check add-on details.",
+    };
   }
 
-  const amount = getOwnerAddOnAmount(owner.plan, parsed.data.addOnType);
+  const quantity = parsed.data.addOnType === "EXTRA_PROPERTY" ? parsed.data.quantity : 1;
+  const unitAmount = getOwnerAddOnAmount(owner.plan, parsed.data.addOnType);
+  const amount = unitAmount ? unitAmount * quantity : unitAmount;
 
   if (!amount || amount <= 0) {
-    return;
+    return {
+      ok: false,
+      message: "This add-on is available only for paid plans.",
+    };
   }
 
-  const existingPendingPayment = await db.ownerPlanPayment.findFirst({
+  const existingPayment = await db.ownerPlanPayment.findFirst({
     where: {
       ownerId: owner.id,
-      status: "PENDING",
       purchaseType: parsed.data.addOnType,
+      status: {
+        in: parsed.data.addOnType === "PG_VERIFICATION" ? ["PENDING", "PAID"] : ["PENDING"],
+      },
     },
     select: {
       id: true,
     },
   });
 
-  if (existingPendingPayment) {
+  if (existingPayment) {
     revalidateOwnerPaymentPaths(owner.id);
-    return;
+    return {
+      ok: false,
+      message:
+        parsed.data.addOnType === "PG_VERIFICATION"
+          ? "PG Verification Inspection is already purchased or pending payment."
+          : "You already have a pending Extra Property Slot payment.",
+    };
   }
 
-  await db.ownerPlanPayment.create({
+  const payment = await db.ownerPlanPayment.create({
     data: {
       ownerId: owner.id,
       purchaseType: parsed.data.addOnType,
       addOnCode: parsed.data.addOnType,
-      quantity: 1,
+      quantity,
       plan: owner.plan,
       billingCycle: owner.billingCycle,
       baseAmount: amount,
@@ -117,9 +144,18 @@ export async function requestOwnerAddOnPayment(formData: FormData) {
       receiptNumber: buildReceiptNumber(parsed.data.addOnType === "PG_VERIFICATION" ? "VRF" : "EXT"),
       adminNote: `${getOwnerAddOnLabel(parsed.data.addOnType)} invoice created by owner.`,
     },
+    select: {
+      id: true,
+    },
   });
 
   revalidateOwnerPaymentPaths(owner.id);
+
+  return {
+    ok: true,
+    message: "Razorpay payment is ready.",
+    paymentId: payment.id,
+  };
 }
 
 export type OwnerRazorpayOrderResult = {

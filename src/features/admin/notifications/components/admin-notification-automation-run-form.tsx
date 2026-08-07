@@ -39,7 +39,7 @@ export function AdminNotificationAutomationRunForm() {
         ) : (
           <p className="text-xs text-blue-800">
             Duplicate protection prevents the same automation reminder from being logged more than
-            the rule attempt limit per day.
+            the rule attempt limit per day, and quiet-hour rules are skipped until the next window.
           </p>
         )}
         <button

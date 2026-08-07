@@ -5,6 +5,12 @@ import { requiredOwnerDocumentTypes } from "@/features/owner/profile/document-la
 export type AdminKycQueueData = Awaited<ReturnType<typeof getAdminKycQueueData>>;
 export type AdminKycOwner = AdminKycQueueData["owners"][number];
 
+export type AdminKycQueueFilters = {
+  q?: string;
+  status?: "ALL" | "PENDING" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "SUSPENDED";
+  documentStatus?: "ALL" | "PENDING" | "APPROVED" | "REJECTED" | "MISSING";
+};
+
 function getOwnerName(owner: {
   businessName: string | null;
   displayName: string | null;
@@ -42,7 +48,10 @@ function getRiskScore(owner: {
   return Math.min(score, 100);
 }
 
-export async function getAdminKycQueueData(selectedOwnerId?: string) {
+export async function getAdminKycQueueData(
+  selectedOwnerId?: string,
+  filters: AdminKycQueueFilters = {},
+) {
   const [
     totalOwners,
     pendingOwners,
@@ -171,8 +180,49 @@ export async function getAdminKycQueueData(selectedOwnerId?: string) {
     };
   });
 
+  const query = filters.q?.trim().toLowerCase();
+  const status = filters.status && filters.status !== "ALL" ? filters.status : null;
+  const documentStatus =
+    filters.documentStatus && filters.documentStatus !== "ALL" ? filters.documentStatus : null;
+  const filteredOwners = mappedOwners.filter((owner) => {
+    if (status && owner.verificationStatus !== status) {
+      return false;
+    }
+
+    if (documentStatus === "MISSING" && owner.missingRequiredDocumentTypes.length === 0) {
+      return false;
+    }
+
+    if (
+      documentStatus &&
+      documentStatus !== "MISSING" &&
+      !owner.documents.some((document) => document.status === documentStatus)
+    ) {
+      return false;
+    }
+
+    if (!query) {
+      return true;
+    }
+
+    const searchable = [
+      owner.ownerName,
+      owner.contactName,
+      owner.contactPhone,
+      owner.contactEmail,
+      owner.user.name,
+      owner.user.email,
+      owner.user.phone,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    return searchable.includes(query);
+  });
+
   const selectedOwner =
-    mappedOwners.find((owner) => owner.id === selectedOwnerId) ?? mappedOwners[0] ?? null;
+    filteredOwners.find((owner) => owner.id === selectedOwnerId) ?? filteredOwners[0] ?? null;
 
   const selectedOwnerAuditLogs = selectedOwner
     ? await db.auditLog.findMany({
@@ -220,7 +270,8 @@ export async function getAdminKycQueueData(selectedOwnerId?: string) {
       pendingDocuments,
       rejectedDocuments,
     },
-    owners: mappedOwners,
+    owners: filteredOwners,
+    allOwnerCount: mappedOwners.length,
     selectedOwner,
     selectedOwnerAuditLogs,
   };

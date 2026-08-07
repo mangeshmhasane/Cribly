@@ -45,6 +45,8 @@ type AutomationRule = {
   triggerOffsetDays: number;
   audiencePlan: OwnerPlan | null;
   maxAttempts: number;
+  quietHoursStart?: string | null;
+  quietHoursEnd?: string | null;
 };
 
 type AutomationRunAdmin = Pick<AdminUser, "id">;
@@ -63,6 +65,37 @@ function startOfDay(date: Date) {
   const next = new Date(date);
   next.setHours(0, 0, 0, 0);
   return next;
+}
+
+function getMinutesFromTime(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  const [hours, minutes] = value.split(":").map(Number);
+
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    return null;
+  }
+
+  return hours * 60 + minutes;
+}
+
+function isWithinQuietHours(rule: AutomationRule, now: Date) {
+  const start = getMinutesFromTime(rule.quietHoursStart);
+  const end = getMinutesFromTime(rule.quietHoursEnd);
+
+  if (start === null || end === null || start === end) {
+    return false;
+  }
+
+  const current = now.getHours() * 60 + now.getMinutes();
+
+  if (start < end) {
+    return current >= start && current < end;
+  }
+
+  return current >= start || current < end;
 }
 
 function mergeRules(storedRules: AutomationRule[]) {
@@ -272,6 +305,8 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
       triggerOffsetDays: true,
       audiencePlan: true,
       maxAttempts: true,
+      quietHoursStart: true,
+      quietHoursEnd: true,
     },
   });
   const enabledRules = mergeRules(storedRules).filter((rule) => rule.isEnabled);
@@ -316,6 +351,7 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
   let createdCount = 0;
   let skippedCount = 0;
   let disabledProviderCount = 0;
+  let quietHoursRuleCount = 0;
   const ruleSummaries: Array<{
     key: NotificationTemplateKey;
     channel: NotificationChannel;
@@ -325,6 +361,18 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
   }> = [];
 
   for (const rule of enabledRules) {
+    if (isWithinQuietHours(rule, now)) {
+      quietHoursRuleCount += 1;
+      ruleSummaries.push({
+        key: rule.key,
+        channel: rule.channel,
+        eligible: 0,
+        created: 0,
+        skipped: 0,
+      });
+      continue;
+    }
+
     const provider = providerByChannel.get(rule.channel);
 
     if (!provider?.isEnabled || provider.health === "DISABLED") {
@@ -414,6 +462,7 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
         createdCount,
         skippedCount,
         disabledProviderCount,
+        quietHoursRuleCount,
         ruleSummaries,
       },
     },
@@ -424,6 +473,7 @@ export async function runNotificationAutomation(admin: AutomationRunAdmin) {
     createdCount,
     skippedCount,
     disabledProviderCount,
+    quietHoursRuleCount,
     ruleSummaries,
   };
 }

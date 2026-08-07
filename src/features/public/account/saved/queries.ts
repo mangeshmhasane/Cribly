@@ -46,6 +46,7 @@ async function getSavedPropertiesForUserRaw(userId: string) {
             select: {
               url: true,
               altText: true,
+              objectPosition: true,
             },
           },
           amenities: {
@@ -92,6 +93,7 @@ function mapSavedProperty(saved: SavedPropertyRaw): PublicPropertyCardData {
     city: property.city,
     coverImageUrl: coverImage?.url ?? null,
     coverImageAlt: coverImage?.altText ?? property.title,
+    coverImagePosition: coverImage?.objectPosition ?? null,
     startingPrice,
     genderAllowed: property.genderAllowed,
     propertyType: property.propertyType,

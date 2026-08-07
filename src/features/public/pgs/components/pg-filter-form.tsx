@@ -1,7 +1,9 @@
 "use client";
 
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { ArrowUpDown, SlidersHorizontal, X } from "lucide-react";
 import {
   acPreferenceLabels,
   acPreferenceOptions,
@@ -125,6 +127,17 @@ function HiddenArrayInputs({
   );
 }
 
+function HiddenFilterInputs({ filters }: { filters: PgFilters }) {
+  return (
+    <>
+      <input type="hidden" name="city" value={hiddenValue(filters.city)} />
+      <input type="hidden" name="locality" value={hiddenValue(filters.locality ?? filters.city)} />
+      <input type="hidden" name="foodAvailable" value={filters.foodAvailable ? "true" : ""} />
+      <input type="hidden" name="wifiAvailable" value={filters.wifiAvailable ? "true" : ""} />
+    </>
+  );
+}
+
 function FilterCheckbox({
   name,
   value,
@@ -149,6 +162,79 @@ function FilterCheckbox({
     </label>
   );
 }
+
+function MobileFilterChip({
+  name,
+  value,
+  label,
+  checked,
+}: {
+  name: string;
+  value: string;
+  label: string;
+  checked: boolean;
+}) {
+  return (
+    <label className="inline-flex cursor-pointer">
+      <input
+        name={name}
+        value={value}
+        type="checkbox"
+        defaultChecked={checked}
+        className="peer sr-only"
+      />
+      <span className="inline-flex min-h-9 items-center rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition peer-checked:border-orange-500 peer-checked:bg-orange-50 peer-checked:text-orange-700">
+        {label}
+      </span>
+    </label>
+  );
+}
+
+function MobileRadioChip({
+  name,
+  value,
+  label,
+  checked,
+}: {
+  name: string;
+  value: string;
+  label: string;
+  checked: boolean;
+}) {
+  return (
+    <label className="inline-flex cursor-pointer">
+      <input
+        name={name}
+        value={value}
+        type="radio"
+        defaultChecked={checked}
+        className="peer sr-only"
+      />
+      <span className="inline-flex min-h-9 items-center rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-muted-foreground transition peer-checked:border-orange-500 peer-checked:bg-orange-50 peer-checked:text-orange-700">
+        {label}
+      </span>
+    </label>
+  );
+}
+
+function MobileFilterSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="grid gap-3 border-b pb-4 last:border-0">
+      <legend className="text-sm font-semibold text-foreground">{title}</legend>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </fieldset>
+  );
+}
+
+const mobileRoomFeatureOptions = roomFeatureOptions.filter(
+  (option) => option !== "AC" && option !== "NON_AC",
+);
 
 export function PgTopSearchForm({ filters, locationSuggestions }: PgFilterFormProps) {
   const selectedTopSharing = filters.sharingTypes[0] ?? "";
@@ -479,5 +565,307 @@ export function PgSidebarFilters({ filters, cityOptions = [] }: PgFilterFormProp
         </p>
       </div>
     </form>
+  );
+}
+
+export function PgMobileFilterSortControls({
+  filters,
+}: PgFilterFormProps & {
+  resultCount: number;
+}) {
+  const [openSheet, setOpenSheet] = useState<"filters" | "sort" | null>(null);
+  const activeFilterCount =
+    filters.quickFilters.length +
+    filters.sharingTypes.length +
+    filters.roomFeatures.length +
+    filters.commonAmenities.length +
+    filters.services.length +
+    filters.pgRules.length +
+    (filters.budgetRange ? 1 : 0) +
+    (filters.genderAllowed ? 1 : 0) +
+    (filters.propertyType ? 1 : 0) +
+    (filters.acPreference ? 1 : 0) +
+    (filters.noticePeriod ? 1 : 0);
+
+  return (
+    <>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.18)] backdrop-blur lg:hidden">
+        <div className="mx-auto grid max-w-sm grid-cols-2 overflow-hidden rounded-lg bg-slate-950 text-white shadow-lg">
+          <button
+            type="button"
+            onClick={() => setOpenSheet("filters")}
+            className="inline-flex h-12 items-center justify-center gap-2 border-r border-white/15 text-sm font-semibold"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Filters
+            {activeFilterCount > 0 ? (
+              <span className="rounded-full bg-orange-500 px-1.5 py-0.5 text-[10px] leading-none">
+                {activeFilterCount}
+              </span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpenSheet("sort")}
+            className="inline-flex h-12 items-center justify-center gap-2 text-sm font-semibold"
+          >
+            <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
+            Sort
+          </button>
+        </div>
+      </div>
+
+      {openSheet === "filters" ? (
+        <MobileFilterSheet
+          filters={filters}
+          onClose={() => setOpenSheet(null)}
+        />
+      ) : null}
+
+      {openSheet === "sort" ? (
+        <MobileSortSheet filters={filters} onClose={() => setOpenSheet(null)} />
+      ) : null}
+    </>
+  );
+}
+
+function MobileFilterSheet({
+  filters,
+  onClose,
+}: {
+  filters: PgFilters;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/55 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile filters">
+      <form action="/pgs" className="absolute inset-x-0 bottom-0 grid max-h-[92vh] rounded-t-2xl bg-background shadow-xl">
+        <div className="flex items-center justify-between border-b px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close filters"
+              className="rounded-md p-1 text-foreground hover:bg-muted"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <h2 className="text-base font-semibold">Filters</h2>
+          </div>
+          <Link href="/pgs" className="text-xs font-semibold text-primary">
+            Clear
+          </Link>
+        </div>
+
+        <HiddenFilterInputs filters={filters} />
+        <input type="hidden" name="sort" value={filters.sort} />
+
+        <div className="grid max-h-[calc(92vh-8.5rem)] gap-4 overflow-y-auto px-4 py-4">
+          <MobileFilterSection title="Quick filters">
+            {quickFilterOptions.map((option) => (
+              <MobileFilterChip
+                key={option}
+                name="quickFilter"
+                value={option}
+                label={quickFilterLabels[option]}
+                checked={filters.quickFilters.includes(option)}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Budget">
+            <MobileRadioChip name="budgetRange" value="" label="Any" checked={!filters.budgetRange} />
+            {budgetRangeOptions.map((option) => (
+              <MobileRadioChip
+                key={option}
+                name="budgetRange"
+                value={option}
+                label={budgetRangeLabels[option]}
+                checked={filters.budgetRange === option}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Sharing">
+            {sharingTypeOptions.map((option) => (
+              <MobileFilterChip
+                key={option}
+                name="sharingType"
+                value={option}
+                label={sharingTypeLabels[option]}
+                checked={filters.sharingTypes.includes(option)}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Gender">
+            <MobileRadioChip name="genderAllowed" value="" label="Any" checked={!filters.genderAllowed} />
+            {genderAllowedOptions.map((option) => (
+              <MobileRadioChip
+                key={option}
+                name="genderAllowed"
+                value={option}
+                label={genderAllowedLabels[option]}
+                checked={filters.genderAllowed === option}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Room features">
+            <MobileRadioChip name="acPreference" value="" label="Any AC type" checked={!filters.acPreference} />
+            {acPreferenceOptions.map((option) => (
+              <MobileRadioChip
+                key={option}
+                name="acPreference"
+                value={option}
+                label={acPreferenceLabels[option]}
+                checked={filters.acPreference === option}
+              />
+            ))}
+            {mobileRoomFeatureOptions.map((option) => (
+              <MobileFilterChip
+                key={option}
+                name="roomFeature"
+                value={option}
+                label={roomFeatureLabels[option]}
+                checked={filters.roomFeatures.includes(option)}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Common amenities">
+            {commonAmenityOptions.map((option) => (
+              <MobileFilterChip
+                key={option}
+                name="commonAmenity"
+                value={option}
+                label={commonAmenityLabels[option]}
+                checked={filters.commonAmenities.includes(option)}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Services">
+            {serviceOptions.map((option) => (
+              <MobileFilterChip
+                key={option}
+                name="service"
+                value={option}
+                label={serviceLabels[option]}
+                checked={filters.services.includes(option)}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Property type">
+            <MobileRadioChip name="propertyType" value="" label="Any type" checked={!filters.propertyType} />
+            {propertyTypeOptions.map((option) => (
+              <MobileRadioChip
+                key={option}
+                name="propertyType"
+                value={option}
+                label={propertyTypeLabels[option]}
+                checked={filters.propertyType === option}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="PG rules">
+            {pgRuleOptions.map((option) => (
+              <MobileFilterChip
+                key={option}
+                name="pgRule"
+                value={option}
+                label={pgRuleLabels[option]}
+                checked={filters.pgRules.includes(option)}
+              />
+            ))}
+          </MobileFilterSection>
+
+          <MobileFilterSection title="Notice period">
+            <MobileRadioChip name="noticePeriod" value="" label="Any" checked={!filters.noticePeriod} />
+            {noticePeriodOptions.map((option) => (
+              <MobileRadioChip
+                key={option}
+                name="noticePeriod"
+                value={option}
+                label={noticePeriodLabels[option]}
+                checked={filters.noticePeriod === option}
+              />
+            ))}
+          </MobileFilterSection>
+        </div>
+
+        <div className="border-t bg-background p-4">
+          <button
+            type="submit"
+            className="h-12 w-full rounded-md bg-orange-500 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+          >
+            Show Properties
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function MobileSortSheet({
+  filters,
+  onClose,
+}: {
+  filters: PgFilters;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/55 lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile sort">
+      <form action="/pgs" className="absolute inset-x-0 bottom-0 grid rounded-t-2xl bg-background p-4 shadow-xl">
+        <div className="mb-4 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close sort"
+            className="rounded-md p-1 text-foreground hover:bg-muted"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <h2 className="text-base font-semibold">Sort By</h2>
+        </div>
+
+        <HiddenFilterInputs filters={filters} />
+        <input type="hidden" name="minRent" value={hiddenValue(filters.minRent)} />
+        <input type="hidden" name="maxRent" value={hiddenValue(filters.maxRent)} />
+        <input type="hidden" name="budgetRange" value={hiddenValue(filters.budgetRange)} />
+        <input type="hidden" name="genderAllowed" value={hiddenValue(filters.genderAllowed)} />
+        <input type="hidden" name="propertyType" value={hiddenValue(filters.propertyType)} />
+        <input type="hidden" name="acPreference" value={hiddenValue(filters.acPreference)} />
+        <input type="hidden" name="noticePeriod" value={hiddenValue(filters.noticePeriod)} />
+        <HiddenArrayInputs name="quickFilter" values={filters.quickFilters} />
+        <HiddenArrayInputs name="sharingType" values={filters.sharingTypes} />
+        <HiddenArrayInputs name="roomFeature" values={filters.roomFeatures} />
+        <HiddenArrayInputs name="commonAmenity" values={filters.commonAmenities} />
+        <HiddenArrayInputs name="service" values={filters.services} />
+        <HiddenArrayInputs name="pgRule" values={filters.pgRules} />
+
+        <div className="grid gap-2">
+          {sortOptions.map((sort) => (
+            <label
+              key={sort}
+              className={`flex min-h-12 items-center gap-3 rounded-md border px-3 text-sm ${
+                filters.sort === sort ? "border-orange-500 bg-orange-50 text-orange-700" : "bg-background"
+              }`}
+            >
+              <input name="sort" type="radio" value={sort} defaultChecked={filters.sort === sort} />
+              {sortLabels[sort]}
+            </label>
+          ))}
+        </div>
+
+        <button
+          type="submit"
+          className="mt-5 h-12 w-full rounded-md bg-orange-500 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+        >
+          Confirm
+        </button>
+      </form>
+    </div>
   );
 }

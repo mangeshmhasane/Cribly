@@ -1,5 +1,6 @@
 import { EmptyProperties } from "@/features/public/pgs/components/empty-properties";
 import {
+  PgMobileFilterSortControls,
   PgSidebarFilters,
   PgSortBar,
   PgTopSearchForm,
@@ -30,12 +31,14 @@ export default async function PgsPage({ searchParams }: PgsPageProps) {
   const searchLabel = filters.locality ?? filters.city;
 
   return (
-    <div className="-mx-4 -my-8 bg-muted/50 sm:-mx-6 lg:-mx-8">
+    <div className="-mx-4 -my-8 bg-muted/50 pb-20 sm:-mx-6 lg:-mx-8 lg:pb-0">
       <PgTopSearchForm filters={filters} locationSuggestions={locationSuggestions} />
-      <PgSortBar filters={filters} />
+      <div className="hidden lg:block">
+        <PgSortBar filters={filters} />
+      </div>
 
       <div className="grid gap-5 p-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+        <aside className="hidden lg:sticky lg:top-4 lg:block lg:self-start">
           <PgSidebarFilters filters={filters} cityOptions={cityOptions} />
         </aside>
 
@@ -62,6 +65,7 @@ export default async function PgsPage({ searchParams }: PgsPageProps) {
           )}
         </section>
       </div>
+      <PgMobileFilterSortControls filters={filters} resultCount={properties.length} />
     </div>
   );
 }

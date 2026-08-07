@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { MapPin } from "lucide-react";
+import { MapPin, MessageCircle } from "lucide-react";
 import { AmenityList } from "@/features/public/pgs/components/detail/amenity-list";
 import { DetailSection } from "@/features/public/pgs/components/detail/detail-section";
 import { FoodMenu } from "@/features/public/pgs/components/detail/food-menu";
@@ -96,20 +96,20 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
   });
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6 pb-24 sm:gap-8 lg:pb-0">
       <PropertyOverview property={property} />
 
       <PropertyGallery images={property.images} title={property.title} />
 
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="rounded-lg border bg-card p-5 shadow-sm">
+        <div className="rounded-lg border bg-card p-4 shadow-sm sm:p-5">
           <p className="text-sm font-semibold text-primary">About PG</p>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
             {property.description || "This PG has not added a full description yet."}
           </p>
         </div>
 
-        <aside className="rounded-lg border bg-card p-5 shadow-sm lg:content-start">
+        <aside className="rounded-lg border bg-card p-4 shadow-sm sm:p-5 lg:content-start">
           <p className="text-sm font-semibold text-primary">Exact address</p>
           <a
             href={mapUrl}
@@ -153,8 +153,8 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
         </div>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <div className="grid gap-8">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="grid gap-6 sm:gap-8">
           <DetailSection title="Pricing">
             <PricingSummary property={property} />
           </DetailSection>
@@ -190,9 +190,30 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
           ) : null}
         </div>
 
-        <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-1">
+        <aside id="contact" className="scroll-mt-24 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-1">
           <InquiryForm propertyId={property.id} />
         </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 shadow-[0_-8px_24px_rgba(15,23,42,0.16)] backdrop-blur lg:hidden">
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={mapUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md border bg-background text-sm font-semibold"
+          >
+            <MapPin className="h-4 w-4 text-orange-600" aria-hidden="true" />
+            Open map
+          </a>
+          <a
+            href="#contact"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            Enquire
+          </a>
+        </div>
       </div>
     </div>
   );

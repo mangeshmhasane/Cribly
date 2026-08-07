@@ -80,20 +80,20 @@ export function PricingSummary({ property }: PricingSummaryProps) {
   ];
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item) => (
         <div
           key={item.label}
-          className="flex min-h-28 items-center gap-4 rounded-lg border bg-card p-4 shadow-sm"
+          className="grid min-h-28 gap-3 rounded-lg border bg-card p-3 shadow-sm sm:flex sm:items-center sm:gap-4 sm:p-4"
         >
           <span
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${item.tone}`}
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border sm:h-11 sm:w-11 ${item.tone}`}
           >
             <item.Icon className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-sm text-muted-foreground">{item.label}</p>
-            <p className="mt-1 text-lg font-semibold">{item.value}</p>
+            <p className="mt-1 break-words text-base font-semibold sm:text-lg">{item.value}</p>
           </div>
         </div>
       ))}

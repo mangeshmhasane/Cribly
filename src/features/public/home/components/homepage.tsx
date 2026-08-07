@@ -103,10 +103,10 @@ export function Homepage({
   locationSuggestions,
 }: HomepageProps) {
   return (
-    <div className="grid gap-12">
-      <section className="-mx-4 grid gap-8 bg-gradient-to-br from-[#4c1d95] via-[#6d28d9] to-[#ff6b4a] px-4 pb-10 pt-8 text-white sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="grid gap-10 sm:gap-12">
+      <section className="-mx-4 grid gap-6 bg-gradient-to-br from-[#4c1d95] via-[#6d28d9] to-[#ff6b4a] px-4 pb-8 pt-7 text-white sm:-mx-6 sm:gap-8 sm:px-6 sm:pb-10 sm:pt-8 lg:-mx-8 lg:px-8">
         <div className="mx-auto grid w-full max-w-4xl gap-3 text-center">
-          <h1 className="text-3xl font-semibold tracking-normal sm:text-5xl">
+          <h1 className="text-3xl font-semibold leading-tight tracking-normal sm:text-5xl">
             Your crib, but make it premium.
           </h1>
           <p className="mx-auto max-w-2xl text-sm leading-6 text-white/90 sm:text-base">
@@ -163,35 +163,39 @@ export function Homepage({
 
           <button
             type="submit"
-            className="h-12 self-end rounded-full bg-orange-500 px-8 text-sm font-semibold text-white transition hover:bg-orange-600"
+            className="h-12 w-full self-end rounded-full bg-orange-500 px-8 text-sm font-semibold text-white transition hover:bg-orange-600 md:w-auto"
           >
             Search
           </button>
         </form>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {trustSignals.map((item) => (
-          <article
-            key={item.title}
-            className="group rounded-lg border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg"
-          >
-            <div className="flex h-28 items-center justify-center rounded-md bg-gradient-to-br from-violet-50 via-white to-orange-50">
-              <Image
-                src={item.imageUrl}
-                alt=""
-                width={188}
-                height={140}
-                className="max-h-24 w-auto object-contain transition duration-300 group-hover:scale-105"
-                aria-hidden="true"
-              />
-            </div>
-            <h2 className="mt-4 text-base font-semibold tracking-normal">{item.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {item.description}
-            </p>
-          </article>
-        ))}
+      <section className="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+        <div className="flex snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+          {trustSignals.map((item) => (
+            <article
+              key={item.title}
+              className="group flex min-w-[68vw] max-w-[17rem] snap-start flex-col rounded-lg border bg-card p-3 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-lg sm:min-w-0 sm:max-w-none sm:p-4"
+            >
+              <div className="flex h-24 items-center justify-center rounded-md bg-gradient-to-br from-violet-50 via-white to-orange-50 sm:h-28">
+                <Image
+                  src={item.imageUrl}
+                  alt=""
+                  width={160}
+                  height={120}
+                  className="h-20 w-auto object-contain transition duration-300 group-hover:scale-105 sm:h-24"
+                  aria-hidden="true"
+                />
+              </div>
+              <h2 className="mt-3 text-base font-semibold tracking-normal sm:mt-4">
+                {item.title}
+              </h2>
+              <p className="mt-1 text-sm leading-5 text-muted-foreground sm:mt-2 sm:leading-6">
+                {item.description}
+              </p>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="grid gap-4 rounded-lg border bg-card p-6 shadow-sm md:grid-cols-[1fr_auto] md:items-center">
@@ -226,39 +230,47 @@ export function Homepage({
             Explore all stays
           </Link>
         </div>
-        <div className="grid gap-4 lg:grid-cols-4 lg:grid-rows-2">
-          {popularDestinations.map((destination) => (
-            <Link
-              key={destination.city}
-              href={`/pgs?city=${encodeURIComponent(destination.city)}`}
-              className={`group relative overflow-hidden rounded-lg border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                destination.featured
-                  ? "min-h-80 lg:col-span-1 lg:row-span-2 lg:min-h-[30rem]"
-                  : "min-h-56"
-              }`}
-            >
-              <Image
-                src={destination.imageUrl}
-                alt={`${destination.city} destination`}
-                fill
-                sizes={
+        <div className="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+          <div className="flex snap-x snap-mandatory gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
+            {popularDestinations.map((destination) => (
+              <Link
+                key={destination.city}
+                href={`/pgs?city=${encodeURIComponent(destination.city)}`}
+                className={`group relative min-w-[78vw] max-w-[22rem] snap-start overflow-hidden rounded-lg border bg-muted shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-0 sm:max-w-none ${
                   destination.featured
-                    ? "(min-width: 1024px) 25vw, 100vw"
-                    : "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                }
-                className="object-cover transition duration-500 group-hover:scale-105"
-              />
-              <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/5" />
-              <span className="absolute inset-x-0 bottom-0 grid gap-1 p-5 text-white">
-                <span className={destination.featured ? "text-3xl font-semibold" : "text-2xl font-semibold"}>
-                  {destination.city}
+                    ? "h-64 sm:h-80 lg:col-span-1 lg:row-span-2 lg:h-auto lg:min-h-[30rem]"
+                    : "h-64 sm:h-56"
+                }`}
+              >
+                <Image
+                  src={destination.imageUrl}
+                  alt={`${destination.city} destination`}
+                  fill
+                  sizes={
+                    destination.featured
+                      ? "(min-width: 1024px) 25vw, 100vw"
+                      : "(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                  }
+                  className="object-cover transition duration-500 group-hover:scale-105"
+                />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/5" />
+                <span className="absolute inset-x-0 bottom-0 grid gap-1 p-5 text-white">
+                  <span
+                    className={
+                      destination.featured
+                        ? "text-2xl font-semibold sm:text-3xl"
+                        : "text-2xl font-semibold"
+                    }
+                  >
+                    {destination.city}
+                  </span>
+                  <span className="max-w-sm text-sm leading-5 text-white/90">
+                    {destination.description}
+                  </span>
                 </span>
-                <span className="max-w-sm text-sm leading-5 text-white/90">
-                  {destination.description}
-                </span>
-              </span>
-            </Link>
-          ))}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -276,10 +288,17 @@ export function Homepage({
         </div>
 
         {featuredProperties.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredProperties.map((property) => (
-              <PropertyCard key={property.id} property={property} />
-            ))}
+          <div className="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
+            <div className="flex snap-x snap-mandatory gap-4 sm:grid sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+              {featuredProperties.map((property) => (
+                <div
+                  key={property.id}
+                  className="min-w-[82vw] max-w-[22rem] snap-start sm:min-w-0 sm:max-w-none"
+                >
+                  <PropertyCard property={property} />
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">

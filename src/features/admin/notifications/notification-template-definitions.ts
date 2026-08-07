@@ -118,7 +118,7 @@ export const ownerPlanOptions: OwnerPlan[] = [
 
 export const defaultProviderSettings = notificationChannels.map((channel) => ({
   channel,
-  providerName: channel === "IN_APP" ? "CRIBLY in-app" : "Manual",
+  providerName: channel === "IN_APP" ? "CRIBLY in-app" : "Provider not connected",
   senderLabel: channel === "EMAIL" ? "CRIBLY" : null,
   supportFrom: channel === "EMAIL" ? "support@cribly.in" : null,
   webhookUrl: null,

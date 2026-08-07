@@ -3,6 +3,7 @@ import {
   Activity,
   Building2,
   CircleAlert,
+  Download,
   IndianRupee,
   LineChart,
   PackageCheck,
@@ -16,20 +17,12 @@ import {
   ProgressRow,
   SectionCard,
 } from "@/features/admin/components/command-center";
-import { adminLeadStatusLabels, leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
+import { leadTypeLabels } from "@/features/admin/leads/admin-lead-status";
 import { ownerPlanLabels, ownerVerificationStatusLabels } from "@/features/admin/owners/owner-labels";
 import { adminPropertyStatusLabels } from "@/features/admin/properties/admin-property-labels";
 import { getAdminReportsData } from "@/features/admin/reports/queries";
 import { billingCycleLabels } from "@/features/owner/packages/package-plans";
 import { formatDate, formatInr } from "@/lib/format";
-
-function ownerName(owner: {
-  businessName: string | null;
-  displayName: string | null;
-  contactName: string | null;
-}) {
-  return owner.businessName ?? owner.displayName ?? owner.contactName ?? "Owner";
-}
 
 function maxCount(rows: Array<{ count: number }>) {
   return Math.max(...rows.map((row) => row.count), 1);
@@ -49,6 +42,15 @@ export default async function AdminReportsPage() {
         eyebrow="Reports and revenue"
         title="Platform Reports"
         description="Monitor CRIBLY performance across users, owners, paid packages, renewals, discounts, supply, leads, and risk signals."
+        actions={
+          <Link
+            href="/admin/modules/reports/export"
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-white px-4 text-sm font-semibold text-slate-950 hover:bg-white/90"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export CSV
+          </Link>
+        }
       >
         <div className="grid gap-4 rounded-lg bg-white p-4 text-slate-950 md:grid-cols-3">
           <ProgressRow
@@ -85,6 +87,29 @@ export default async function AdminReportsPage() {
           icon={CircleAlert}
           tone="amber"
         />
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-4">
+        <div className="rounded-lg border bg-card p-4 shadow-sm">
+          <p className="text-sm font-medium text-muted-foreground">Approval rate</p>
+          <p className="mt-2 text-3xl font-semibold">{data.stats.approvalRate}%</p>
+          <p className="mt-1 text-xs text-muted-foreground">Approved supply / total supply</p>
+        </div>
+        <div className="rounded-lg border bg-card p-4 shadow-sm">
+          <p className="text-sm font-medium text-muted-foreground">Lead conversion</p>
+          <p className="mt-2 text-3xl font-semibold">{data.stats.leadConversionRate}%</p>
+          <p className="mt-1 text-xs text-muted-foreground">Converted leads / total leads</p>
+        </div>
+        <div className="rounded-lg border bg-card p-4 shadow-sm">
+          <p className="text-sm font-medium text-muted-foreground">Paid adoption</p>
+          <p className="mt-2 text-3xl font-semibold">{data.stats.paidOwnerAdoptionRate}%</p>
+          <p className="mt-1 text-xs text-muted-foreground">Paid owners / all owners</p>
+        </div>
+        <div className="rounded-lg border bg-card p-4 shadow-sm">
+          <p className="text-sm font-medium text-muted-foreground">Renewal risk</p>
+          <p className="mt-2 text-3xl font-semibold">{data.stats.renewalRiskRate}%</p>
+          <p className="mt-1 text-xs text-muted-foreground">Expiring or expired paid owners</p>
+        </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -228,73 +253,31 @@ export default async function AdminReportsPage() {
         </SectionCard>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <SectionCard title="Discount History" description="Recent owner discounts and offer reasons.">
-          <div className="overflow-hidden rounded-md border">
-            <table className="w-full border-collapse text-sm">
-              <thead className="bg-muted text-left">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Owner</th>
-                  <th className="px-4 py-3 font-medium">Plan</th>
-                  <th className="px-4 py-3 font-medium">Discount</th>
-                  <th className="px-4 py-3 font-medium">Final</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.discountHistory.map((request) => (
-                  <tr key={request.id} className="border-t">
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/owners/${request.owner.id}`} className="font-medium hover:underline">
-                        {request.ownerName}
-                      </Link>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {request.adminNote ?? "No note"}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {ownerPlanLabels[request.plan]}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {billingCycleLabels[request.billingCycle]}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {formatInr(request.discountAmount ?? 0)}
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {request.discountType === "PERCENT"
-                          ? `${request.discountValue}%`
-                          : request.discountType === "FIXED"
-                            ? "Fixed"
-                            : "None"}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 font-semibold">
-                      {formatInr(request.finalAmount ?? request.baseAmount ?? 0)}
-                    </td>
-                  </tr>
-                ))}
-                {data.discountHistory.length === 0 ? (
-                  <tr>
-                    <td className="px-4 py-4 text-sm text-muted-foreground" colSpan={4}>
-                      Discount approvals will appear here.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Lead Conversion Funnel" description="Lead status distribution across platform demand.">
+      <section className="grid gap-6">
+        <SectionCard title="Lead Conversion Funnel" description="Lead journey from fresh request to conversion.">
           <div className="grid gap-3">
-            {data.leadsByStatus.map((row) => (
-              <ProgressRow
-                key={row.status}
-                label={adminLeadStatusLabels[row.status] ?? row.status}
-                value={row.count}
-                total={leadFunnelTotal}
-                tone={row.status === "CONVERTED" ? "bg-emerald-500" : "bg-blue-600"}
-              />
-            ))}
+            {data.leadFunnel.map((row) => {
+              const percent = Math.round((row.count / leadFunnelTotal) * 100);
+
+              return (
+                <div key={row.status} className="grid gap-2 rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="font-medium">{row.label}</span>
+                    <span className="text-muted-foreground">
+                      {row.count} · {percent}%
+                    </span>
+                  </div>
+                  <div className="h-3 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className={`h-full rounded-full ${
+                        row.status === "CONVERTED" ? "bg-emerald-500" : "bg-blue-600"
+                      }`}
+                      style={{ width: barWidth(row.count, leadFunnelTotal) }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </SectionCard>
       </section>
@@ -344,46 +327,42 @@ export default async function AdminReportsPage() {
       </section>
 
       <section className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-        <SectionCard
-          title="Property Approval Queue"
-          description="Recent properties waiting for admin moderation."
-          action={
-            <Link href="/admin/properties?status=PENDING_REVIEW" className="text-sm font-medium text-primary hover:underline">
-              View all
-            </Link>
-          }
-        >
+        <SectionCard title="Top Locality Demand" description="Preferred localities from seeker leads and Request PG forms.">
           <div className="grid gap-3">
-            {data.pendingProperties.map((property) => (
-              <Link
-                key={property.id}
-                href={`/admin/properties/${property.id}`}
-                className="grid gap-3 rounded-lg border p-3 hover:border-primary/60 sm:grid-cols-[96px_1fr]"
-              >
-                <div className="overflow-hidden rounded-md bg-muted">
-                  {property.images[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={property.images[0].url}
-                      alt={property.images[0].altText ?? property.title}
-                      className="h-20 w-full object-cover"
-                    />
-                  ) : null}
-                </div>
-                <div>
-                  <p className="font-semibold">{property.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {property.locality}, {property.city}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {ownerName(property.owner)} - {formatDate(property.updatedAt)}
-                  </p>
-                </div>
-              </Link>
+            {data.leadsByLocality.map((row) => (
+              <ProgressRow
+                key={row.locality}
+                label={row.locality}
+                value={row.count}
+                total={maxCount(data.leadsByLocality)}
+                tone="bg-emerald-500"
+              />
             ))}
+            {data.leadsByLocality.length === 0 ? (
+              <p className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+                Locality demand appears after leads include preferred areas.
+              </p>
+            ) : null}
           </div>
         </SectionCard>
 
+        <SectionCard title="Supply vs Demand Signal" description="Use this to decide where CRIBLY should onboard more PGs.">
+          <div className="grid gap-3">
+            <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+              Compare Top Locality Demand with Top Cities By Listings. If demand is high in a locality
+              but inventory is thin, that should become an owner onboarding target.
+            </p>
+            <Link
+              href="/admin/modules/request-pg"
+              className="inline-flex h-10 w-fit items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+            >
+              Open Request PG queue
+            </Link>
+          </div>
+        </SectionCard>
+      </section>
+
+      <section className="grid gap-6">
         <SectionCard title="Safety / KYC Alerts" description="Owners needing document or verification action.">
           <div className="grid gap-3">
             {data.riskOwners.map((owner) => (
@@ -411,26 +390,7 @@ export default async function AdminReportsPage() {
         </SectionCard>
       </section>
 
-      <section className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-        <SectionCard title="Package Request History" description="Recent owner subscription changes.">
-          <div className="grid gap-3">
-            {data.packageRequests.map((request) => (
-              <div key={request.id} className="rounded-lg border p-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold">{ownerName(request.owner)}</p>
-                  <span className="rounded-full bg-secondary px-2 py-1 text-xs font-semibold">
-                    {request.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-muted-foreground">
-                  {ownerPlanLabels[request.currentPlan]} to {ownerPlanLabels[request.requestedPlan]}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">{formatDate(request.createdAt)}</p>
-              </div>
-            ))}
-          </div>
-        </SectionCard>
-
+      <section className="grid gap-6">
         <SectionCard
           title="Recent Admin Activity"
           description="Latest audit events from the command center."

@@ -408,6 +408,7 @@ model AdminUser {
   supportMessages        SupportTicketMessage[]
   legalPolicies          LegalPolicy[]
   legalPolicyVersions    LegalPolicyVersion[]
+  ownerCoupons           OwnerCoupon[]
   createdAt              DateTime                              @default(now())
   updatedAt              DateTime                              @updatedAt
 
@@ -469,6 +470,8 @@ model OwnerPlanPayment {
   id                  String               @id @default(cuid())
   ownerId             String
   packageRequestId    String?
+  couponId            String?
+  couponCode          String?
   purchaseType        OwnerPurchaseType    @default(PLAN)
   quantity            Int                  @default(1)
   addOnCode           String?
@@ -495,16 +498,45 @@ model OwnerPlanPayment {
   markedById          String?
   owner               OwnerProfile         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   packageRequest      OwnerPackageRequest? @relation(fields: [packageRequestId], references: [id], onDelete: SetNull)
+  coupon              OwnerCoupon?         @relation(fields: [couponId], references: [id], onDelete: SetNull)
   markedBy            AdminUser?           @relation(fields: [markedById], references: [id], onDelete: SetNull)
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
   @@index([ownerId, status])
   @@index([packageRequestId])
+  @@index([couponId])
   @@index([purchaseType, status])
   @@index([provider])
   @@index([paidAt])
   @@map("owner_plan_payments")
+}
+
+model OwnerCoupon {
+  id                      String             @id @default(cuid())
+  code                    String             @unique
+  title                   String
+  description             String?
+  discountType            DiscountType
+  discountValue           Int
+  maxUses                 Int?
+  perOwnerLimit           Int                @default(1)
+  applicablePlans         String             @default("ALL")
+  applicableBillingCycles String             @default("ALL")
+  startsAt                DateTime?
+  expiresAt               DateTime?
+  isActive                Boolean            @default(true)
+  createdById             String?
+  createdBy               AdminUser?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  payments                OwnerPlanPayment[]
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+  @@index([startsAt])
+  @@index([expiresAt])
+  @@map("owner_coupons")
 }
 
 model PlatformPaymentSetting {
@@ -844,15 +876,17 @@ model Property {
 }
 
 model PropertyImage {
-  id         String   @id @default(cuid())
-  propertyId String
-  url        String
-  altText    String?
-  sortOrder  Int      @default(0)
-  isPrimary  Boolean  @default(false)
-  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id             String   @id @default(cuid())
+  propertyId     String
+  url            String
+  altText        String?
+  category       String?
+  objectPosition String   @default("CENTER")
+  sortOrder      Int      @default(0)
+  isPrimary      Boolean  @default(false)
+  property       Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([propertyId])
   @@map("property_images")

@@ -18,7 +18,7 @@ export function AdminCreateOwnerInvoiceDialog({ owners }: AdminCreateOwnerInvoic
     <>
       <Button type="button" onClick={() => setOpen(true)} className="h-10 bg-white text-slate-950 hover:bg-white/90">
         <ReceiptText className="h-4 w-4" aria-hidden="true" />
-        Create invoice
+        Custom invoice
       </Button>
 
       {open ? (
@@ -26,9 +26,9 @@ export function AdminCreateOwnerInvoiceDialog({ owners }: AdminCreateOwnerInvoic
           <div className="max-h-[88vh] w-full max-w-3xl overflow-hidden rounded-lg border bg-card shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b p-4">
               <div>
-                <h2 className="text-lg font-semibold">Create Razorpay invoice</h2>
+                <h2 className="text-lg font-semibold">Create custom Razorpay invoice</h2>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Create a payable invoice for plan subscription, PG verification, or extra property slot.
+                  Use only for exceptions. Standard owner plans are created directly from Owner Subscription.
                 </p>
               </div>
               <button

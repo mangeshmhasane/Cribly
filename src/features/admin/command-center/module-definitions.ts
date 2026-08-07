@@ -406,9 +406,9 @@ export const adminModuleDefinitions: AdminModuleDefinition[] = [
       "Configure notification templates",
       "Manage provider readiness by channel",
       "Configure billing reminder automation rules",
-      "Run billing reminder automation manually",
+      "Run billing reminder automation on demand",
       "Preview owner-specific billing messages",
-      "Record manual delivery attempts",
+      "Record delivery attempts before external providers are fully connected",
       "Respect consent and opt-out",
       "Trigger owner/user/admin messages",
     ],
@@ -572,7 +572,11 @@ export function getAdminModuleDefinition(slug: string) {
   return adminModuleDefinitions.find((module) => module.slug === slug) ?? null;
 }
 
-export const adminCommandCenterNavItems = adminModuleDefinitions.map((module) => ({
-  href: `/admin/modules/${module.slug}`,
-  label: module.navLabel,
-}));
+const hiddenAdminModuleNavSlugs = new Set(["review-queue"]);
+
+export const adminCommandCenterNavItems = adminModuleDefinitions
+  .filter((module) => !hiddenAdminModuleNavSlugs.has(module.slug))
+  .map((module) => ({
+    href: `/admin/modules/${module.slug}`,
+    label: module.navLabel,
+  }));
