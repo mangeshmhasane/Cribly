@@ -277,6 +277,13 @@ export async function getOwnerLeadById(leadId: string) {
           createdAt: true,
         },
       },
+      convertedTenant: {
+        select: {
+          id: true,
+          status: true,
+          rentCycleDay: true,
+        },
+      },
     },
   });
 

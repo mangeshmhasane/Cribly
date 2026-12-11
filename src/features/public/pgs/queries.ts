@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
+import { getOwnerPublicLeadAccess } from "./owner-lead-access";
 import type {
   CommonAmenityFilter,
   PgFilters,
@@ -72,6 +73,8 @@ export type PublicPropertyCardData = {
   isVerified: boolean;
   availableBeds: number | null;
   totalBeds: number | null;
+  canRequestCallback: boolean;
+  canRequestWhatsApp: boolean;
   isSaved?: boolean;
 };
 
@@ -601,6 +604,13 @@ export async function getPublicProperties(filters: PgFilters, userId?: string) {
       availableBeds: true,
       totalBeds: true,
       createdAt: true,
+      owner: {
+        select: {
+          plan: true,
+          planExpiresAt: true,
+          whatsappLeadAccess: true,
+        },
+      },
       images: {
         orderBy: [
           {
@@ -648,6 +658,7 @@ export async function getPublicProperties(filters: PgFilters, userId?: string) {
   ]);
 
   const savedPropertyIds = new Set(savedProperties.map((saved) => saved.propertyId));
+  const now = new Date();
 
   return properties.map<PublicPropertyCardData>((property) => {
     const roomPrices = property.roomTypes
@@ -685,6 +696,7 @@ export async function getPublicProperties(filters: PgFilters, userId?: string) {
       isVerified: property.isVerified,
       availableBeds: property.availableBeds,
       totalBeds: property.totalBeds,
+      ...getOwnerPublicLeadAccess(property.owner, now),
       isSaved: savedPropertyIds.has(property.id),
     };
   });
@@ -718,6 +730,13 @@ export async function getHomepageFeaturedProperties() {
       availableBeds: true,
       totalBeds: true,
       createdAt: true,
+      owner: {
+        select: {
+          plan: true,
+          planExpiresAt: true,
+          whatsappLeadAccess: true,
+        },
+      },
       images: {
         orderBy: [
           {
@@ -753,6 +772,8 @@ export async function getHomepageFeaturedProperties() {
     },
   });
 
+  const now = new Date();
+
   return properties.map<PublicPropertyCardData>((property) => {
     const roomPrices = property.roomTypes
       .map((roomType) => decimalToNumber(roomType.monthlyRent))
@@ -789,6 +810,7 @@ export async function getHomepageFeaturedProperties() {
       isVerified: property.isVerified,
       availableBeds: property.availableBeds,
       totalBeds: property.totalBeds,
+      ...getOwnerPublicLeadAccess(property.owner, now),
     };
   });
 }

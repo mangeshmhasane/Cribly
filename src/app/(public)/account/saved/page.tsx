@@ -42,7 +42,7 @@ export default async function SavedPropertiesPage() {
       {savedProperties.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {savedProperties.map((property) => (
-            <PropertyCard key={property.id} property={property} />
+            <PropertyCard key={property.id} property={property} isAuthenticated />
           ))}
         </div>
       ) : (

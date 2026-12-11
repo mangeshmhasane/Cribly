@@ -113,6 +113,14 @@ export const ownerPortalRoutes: PortalRoute[] = [
   },
   {
     area: "owner",
+    href: "/owner/tenants",
+    label: "Tenants",
+    description: "Manage tenant details, room assignment, rent cycles, payment status, and move-out workflow.",
+    status: "partial",
+    stage: 3,
+  },
+  {
+    area: "owner",
     href: "/owner/packages",
     label: "Subscriptions",
     description: "Review current plan, limits, package requests, and upgrade options.",

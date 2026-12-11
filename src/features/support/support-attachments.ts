@@ -1,9 +1,7 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import type { ActorType, Prisma } from "@prisma/client";
+import { saveUpload } from "@/lib/upload-storage";
 import { db } from "@/server/db";
 
 type DbClient = Prisma.TransactionClient | typeof db;
@@ -12,7 +10,8 @@ type AttachmentUpload = {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  buffer: Buffer;
+  file: File;
+  extension: string;
 };
 
 const allowedMimeTypes = new Set([
@@ -24,10 +23,30 @@ const allowedMimeTypes = new Set([
 
 const maxFilesPerMessage = 5;
 const maxFileSizeBytes = 5 * 1024 * 1024;
-const uploadDir = path.join(process.cwd(), "public", "uploads", "support");
-
 function safeFileName(fileName: string) {
   return fileName.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/-+/g, "-").slice(0, 120);
+}
+
+function getFileExtension(fileName: string, mimeType: string) {
+  const extension = fileName.split(".").pop()?.toLowerCase();
+
+  if (extension && ["pdf", "jpg", "jpeg", "png", "webp"].includes(extension)) {
+    return extension;
+  }
+
+  if (mimeType === "application/pdf") {
+    return "pdf";
+  }
+
+  if (mimeType === "image/png") {
+    return "png";
+  }
+
+  if (mimeType === "image/webp") {
+    return "webp";
+  }
+
+  return "jpg";
 }
 
 async function formFileToUpload(value: FormDataEntryValue): Promise<AttachmentUpload | null> {
@@ -49,7 +68,8 @@ async function formFileToUpload(value: FormDataEntryValue): Promise<AttachmentUp
     fileName: safeFileName(file.name),
     mimeType: file.type,
     sizeBytes: file.size,
-    buffer: Buffer.from(await file.arrayBuffer()),
+    file,
+    extension: getFileExtension(file.name, file.type),
   };
 }
 
@@ -74,19 +94,21 @@ export async function saveSupportAttachments(
     return [];
   }
 
-  await mkdir(uploadDir, { recursive: true });
-
   const records = await Promise.all(
-    params.uploads.map(async (upload) => {
-      const storedFileName = `${Date.now()}-${randomUUID()}-${upload.fileName}`;
-      const filePath = path.join(uploadDir, storedFileName);
-
-      await writeFile(filePath, upload.buffer);
+    params.uploads.map(async (upload, index) => {
+      const storedUpload = await saveUpload({
+        area: "support",
+        entityId: params.ticketId,
+        file: upload.file,
+        extension: upload.extension,
+        access: "private",
+        index,
+      });
 
       return {
         ticketId: params.ticketId,
         messageId: params.messageId,
-        fileUrl: `/uploads/support/${storedFileName}`,
+        fileUrl: storedUpload.fileUrl,
         fileName: upload.fileName,
         mimeType: upload.mimeType,
         sizeBytes: upload.sizeBytes,

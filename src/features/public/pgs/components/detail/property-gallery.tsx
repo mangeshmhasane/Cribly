@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { getPropertyImageObjectPosition } from "@/features/properties/property-images";
 import type { PropertyDetailData } from "../../detail-queries";
 
@@ -85,10 +85,6 @@ export function PropertyGallery({ images, title }: PropertyGalleryProps) {
             className="object-cover transition duration-300 group-hover:scale-[1.02]"
             style={{ objectPosition: getPropertyImageObjectPosition(coverImage.objectPosition) }}
           />
-          <span className="absolute bottom-3 right-3 inline-flex items-center gap-2 rounded-full bg-background/95 px-3 py-1 text-sm font-semibold text-foreground shadow-sm">
-            <Images className="h-4 w-4 text-primary" aria-hidden="true" />
-            View photos
-          </span>
         </button>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:grid-rows-2">
           {visibleSecondaryImages.map((image, index) => (

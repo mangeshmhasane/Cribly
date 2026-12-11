@@ -1,7 +1,5 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
@@ -13,6 +11,7 @@ import {
 } from "@/features/properties/property-images";
 import { getPropertyImageSettings } from "@/features/platform/settings";
 import { toSlug } from "@/lib/slug";
+import { deleteUpload, saveUpload } from "@/lib/upload-storage";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
@@ -193,9 +192,6 @@ async function saveUploadedImages(propertyId: string, files: UploadedImageFile[]
     return [];
   }
 
-  const uploadDirectory = path.join(process.cwd(), "public", "uploads", "properties");
-  await mkdir(uploadDirectory, { recursive: true });
-
   return Promise.all(
     files.map(async ({ file, extension }, index) => {
       const safeBaseName = file.name
@@ -204,13 +200,17 @@ async function saveUploadedImages(propertyId: string, files: UploadedImageFile[]
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "")
         .slice(0, 60);
-      const filename = `${propertyId}-${Date.now()}-${index}-${safeBaseName || "photo"}.${extension}`;
-      const filePath = path.join(uploadDirectory, filename);
-
-      await writeFile(filePath, Buffer.from(await file.arrayBuffer()));
+      const savedFile = await saveUpload({
+        area: "properties",
+        entityId: propertyId,
+        file,
+        extension,
+        access: "public",
+        index,
+      });
 
       return {
-        url: `/uploads/properties/${filename}`,
+        url: savedFile.fileUrl,
         altText: safeBaseName ? safeBaseName.replace(/-/g, " ") : "Property photo",
       };
     }),
@@ -249,6 +249,11 @@ async function getOwnedPropertyForManagement(propertyId: string) {
               notificationPreference: true,
             },
           },
+        },
+      },
+      images: {
+        select: {
+          url: true,
         },
       },
     },
@@ -367,6 +372,7 @@ export async function createOwnerProperty(
       },
       select: {
         id: true,
+        url: true,
       },
     });
 
@@ -470,6 +476,7 @@ export async function createAdminProperty(
       },
       select: {
         id: true,
+        url: true,
       },
     });
 
@@ -545,6 +552,11 @@ export async function updateOwnerProperty(
           },
         },
       },
+      images: {
+        select: {
+          url: true,
+        },
+      },
     },
   });
 
@@ -587,6 +599,7 @@ export async function updateOwnerProperty(
     };
   }
 
+  const uploadedImages = await saveUploadedImages(propertyId, uploadedImageFiles);
   await db.$transaction(async (tx) => {
     await tx.property.update({
       where: {
@@ -599,7 +612,6 @@ export async function updateOwnerProperty(
     await tx.propertyRule.deleteMany({ where: { propertyId } });
     await tx.propertyRoomType.deleteMany({ where: { propertyId } });
     await tx.propertyImage.deleteMany({ where: { propertyId } });
-    const uploadedImages = await saveUploadedImages(propertyId, uploadedImageFiles);
     await writePropertyRelations(
       tx,
       propertyId,
@@ -623,6 +635,13 @@ export async function updateOwnerProperty(
       }
     }
   });
+
+  const nextImageUrls = new Set([...images, ...uploadedImages].map((image) => image.url));
+  await Promise.all(
+    existingProperty.images
+      .filter((image) => !nextImageUrls.has(image.url))
+      .map((image) => deleteUpload(image.url)),
+  );
 
   revalidatePath("/owner/properties");
   revalidatePath(`/owner/properties/${propertyId}/edit`);
@@ -919,6 +938,7 @@ export async function setOwnerPropertyPrimaryImage(formData: FormData) {
       },
       select: {
         id: true,
+        url: true,
       },
     });
 
@@ -1029,7 +1049,7 @@ export async function deleteOwnerPropertyImage(formData: FormData) {
     return;
   }
 
-  await db.$transaction(async (tx) => {
+  const imageUrl = await db.$transaction(async (tx) => {
     const image = await tx.propertyImage.findFirst({
       where: {
         id: imageId,
@@ -1037,6 +1057,7 @@ export async function deleteOwnerPropertyImage(formData: FormData) {
       },
       select: {
         id: true,
+        url: true,
       },
     });
 
@@ -1086,7 +1107,13 @@ export async function deleteOwnerPropertyImage(formData: FormData) {
         },
       },
     });
+
+    return image.url;
   });
+
+  if (imageUrl) {
+    await deleteUpload(imageUrl);
+  }
 
   revalidateOwnerPropertyManagementPaths(property);
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { parseFoodMenu } from "@/features/properties/food-menu";
 import { db } from "@/server/db";
+import { getOwnerPublicLeadAccess } from "./owner-lead-access";
 import type { PublicPropertyCardData } from "./queries";
 
 const WIFI_AMENITY_SLUGS = ["wifi", "wi-fi", "internet", "high-speed-wifi"];
@@ -68,6 +69,13 @@ export async function getPublicPropertyBySlug(slug: string) {
       foodMenu: true,
       availableBeds: true,
       isVerified: true,
+      owner: {
+        select: {
+          plan: true,
+          planExpiresAt: true,
+          whatsappLeadAccess: true,
+        },
+      },
       images: {
         orderBy: [
           {
@@ -158,6 +166,7 @@ export async function getPublicPropertyBySlug(slug: string) {
     })),
     amenities: property.amenities.map(({ amenity }) => amenity),
     foodMenu: parseFoodMenu(property.foodMenu),
+    ...getOwnerPublicLeadAccess(property.owner),
   };
 }
 
@@ -195,6 +204,7 @@ function mapPublicPropertyCard(property: SimilarPropertyRaw): PublicPropertyCard
     isVerified: property.status === "APPROVED",
     availableBeds: property.availableBeds,
     totalBeds: property.totalBeds,
+    ...getOwnerPublicLeadAccess(property.owner),
   };
 }
 
@@ -249,6 +259,13 @@ async function getSimilarPropertiesRaw(property: {
       status: true,
       availableBeds: true,
       totalBeds: true,
+      owner: {
+        select: {
+          plan: true,
+          planExpiresAt: true,
+          whatsappLeadAccess: true,
+        },
+      },
       images: {
         orderBy: [
           {

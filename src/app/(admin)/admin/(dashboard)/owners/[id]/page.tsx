@@ -341,7 +341,7 @@ export default async function AdminOwnerDetailPage({ params }: AdminOwnerDetailP
                     </p>
                   ) : null}
                   <a
-                    href={document.fileUrl}
+                    href={`/admin/modules/kyc/documents/${document.id}/open`}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-3 inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"

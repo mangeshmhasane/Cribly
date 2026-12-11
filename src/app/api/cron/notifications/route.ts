@@ -3,6 +3,7 @@ import {
   runNotificationAutomation,
   runNotificationRetryQueue,
 } from "@/features/admin/notifications/notification-automation-runner";
+import { syncTenantRentNotifications } from "@/features/owner/tenants/rent-notifications";
 import { db } from "@/server/db";
 
 function isAuthorized(request: Request) {
@@ -36,14 +37,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No active admin available" }, { status: 409 });
   }
 
-  const [automation, retries] = await Promise.all([
+  const [automation, retries, tenantRent] = await Promise.all([
     runNotificationAutomation(admin),
     runNotificationRetryQueue(admin),
+    syncTenantRentNotifications(),
   ]);
 
   return NextResponse.json({
     ok: true,
     automation,
     retries,
+    tenantRent,
   });
 }

@@ -74,7 +74,7 @@ export function OwnerDocumentList({ documents }: OwnerDocumentListProps) {
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       <a
-                        href={document.fileUrl}
+                        href={`/owner/profile/documents/${document.id}/open`}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent"

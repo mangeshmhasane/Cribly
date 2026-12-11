@@ -20,6 +20,7 @@
   "dependencies": {
     "@prisma/client": "^6.0.0",
     "@radix-ui/react-slot": "latest",
+    "@supabase/supabase-js": "^2.112.3",
     "class-variance-authority": "latest",
     "clsx": "latest",
     "lucide-react": "latest",

@@ -9,17 +9,20 @@ import {
   Settings,
   ShieldCheck,
   Star,
+  UsersRound,
   WalletCards,
 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { getOwnerUnreadNotificationCount } from "@/features/notifications/queries";
+import { getTenantFeatureAccess } from "@/features/owner/tenants/access";
 import { requireCurrentOwnerProfile } from "@/server/auth/current-owner";
 
-function getOwnerNavItems(unreadCount: number) {
+function getOwnerNavItems(unreadCount: number, showTenants: boolean) {
   return [
   { href: "/owner/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/owner/properties", label: "My Properties", icon: Home },
   { href: "/owner/leads", label: "Leads", icon: Inbox },
+  ...(showTenants ? [{ href: "/owner/tenants", label: "Tenants", icon: UsersRound }] : []),
   { href: "/owner/bookings", label: "Bookings / Visits", icon: CalendarDays },
   {
     href: "/owner/notifications",
@@ -39,11 +42,12 @@ export default async function OwnerDashboardLayout({
 }: Readonly<{ children: ReactNode }>) {
   const owner = await requireCurrentOwnerProfile();
   const unreadCount = await getOwnerUnreadNotificationCount(owner.id);
+  const tenantAccess = getTenantFeatureAccess(owner);
 
   return (
     <DashboardShell
       title="Owner"
-      navItems={getOwnerNavItems(unreadCount)}
+      navItems={getOwnerNavItems(unreadCount, tenantAccess.enabled)}
       logoHref="/owner/dashboard"
       logoutHref="/logout?next=/owner/login"
     >

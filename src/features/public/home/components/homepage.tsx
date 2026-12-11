@@ -21,6 +21,7 @@ type HomepageProps = {
     featured?: boolean;
   }>;
   locationSuggestions?: string[];
+  isAuthenticated?: boolean;
 };
 
 const trustSignals = [
@@ -50,19 +51,19 @@ const userTypeCards = [
   {
     title: "Modern Student Housing",
     description: "Study-friendly stays near colleges and coaching hubs.",
-    href: "/pgs?locality=college",
+    href: "/pgs?quickFilter=NEAR_COLLEGE&quickFilter=MOVE_IN_READY",
     imageUrl: "/images/home/student-housing.png",
   },
   {
     title: "Co-living for Professionals",
     description: "Work-ready homes close to offices and business hubs.",
-    href: "/pgs?locality=office",
+    href: "/pgs?quickFilter=NEAR_OFFICE&propertyType=CO_LIVING",
     imageUrl: "/images/home/professional-coliving.png",
   },
   {
     title: "Couple-Friendly Stays",
     description: "Comfortable spaces for couples looking for a managed stay.",
-    href: "/pgs?propertyType=CO_LIVING",
+    href: "/pgs?genderAllowed=UNISEX&propertyType=CO_LIVING",
     imageUrl: "/images/home/couple-friendly-stays.png",
   },
   {
@@ -101,6 +102,7 @@ export function Homepage({
   featuredProperties,
   popularDestinations,
   locationSuggestions,
+  isAuthenticated = false,
 }: HomepageProps) {
   return (
     <div className="grid gap-10 sm:gap-12">
@@ -295,7 +297,7 @@ export function Homepage({
                   key={property.id}
                   className="min-w-[82vw] max-w-[22rem] snap-start sm:min-w-0 sm:max-w-none"
                 >
-                  <PropertyCard property={property} />
+                  <PropertyCard property={property} isAuthenticated={isAuthenticated} />
                 </div>
               ))}
             </div>

@@ -119,6 +119,18 @@ function formatFileSize(sizeBytes: number) {
   return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function getAttachmentHref(viewer: SupportTicketDetailProps["viewer"], attachmentId: string) {
+  if (viewer === "admin") {
+    return `/admin/modules/support/attachments/${attachmentId}/open`;
+  }
+
+  if (viewer === "owner") {
+    return `/owner/support/attachments/${attachmentId}/open`;
+  }
+
+  return `/account/support/attachments/${attachmentId}/open`;
+}
+
 export function SupportTicketDetail({
   ticket,
   backHref,
@@ -242,7 +254,7 @@ export function SupportTicketDetail({
                 {message.attachments.map((attachment) => (
                   <Link
                     key={attachment.id}
-                    href={attachment.fileUrl}
+                    href={getAttachmentHref(viewer, attachment.id)}
                     target="_blank"
                     className="inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:border-primary/50"
                   >

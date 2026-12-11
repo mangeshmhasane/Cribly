@@ -1,7 +1,10 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { RequestPgForm } from "@/features/public/request-pg/components/request-pg-form";
+import { getCurrentUser } from "@/server/auth/current-user";
 
-export default function RequestPgPage() {
+export default async function RequestPgPage() {
+  const currentUser = await getCurrentUser();
+
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="grid gap-6">
@@ -10,7 +13,12 @@ export default function RequestPgPage() {
           title="Request help finding a PG"
           description="Tell us your target area, budget, and move-in timeline. We will capture the request as a lead for follow-up."
         />
-        <RequestPgForm />
+        <RequestPgForm
+          defaultName={currentUser?.name ?? ""}
+          defaultPhone={currentUser?.phone ?? ""}
+          defaultCity={currentUser?.city ?? ""}
+          defaultSharingType={currentUser?.preferredSharingType ?? undefined}
+        />
       </div>
 
       <aside className="rounded-lg border bg-card p-4 lg:sticky lg:top-6">

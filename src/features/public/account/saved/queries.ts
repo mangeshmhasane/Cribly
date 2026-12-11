@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/server/db";
 import { decimalToNumber } from "@/features/public/pgs/detail-queries";
+import { getOwnerPublicLeadAccess } from "@/features/public/pgs/owner-lead-access";
 import type { PublicPropertyCardData } from "@/features/public/pgs/queries";
 
 const WIFI_AMENITY_SLUGS = ["wifi", "wi-fi", "internet", "high-speed-wifi"];
@@ -33,6 +34,13 @@ async function getSavedPropertiesForUserRaw(userId: string) {
           isVerified: true,
           availableBeds: true,
           totalBeds: true,
+          owner: {
+            select: {
+              plan: true,
+              planExpiresAt: true,
+              whatsappLeadAccess: true,
+            },
+          },
           images: {
             orderBy: [
               {
@@ -104,6 +112,7 @@ function mapSavedProperty(saved: SavedPropertyRaw): PublicPropertyCardData {
     isVerified: property.isVerified,
     availableBeds: property.availableBeds,
     totalBeds: property.totalBeds,
+    ...getOwnerPublicLeadAccess(property.owner),
     isSaved: true,
   };
 }

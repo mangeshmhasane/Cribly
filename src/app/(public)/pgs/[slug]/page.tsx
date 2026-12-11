@@ -128,7 +128,7 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
             title={property.title}
             mapUrl={mapUrl}
             initialSaved={savedPropertyIds.has(property.id)}
-            canRequestCallback={Boolean(currentUser?.phone)}
+            canRequestCallback={Boolean(currentUser?.phone && property.canRequestCallback)}
           />
         </aside>
       </section>
@@ -183,7 +183,11 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
             <DetailSection title="Similar PGs nearby">
               <div className="grid gap-4 md:grid-cols-3">
                 {similarPropertiesWithSavedState.map((similarProperty) => (
-                  <PropertyCard key={similarProperty.id} property={similarProperty} />
+                  <PropertyCard
+                    key={similarProperty.id}
+                    property={similarProperty}
+                    isAuthenticated={Boolean(currentUser)}
+                  />
                 ))}
               </div>
             </DetailSection>
@@ -191,7 +195,11 @@ export default async function PgDetailPage({ params }: PgDetailPageProps) {
         </div>
 
         <aside id="contact" className="scroll-mt-24 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-1">
-          <InquiryForm propertyId={property.id} />
+          <InquiryForm
+            propertyId={property.id}
+            defaultName={currentUser?.name}
+            defaultPhone={currentUser?.phone}
+          />
         </aside>
       </div>
 

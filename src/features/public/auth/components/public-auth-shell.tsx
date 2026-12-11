@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { UserAuthPopup } from "@/features/public/auth/components/user-auth-popup";
@@ -17,6 +18,18 @@ type PublicAuthShellProps = {
 };
 
 const promptDismissedStorageKey = "pg_finder_auth_prompt_dismissed_for_tab";
+const openLoginEventName = "cribly-open-login";
+const publicReadingPaths = new Set([
+  "/user-agreement",
+  "/terms",
+  "/privacy-policy",
+  "/disclaimer",
+  "/refund-policy",
+  "/cookie-policy",
+  "/listing-policy",
+  "/listing-agreement",
+  "/pg-owner-listing-agreement",
+]);
 
 function subscribeToHydration() {
   return () => undefined;
@@ -58,6 +71,7 @@ export function PublicAuthShell({
   legalFooterLinks,
   children,
 }: PublicAuthShellProps) {
+  const pathname = usePathname();
   const isHydrated = useSyncExternalStore(
     subscribeToHydration,
     getHydratedSnapshot,
@@ -69,7 +83,9 @@ export function PublicAuthShell({
     getServerPromptDismissedSnapshot,
   );
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const shouldAutoOpen = isHydrated && !isAuthenticated && !hasDismissedPrompt;
+  const isPublicReadingPath = publicReadingPaths.has(pathname);
+  const shouldAutoOpen =
+    isHydrated && !isAuthenticated && !hasDismissedPrompt && !isPublicReadingPath;
   const isPopupOpen = !isAuthenticated && (isLoginOpen || shouldAutoOpen);
 
   function openLogin() {
@@ -83,6 +99,18 @@ export function PublicAuthShell({
     publishPromptDismissedChange();
     setIsLoginOpen(false);
   }
+
+  useEffect(() => {
+    function handleOpenLogin() {
+      window.sessionStorage.removeItem(promptDismissedStorageKey);
+      publishPromptDismissedChange();
+      setIsLoginOpen(true);
+    }
+
+    window.addEventListener(openLoginEventName, handleOpenLogin);
+
+    return () => window.removeEventListener(openLoginEventName, handleOpenLogin);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">

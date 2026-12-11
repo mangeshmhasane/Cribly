@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { privateFileResponse } from "@/lib/private-file-response";
 import { getCurrentAdminUser } from "@/server/auth/current-admin";
 import { db } from "@/server/db";
 
@@ -50,6 +51,10 @@ export async function GET(request: Request, { params }: AdminKycDocumentOpenRout
       },
     },
   });
+
+  if (document.fileUrl.startsWith("supabase://") || document.fileUrl.startsWith(".private_uploads/")) {
+    return privateFileResponse(document.fileUrl, "owner-document");
+  }
 
   return NextResponse.redirect(new URL(document.fileUrl, request.url));
 }

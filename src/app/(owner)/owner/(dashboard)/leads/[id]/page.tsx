@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { OwnerLeadCommandPanel } from "@/features/owner/leads/components/owner-lead-command-panel";
 import { OwnerLeadStatusForm } from "@/features/owner/leads/components/owner-lead-status-form";
+import { OwnerTenantCreateForm } from "@/features/owner/tenants/components/owner-tenant-forms";
 import {
   leadTypeLabels,
   ownerLeadStatusLabels,
@@ -67,6 +68,48 @@ export default async function OwnerLeadDetailPage({ params }: OwnerLeadDetailPag
         typeLabel={leadTypeLabels[lead.type] ?? lead.type}
         showWhatsAppAction={false}
       />
+
+      {lead.property ? (
+        <section className="grid gap-4 rounded-lg border bg-card p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Convert to tenant</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {lead.convertedTenant
+                ? "This lead is already connected to a tenant record."
+                : "If this seeker has moved in, create a tenant record with lead details pre-filled."}
+            </p>
+          </div>
+          {lead.convertedTenant ? (
+            <Link
+              href={`/owner/tenants#tenant-${lead.convertedTenant.id}`}
+              className="inline-flex h-10 w-fit items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+            >
+              Open tenant
+            </Link>
+          ) : (
+            <OwnerTenantCreateForm
+              properties={[
+                {
+                  id: lead.property.id,
+                  title: lead.property.title,
+                  locality: lead.property.locality,
+                  city: lead.property.city,
+                  status: lead.property.status,
+                },
+              ]}
+              defaults={{
+                leadId: lead.id,
+                propertyId: lead.property.id,
+                name: lead.name,
+                phone: lead.phone,
+                email: lead.email,
+                moveInDate: lead.moveInDate?.toISOString().slice(0, 10),
+                sharingType: lead.sharingType,
+              }}
+            />
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

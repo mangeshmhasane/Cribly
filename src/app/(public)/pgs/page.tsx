@@ -57,7 +57,11 @@ export default async function PgsPage({ searchParams }: PgsPageProps) {
           {properties.length > 0 ? (
             <div className="grid gap-4">
               {properties.map((property) => (
-                <PropertyListCard key={property.id} property={property} />
+                <PropertyListCard
+                  key={property.id}
+                  property={property}
+                  isAuthenticated={Boolean(currentUser)}
+                />
               ))}
             </div>
           ) : (

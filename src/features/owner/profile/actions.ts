@@ -1,9 +1,8 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { deleteUpload, saveUpload } from "@/lib/upload-storage";
 import { getCurrentOwnerProfile } from "@/server/auth/current-owner";
 import { db } from "@/server/db";
 import { ownerDocumentTypeOptions, requiredOwnerDocumentTypes } from "./document-labels";
@@ -30,25 +29,15 @@ function isDocumentType(value: string): value is (typeof ownerDocumentTypeOption
   return ownerDocumentTypeOptions.includes(value as (typeof ownerDocumentTypeOptions)[number]);
 }
 
-async function saveOwnerDocument(ownerId: string, file: File, extension: string) {
-  const uploadDirectory = path.join(process.cwd(), "public", "uploads", "owner-documents");
-  await mkdir(uploadDirectory, { recursive: true });
-
-  const safeBaseName = file.name
-    .replace(/\.[^.]+$/, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 60);
-  const filename = `${ownerId}-${Date.now()}-${safeBaseName || "document"}.${extension}`;
-  const filePath = path.join(uploadDirectory, filename);
-
-  await writeFile(filePath, Buffer.from(await file.arrayBuffer()));
-
-  return {
-    fileUrl: `/uploads/owner-documents/${filename}`,
-    fileName: file.name,
-  };
+async function storeOwnerDocument(ownerId: string, file: File, extension: string) {
+  return saveUpload({
+    area: "owner-documents",
+    ownerId,
+    entityId: ownerId,
+    file,
+    extension,
+    access: "private",
+  });
 }
 
 async function getNextVerificationStatus(
@@ -146,7 +135,9 @@ export async function uploadOwnerDocument(
     };
   }
 
-  const savedFile = await saveOwnerDocument(owner.id, fileValue, extension);
+  const savedFile = await storeOwnerDocument(owner.id, fileValue, extension);
+
+  let replacedFileUrl: string | null = null;
 
   await db.$transaction(async (tx) => {
     const existingDocument = await tx.ownerDocument.findFirst({
@@ -161,6 +152,7 @@ export async function uploadOwnerDocument(
         id: true,
         status: true,
         fileName: true,
+        fileUrl: true,
       },
     });
 
@@ -218,7 +210,13 @@ export async function uploadOwnerDocument(
         },
       },
     });
+
+    replacedFileUrl = existingDocument?.fileUrl ?? null;
   });
+
+  if (replacedFileUrl) {
+    await deleteUpload(replacedFileUrl);
+  }
 
   revalidateOwnerKycPaths(owner.id);
 
@@ -236,6 +234,8 @@ export async function deleteOwnerDocument(formData: FormData) {
     return;
   }
 
+  let deletedFileUrl: string | null = null;
+
   await db.$transaction(async (tx) => {
     const document = await tx.ownerDocument.findFirst({
       where: {
@@ -248,6 +248,7 @@ export async function deleteOwnerDocument(formData: FormData) {
         documentType: true,
         status: true,
         fileName: true,
+        fileUrl: true,
       },
     });
 
@@ -290,7 +291,13 @@ export async function deleteOwnerDocument(formData: FormData) {
         },
       },
     });
+
+    deletedFileUrl = document.fileUrl;
   });
+
+  if (deletedFileUrl) {
+    await deleteUpload(deletedFileUrl);
+  }
 
   revalidateOwnerKycPaths(owner.id);
 }

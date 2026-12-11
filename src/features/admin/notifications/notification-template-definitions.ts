@@ -21,6 +21,7 @@ export const notificationTemplateKeyValues = [
   "REQUEST_PG_UPDATE",
   "SAVED_PG_UPDATE",
   "SUPPORT_TICKET_UPDATE",
+  "TENANT_RENT_DUE",
 ] as const;
 
 export const notificationTemplateKeys: NotificationTemplateKey[] = [
@@ -50,6 +51,7 @@ export const notificationTemplateKeyLabels: Record<NotificationTemplateKey, stri
   REQUEST_PG_UPDATE: "Request PG update",
   SAVED_PG_UPDATE: "Saved PG update",
   SUPPORT_TICKET_UPDATE: "Support ticket update",
+  TENANT_RENT_DUE: "Tenant rent due",
 };
 
 export const notificationChannelLabels: Record<NotificationChannel, string> = {
@@ -82,6 +84,7 @@ export const notificationTemplateHelpers: Record<NotificationTemplateKey, string
   REQUEST_PG_UPDATE: "Sent to seekers when CRIBLY updates their Request PG tracking.",
   SAVED_PG_UPDATE: "Sent to seekers when a saved PG has an important update.",
   SUPPORT_TICKET_UPDATE: "Sent to users and owners when CRIBLY replies to or updates a support ticket.",
+  TENANT_RENT_DUE: "Sent to owners when a tenant rent cycle is due or overdue.",
 };
 
 export const templateVariables = [
@@ -95,6 +98,10 @@ export const templateVariables = [
   "{{supportPhone}}",
   "{{propertyName}}",
   "{{leadName}}",
+  "{{tenantName}}",
+  "{{rentAmount}}",
+  "{{rentDueDate}}",
+  "{{rentStatus}}",
   "{{requestStatus}}",
   "{{visitDate}}",
 ];
@@ -300,6 +307,13 @@ const defaultByKey: Record<NotificationTemplateKey, DefaultTemplate> = {
       "Hi {{ownerName}}, CRIBLY updated your support ticket {{ticketNumber}}. Status: {{ticketStatus}}.",
     ctaLabel: "Open support ticket",
     ctaUrl: "{{supportTicketUrl}}",
+  },
+  TENANT_RENT_DUE: {
+    title: "Rent {{rentStatus}}: {{tenantName}}",
+    body:
+      "Hi {{ownerName}}, {{tenantName}} has rent {{rentStatus}} for {{propertyName}}. Amount: {{rentAmount}}. Due date: {{rentDueDate}}.",
+    ctaLabel: "Open tenants",
+    ctaUrl: "/owner/tenants",
   },
 };
 

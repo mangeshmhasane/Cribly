@@ -113,6 +113,28 @@ enum NotificationTemplateKey {
   REQUEST_PG_UPDATE
   SAVED_PG_UPDATE
   SUPPORT_TICKET_UPDATE
+  TENANT_RENT_DUE
+}
+
+enum TenantStatus {
+  ACTIVE
+  NOTICE_PERIOD
+  MOVED_OUT
+}
+
+enum TenantRentStatus {
+  DUE
+  PAID
+  PARTIAL
+  OVERDUE
+  WAIVED
+}
+
+enum TenantDocumentType {
+  ID_PROOF
+  RENT_AGREEMENT
+  TENANT_PHOTO
+  OTHER
 }
 
 enum NotificationChannel {
@@ -293,6 +315,7 @@ model User {
   lastLoginAt            DateTime?
   ownerProfile           OwnerProfile?
   leads                  Lead[]
+  tenants                Tenant[]
   visitBookings          VisitBooking[]
   savedProperties        SavedProperty[]
   notificationDeliveries PlatformNotificationDeliveryLog[]
@@ -344,6 +367,9 @@ model OwnerProfile {
   leads                  Lead[]
   leadNotes              LeadNote[]
   visitBookings          VisitBooking[]
+  tenants                Tenant[]
+  tenantRentPayments     TenantRentPayment[]
+  tenantDocuments        TenantDocument[]
   createdAt              DateTime                          @default(now())
   updatedAt              DateTime                          @updatedAt
 
@@ -864,6 +890,8 @@ model Property {
   visitBookings         VisitBooking[]
   savedByUsers          SavedProperty[]
   reviews               Review[]
+  tenants               Tenant[]
+  tenantRentPayments    TenantRentPayment[]
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 
@@ -1008,6 +1036,7 @@ model Lead {
   assignedAdmin     AdminUser?     @relation("LeadAssignedAdmin", fields: [assignedAdminId], references: [id], onDelete: SetNull)
   notes             LeadNote[]
   visitBookings     VisitBooking[]
+  convertedTenant   Tenant?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
@@ -1038,6 +1067,94 @@ model LeadNote {
   @@index([leadId])
   @@index([authorType])
   @@map("lead_notes")
+}
+
+model Tenant {
+  id                    String                @id @default(cuid())
+  ownerId               String
+  propertyId            String
+  leadId                String?               @unique
+  seekerId              String?
+  name                  String
+  phone                 String
+  email                 String?
+  gender                UserGender?
+  occupation            String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  roomLabel             String?
+  sharingType           SharingType?
+  rentAmount            Decimal               @db.Decimal(10, 2)
+  depositAmount         Decimal?              @db.Decimal(10, 2)
+  rentCycleDay          Int                   @default(1)
+  moveInDate            DateTime
+  noticeDate            DateTime?
+  moveOutDate           DateTime?
+  status                TenantStatus          @default(ACTIVE)
+  kycStatus             DocumentStatus        @default(PENDING)
+  notes                 String?
+  owner                 OwnerProfile          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  property              Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  lead                  Lead?                 @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  seeker                User?                 @relation(fields: [seekerId], references: [id], onDelete: SetNull)
+  rentPayments          TenantRentPayment[]
+  documents             TenantDocument[]
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@index([ownerId, status])
+  @@index([propertyId, status])
+  @@index([seekerId])
+  @@index([rentCycleDay])
+  @@map("tenants")
+}
+
+model TenantDocument {
+  id              String             @id @default(cuid())
+  tenantId        String
+  ownerId         String
+  documentType    TenantDocumentType
+  status          DocumentStatus     @default(PENDING)
+  fileUrl         String
+  fileName        String?
+  rejectionReason String?
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner           OwnerProfile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([tenantId])
+  @@index([ownerId, status])
+  @@index([documentType])
+  @@map("tenant_documents")
+}
+
+model TenantRentPayment {
+  id               String           @id @default(cuid())
+  tenantId         String
+  ownerId          String
+  propertyId       String
+  periodStart      DateTime
+  periodEnd        DateTime
+  dueDate          DateTime
+  rentAmount       Decimal          @db.Decimal(10, 2)
+  paidAmount       Decimal?         @db.Decimal(10, 2)
+  status           TenantRentStatus @default(DUE)
+  paidAt           DateTime?
+  paymentMode      String?
+  paymentReference String?
+  notes            String?
+  tenant           Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner            OwnerProfile     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  property         Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([tenantId, periodStart])
+  @@index([ownerId, status])
+  @@index([propertyId])
+  @@index([dueDate])
+  @@map("tenant_rent_payments")
 }
 
 model VisitBooking {

@@ -42,7 +42,19 @@ function SubmitButton() {
   );
 }
 
-export function RequestPgForm() {
+type RequestPgFormProps = {
+  defaultName?: string | null;
+  defaultPhone?: string | null;
+  defaultCity?: string | null;
+  defaultSharingType?: string;
+};
+
+export function RequestPgForm({
+  defaultName,
+  defaultPhone,
+  defaultCity,
+  defaultSharingType,
+}: RequestPgFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(createRequestPgLead, initialState);
 
@@ -59,6 +71,7 @@ export function RequestPgForm() {
           <span className="font-medium">Name</span>
           <input
             name="name"
+            defaultValue={defaultName ?? ""}
             className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
             placeholder="Your name"
           />
@@ -69,7 +82,12 @@ export function RequestPgForm() {
           <span className="font-medium">Phone</span>
           <input
             name="phone"
-            inputMode="tel"
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            pattern="[6-9][0-9]{9}"
+            title="Enter a valid 10-digit Indian mobile number"
+            defaultValue={defaultPhone ?? ""}
             className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
             placeholder="10-digit mobile number"
           />
@@ -80,6 +98,7 @@ export function RequestPgForm() {
           <span className="font-medium">City</span>
           <input
             name="city"
+            defaultValue={defaultCity ?? ""}
             className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
             placeholder="Mumbai"
           />
@@ -161,7 +180,7 @@ export function RequestPgForm() {
           <span className="font-medium">Preferred sharing</span>
           <select
             name="sharingType"
-            defaultValue="DOUBLE"
+            defaultValue={defaultSharingType ?? "DOUBLE"}
             className="h-10 rounded-md border bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
           >
             {sharingTypeOptions.map((option) => (

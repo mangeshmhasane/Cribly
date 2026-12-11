@@ -13,6 +13,8 @@ import { sharingTypeLabels, sharingTypeOptions } from "../../search-params";
 
 type InquiryFormProps = {
   propertyId: string;
+  defaultName?: string | null;
+  defaultPhone?: string | null;
 };
 
 const initialState: InquiryActionState = {
@@ -58,7 +60,7 @@ function FieldError({ message }: { message?: string }) {
   return <p className="text-sm text-destructive">{message}</p>;
 }
 
-export function InquiryForm({ propertyId }: InquiryFormProps) {
+export function InquiryForm({ propertyId, defaultName, defaultPhone }: InquiryFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(createPropertyInquiry, initialState);
 
@@ -83,6 +85,7 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
         <span className="font-medium">Name</span>
         <input
           name="name"
+          defaultValue={defaultName ?? ""}
           className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           placeholder="Your name"
         />
@@ -97,6 +100,8 @@ export function InquiryForm({ propertyId }: InquiryFormProps) {
           inputMode="numeric"
           maxLength={10}
           pattern="[6-9][0-9]{9}"
+          title="Enter a valid 10-digit Indian mobile number"
+          defaultValue={defaultPhone ?? ""}
           className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
           placeholder="10-digit mobile number"
         />

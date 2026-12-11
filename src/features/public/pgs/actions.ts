@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { createOwnerNotification, createUserNotification } from "@/features/notifications/server";
+import { getOwnerPublicLeadAccess } from "./owner-lead-access";
 import { propertyInquirySchema } from "./inquiry-validation";
 
 export type InquiryActionState = {
@@ -84,6 +85,7 @@ export async function createPropertyInquiry(
           contactEmail: true,
           plan: true,
           planExpiresAt: true,
+          whatsappLeadAccess: true,
           notificationPreference: true,
           planPayments: {
             where: {
@@ -106,6 +108,22 @@ export async function createPropertyInquiry(
   }
 
   const user = await getCurrentUser();
+  const leadAccess = getOwnerPublicLeadAccess(property.owner);
+
+  if (parsed.data.intent === "CALLBACK" && !leadAccess.canRequestCallback) {
+    return {
+      ok: false,
+      message: "Call-back requests are not enabled for this PG right now.",
+    };
+  }
+
+  if (parsed.data.intent === "WHATSAPP" && !leadAccess.canRequestWhatsApp) {
+    return {
+      ok: false,
+      message: "WhatsApp requests are not enabled for this PG right now.",
+    };
+  }
+
   const intentMessages = {
     INQUIRY: {
       leadType: "PROPERTY_INQUIRY" as const,
@@ -190,11 +208,13 @@ export async function createLoggedInCallbackRequest(
   formData: FormData,
 ): Promise<InquiryActionState> {
   const propertyId = formData.get("propertyId");
+  const intentValue = formData.get("intent");
+  const intent = intentValue === "WHATSAPP" ? "WHATSAPP" : "CALLBACK";
 
   if (typeof propertyId !== "string" || propertyId.length === 0) {
     return {
       ok: false,
-      message: "Unable to create callback request for this property.",
+      message: "Unable to create request for this property.",
     };
   }
 
@@ -203,7 +223,10 @@ export async function createLoggedInCallbackRequest(
   if (!user?.phone) {
     return {
       ok: false,
-      message: "Please login with your mobile number to request a call-back.",
+      message:
+        intent === "WHATSAPP"
+          ? "Please login with your mobile number to request WhatsApp follow-up."
+          : "Please login with your mobile number to request a call-back.",
     };
   }
 
@@ -227,6 +250,7 @@ export async function createLoggedInCallbackRequest(
           contactEmail: true,
           plan: true,
           planExpiresAt: true,
+          whatsappLeadAccess: true,
           notificationPreference: true,
           planPayments: {
             where: {
@@ -248,6 +272,22 @@ export async function createLoggedInCallbackRequest(
     };
   }
 
+  const leadAccess = getOwnerPublicLeadAccess(property.owner);
+
+  if (intent === "WHATSAPP" && !leadAccess.canRequestWhatsApp) {
+    return {
+      ok: false,
+      message: "WhatsApp requests are not enabled for this PG right now.",
+    };
+  }
+
+  if (intent === "CALLBACK" && !leadAccess.canRequestCallback) {
+    return {
+      ok: false,
+      message: "Call-back requests are not enabled for this PG right now.",
+    };
+  }
+
   const userPhone = user.phone;
 
   await db.$transaction(async (tx) => {
@@ -264,11 +304,17 @@ export async function createLoggedInCallbackRequest(
         sourcePath: `/pgs/${property.slug}`,
         name: leadName,
         phone: userPhone,
-        message: "User requested a call-back through CRIBLY.",
+        message:
+          intent === "WHATSAPP"
+            ? "User requested WhatsApp follow-up through CRIBLY."
+            : "User requested a call-back through CRIBLY.",
         inquiryDetails: {
           propertyTitle: property.title,
-          contactIntent: "CALLBACK",
-          contactIntentNote: "Logged-in user requested a call-back through CRIBLY.",
+          contactIntent: intent,
+          contactIntentNote:
+            intent === "WHATSAPP"
+              ? "Logged-in user requested WhatsApp follow-up through CRIBLY."
+              : "Logged-in user requested a call-back through CRIBLY.",
         },
       },
     });
@@ -299,7 +345,10 @@ export async function createLoggedInCallbackRequest(
 
   return {
     ok: true,
-    message: "Call-back request generated. CRIBLY will coordinate the next step.",
+    message:
+      intent === "WHATSAPP"
+        ? "WhatsApp request generated. CRIBLY will coordinate the next step."
+        : "Call-back request generated. CRIBLY will coordinate the next step.",
   };
 }
 

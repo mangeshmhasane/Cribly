@@ -235,6 +235,9 @@ function MobileFilterSection({
 const mobileRoomFeatureOptions = roomFeatureOptions.filter(
   (option) => option !== "AC" && option !== "NON_AC",
 );
+const visibleQuickFilterOptions = quickFilterOptions.filter(
+  (option) => !["NO_BROKER", "NEAR_COLLEGE", "NEAR_OFFICE"].includes(option),
+);
 
 export function PgTopSearchForm({ filters, locationSuggestions }: PgFilterFormProps) {
   const selectedTopSharing = filters.sharingTypes[0] ?? "";
@@ -355,7 +358,7 @@ export function PgSidebarFilters({ filters, cityOptions = [] }: PgFilterFormProp
       <div className="grid gap-5 overflow-y-auto p-4 lg:max-h-[calc(100vh-6rem)]" style={{ scrollbarGutter: "stable" }}>
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Quick filters</legend>
-          {quickFilterOptions.map((option) => (
+          {visibleQuickFilterOptions.map((option) => (
             <FilterCheckbox
               key={option}
               name="quickFilter"
@@ -661,7 +664,7 @@ function MobileFilterSheet({
 
         <div className="grid max-h-[calc(92vh-8.5rem)] gap-4 overflow-y-auto px-4 py-4">
           <MobileFilterSection title="Quick filters">
-            {quickFilterOptions.map((option) => (
+            {visibleQuickFilterOptions.map((option) => (
               <MobileFilterChip
                 key={option}
                 name="quickFilter"
