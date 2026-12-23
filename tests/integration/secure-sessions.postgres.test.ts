@@ -27,20 +27,22 @@ function useCookie(role: "owner" | "admin", token: string) {
 qa("isolated PostgreSQL secure sessions", () => {
   beforeAll(async () => {
     const target = new URL(process.env.DATABASE_URL ?? "");
+    const schema = target.searchParams.get("schema") ?? "public";
     if (target.hostname !== "127.0.0.1" || target.pathname !== "/cribly_secure_session_qa" ||
-        target.username !== "cribly_qa_local" || !target.port || target.password) {
+        target.username !== "cribly_qa_local" || !target.port || target.password ||
+        (schema !== "public" && !/^qa_auth_acl_[a-f0-9]{32}$/.test(schema))) {
       throw new Error("Unsafe PostgreSQL QA target");
     }
     const identity = await db.$queryRaw<Array<{ valid: boolean }>>`
       SELECT current_database() = 'cribly_secure_session_qa'
        AND current_user = 'cribly_qa_local'
-       AND inet_server_addr() = '127.0.0.1'::inet
+       AND inet_server_addr() = '127.0.0.1'::inet AND current_schema() = ${schema}
        AND inet_server_port() = ${Number(target.port)} AS valid`;
     if (!identity[0]?.valid) throw new Error("PostgreSQL QA identity mismatch");
     const triggers = await db.$queryRaw<Array<{ count: bigint }>>`
       SELECT count(*)::bigint AS count FROM pg_trigger t
       JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE NOT t.tgisinternal AND n.nspname='public'`;
+      WHERE NOT t.tgisinternal AND n.nspname=current_schema()`;
     if (triggers[0].count !== BigInt(0)) throw new Error("Unexpected QA database triggers");
     process.env.AUTH_SECRET = randomUUID();
     storedHash = await hashPassword(syntheticPassword);

@@ -27,16 +27,18 @@ async function freePort() {
 (async () => {
   if (process.env.CRIBLY_SECURE_SESSION_QA !== "yes") throw new Error("QA opt-in required");
   const url = new URL(process.env.DATABASE_URL || "");
+  const schema = url.searchParams.get("schema") || "public";
   if (url.hostname !== "127.0.0.1" || url.pathname !== "/cribly_secure_session_qa" ||
-      url.username !== "cribly_qa_local" || !url.port || url.password) throw new Error("Unsafe target");
+      url.username !== "cribly_qa_local" || !url.port || url.password ||
+      (schema !== "public" && !/^qa_auth_acl_[a-f0-9]{32}$/.test(schema))) throw new Error("Unsafe target");
   db = new PrismaClient();
   const identity = await db.$queryRaw`SELECT current_database()='cribly_secure_session_qa'
-    AND current_user='cribly_qa_local' AND inet_server_addr()='127.0.0.1'::inet
+    AND current_user='cribly_qa_local' AND current_schema()=${schema} AND inet_server_addr()='127.0.0.1'::inet
     AND inet_server_port()=${Number(url.port)} AS valid`;
   if (!identity[0]?.valid) throw new Error("Database identity mismatch");
   const triggers = await db.$queryRaw`SELECT count(*)::int AS count FROM pg_trigger t
     JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE NOT t.tgisinternal AND n.nspname='public'`;
+    WHERE NOT t.tgisinternal AND n.nspname=current_schema()`;
   if (triggers[0].count) throw new Error("Unexpected database triggers");
   stage = "synthetic account provisioning";
   const adminEmail = `browser-admin-${runId}@example.invalid`;

@@ -8,6 +8,10 @@ Existing signed and legacy cookies are not accepted by the new implementation. A
 
 The migration is additive: it creates an auth_sessions table, an enum and indexes without editing existing account data. Expired or revoked records need a future, controlled retention and cleanup policy. Never remove the table while the new version is running.
 
+Both authentication tables enable row-level security without public policies. Each table is created and secured within its migration transaction, and PUBLIC, anon, authenticated and service_role privileges are revoked when those roles exist. The application uses its Prisma database connection, not service_role, for these tables. Verify the actual application database role can perform the required operations; if it is not the table owner, provide narrowly scoped, reviewed access and RLS policies. Verify effective privileges and actual Data API denial in the target environment.
+
+The two authentication migration files were amended before application in any shared environment. Never rewrite an applied migration; verify migration histories and checksums in every target before deployment.
+
 ## Deployment sequence
 
 1. Review and test the migration against an isolated database with production-like permissions, engine and connection-pool settings. Back up and review the recovery procedure.
@@ -31,3 +35,5 @@ A signed-in super administrator can reset owner or administrator passwords after
 A persistent per-role and per-account limiter permits ten attempts per fifteen-minute window, including successful attempts. It does not provide global or IP-based throttling. Plan monitoring, retention, recovery from targeted lockouts, and an independent edge abuse-control policy.
 
 All earlier cookies and unbound session records are rejected. Prevent old deployments, including direct deployment URLs, from accepting legacy authentication before release. Simultaneous logins from one prior session may both create new valid sessions; the earlier token is revoked, but this is not a single-session guarantee.
+
+For isolated local verification, tests/security/run-auth-table-acl-qa.cjs requires the explicit QA opt-in and a verified loopback-only QA database. It creates fresh QA schemas, simulates schema-scoped default grants, runs migrations and authentication tests, checks effective privileges, and tests transactional visibility. It does not change global database privileges; test schemas are retained for review.
