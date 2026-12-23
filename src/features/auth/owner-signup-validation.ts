@@ -9,7 +9,7 @@ export const ownerSignupSchema = z
       .string()
       .trim()
       .regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"),
-    password: z.string().min(8, "Password must be at least 8 characters").max(80),
+    password: z.string().min(16, "Password must be at least 16 characters").max(80),
     confirmPassword: z.string().min(1, "Confirm your password"),
     acceptPolicies: z.literal("true", {
       error: "Accept CRIBLY policies to continue",

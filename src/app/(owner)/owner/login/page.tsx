@@ -25,8 +25,8 @@ export default async function OwnerLoginPage({ searchParams }: OwnerLoginPagePro
     <LoginForm
       title="Owner login"
       description="Sign in to manage PG listings and leads."
-      emailHint="owner1@cribly.in"
-      passwordHint="owner1@123"
+      emailHint="Enter your email"
+      passwordHint="Enter your password"
       initialMessage={error ? errorMessages[error] : undefined}
       secondaryLink={{
         href: "/owner/signup",

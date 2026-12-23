@@ -6,6 +6,7 @@ import {
 } from "@/features/admin/components/command-center";
 import {
   createAdminUserAction,
+  resetPortalPasswordAction,
   updateAdminUserRoleAction,
 } from "@/features/admin/roles/actions";
 import {
@@ -71,7 +72,7 @@ export default async function AdminRolesPage() {
               name="password"
               type="password"
               required
-              minLength={8}
+              minLength={16}
               placeholder="Temporary password"
               className="h-10 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
             />
@@ -121,6 +122,21 @@ export default async function AdminRolesPage() {
           </div>
         </SectionCard>
       </section>
+
+      <SectionCard title="Controlled password reset" description="Verify the account holder through the approved support process before resetting. Record the support ticket and share the new password through an approved secure channel.">
+        <form action={resetPortalPasswordAction} className="grid gap-3 sm:grid-cols-2">
+          <select name="role" aria-label="Account type" className="h-10 rounded-md border bg-background px-3 text-sm">
+            <option value="owner">Owner</option>
+            <option value="admin">Administrator</option>
+          </select>
+          <input name="email" type="email" required placeholder="Account email" aria-label="Account email" className="h-10 rounded-md border bg-background px-3 text-sm" />
+          <input name="ticket" required minLength={8} maxLength={100} placeholder="Support ticket reference" aria-label="Support ticket reference" className="h-10 rounded-md border bg-background px-3 text-sm" />
+          <input name="actorPassword" type="password" required autoComplete="current-password" placeholder="Your current password" aria-label="Your current password" className="h-10 rounded-md border bg-background px-3 text-sm" />
+          <input name="password" type="password" required minLength={16} maxLength={80} autoComplete="new-password" placeholder="New password" aria-label="New password" className="h-10 rounded-md border bg-background px-3 text-sm" />
+          <input name="confirmPassword" type="password" required minLength={16} maxLength={80} autoComplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" className="h-10 rounded-md border bg-background px-3 text-sm" />
+          <button type="submit" className="h-10 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Reset password and sign out sessions</button>
+        </form>
+      </SectionCard>
 
       <SectionCard title="Permission Matrix" description="This is the authority map CRIBLY uses to separate support, finance, operations, and review work.">
         <div className="grid gap-4 lg:grid-cols-2">

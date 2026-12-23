@@ -8,11 +8,12 @@ export async function getCurrentAdminUser() {
   const session = await readSession("admin");
 
   if (session?.role === "admin") {
-    return db.adminUser.findUnique({
+    const admin = await db.adminUser.findUnique({
       where: {
         id: session.subjectId,
       },
     });
+    return admin?.status === "ACTIVE" ? admin : null;
   }
 
   return null;

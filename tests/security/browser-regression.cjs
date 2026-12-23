@@ -60,7 +60,10 @@ async function start(dir, p, env) {
   const openssl = "C:/Program Files/Git/usr/bin/openssl.exe";
   const key = path.join(temp, "key.pem"), cert = path.join(temp, "cert.pem");
   run(openssl, ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost", "-keyout", key, "-out", cert]);
-  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, DATABASE_URL: "postgresql://127.0.0.1:1/cribly_dev", DIRECT_URL: "postgresql://127.0.0.1:1/cribly_dev",
+  const unreachableDatabase = new URL("postgresql:" + "//127.0.0.1");
+  unreachableDatabase.port = "1";
+  unreachableDatabase.pathname = "/cribly_dev";
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP, DATABASE_URL: unreachableDatabase.toString(), DIRECT_URL: unreachableDatabase.toString(),
     AUTH_SECRET: secret, CRIBLY_FIXTURE_PASSWORD: password, CRIBLY_FIXTURE_TRACE: trace,
     NODE_OPTIONS: "--require " + fixture.replaceAll("\\", "/") };
   if (!reuse) {
@@ -73,7 +76,7 @@ async function start(dir, p, env) {
   await start(root, hotPort, env);
   let upstream = basePort;
   proxy = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
-    if (!["cribly.in", "www.cribly.in"].includes(req.headers.host.split(":")[0])) { res.writeHead(403); res.end(); return; }
+    if (!["cribly.in", "www.cribly.in", "cribly-chi.vercel.app"].includes(req.headers.host.split(":")[0])) { res.writeHead(403); res.end(); return; }
     const relay = http.request({ host: "127.0.0.1", port: upstream, path: req.url, method: req.method,
       headers: { ...req.headers, "x-forwarded-proto": "https" } }, response => {
       const headers = { ...response.headers };
@@ -94,12 +97,12 @@ async function start(dir, p, env) {
     req.pipe(relay);
   }).listen(0, "127.0.0.1");
   await once(proxy, "listening");
-  browser = await chromium.launch({ args: ["--no-proxy-server", "--host-resolver-rules=MAP cribly.in 127.0.0.1, MAP www.cribly.in 127.0.0.1, MAP * ~NOTFOUND"] });
+  browser = await chromium.launch({ args: ["--no-proxy-server", "--host-resolver-rules=MAP cribly.in 127.0.0.1, MAP www.cribly.in 127.0.0.1, MAP cribly-chi.vercel.app 127.0.0.1, MAP * ~NOTFOUND"] });
   const origin = "https://cribly.in:" + proxy.address().port;
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
   await ctx.route("**/*", route => {
     const url = new URL(route.request().url());
-    if (url.protocol === "https:" && ["cribly.in", "www.cribly.in"].includes(url.hostname) && url.port === String(proxy.address().port)) return route.continue();
+    if (url.protocol === "https:" && ["cribly.in", "www.cribly.in", "cribly-chi.vercel.app"].includes(url.hostname) && url.port === String(proxy.address().port)) return route.continue();
     return route.abort();
   });
   const page = await ctx.newPage();
@@ -152,12 +155,12 @@ async function start(dir, p, env) {
   assert.equal(fs.readFileSync(trace, "utf8"), "", "stale action did not access mocked DB");
   console.log("STALE-01 PASS all four captured baseline actions rejected after cutover");
 
-  for (const host of ["cribly.in", "www.cribly.in"]) {
+  for (const host of ["cribly.in", "www.cribly.in", "cribly-chi.vercel.app"]) {
     const current = "https://" + host + ":" + proxy.address().port;
     const session = await browser.newContext({ ignoreHTTPSErrors: true });
     await session.route("**/*", route => {
       const url = new URL(route.request().url());
-      if (url.protocol === "https:" && ["cribly.in", "www.cribly.in"].includes(url.hostname) && url.port === String(proxy.address().port)) return route.continue();
+      if (url.protocol === "https:" && ["cribly.in", "www.cribly.in", "cribly-chi.vercel.app"].includes(url.hostname) && url.port === String(proxy.address().port)) return route.continue();
       return route.abort();
     });
     const p = await session.newPage();
@@ -169,15 +172,58 @@ async function start(dir, p, env) {
       await p.locator('form button[type="submit"]').click();
       assert.equal((await response).status(), 303);
       await p.waitForURL(url => url.pathname === "/" + role + "/dashboard");
-      assert.ok((await session.cookies(current)).some(c => c.name === "cribly_" + role + "_session"));
+      assert.ok((await session.cookies(current)).some(c => c.name === "__Host-cribly_" + role + "_session"));
       await p.reload(); assert.equal(new URL(p.url()).pathname, "/" + role + "/dashboard");
     }
+    for (const role of ["owner", "admin"]) {
+      const cookieName = "__Host-cribly_" + role + "_session";
+      const prior = (await session.cookies(current)).find(c => c.name === cookieName);
+      await p.evaluate(async ({ role, password }) => {
+        const body = new URLSearchParams({ email: "a@example.invalid", password });
+        await fetch("/" + role + "/login/submit", { method: "POST", body, redirect: "manual" });
+      }, { role, password });
+      const active = (await session.cookies(current)).find(c => c.name === cookieName);
+      assert.notEqual(active.value, prior.value, "account switch rotated session");
+      async function replay(value) {
+        return new Promise((resolve, reject) => {
+          const req = https.request({
+            hostname: "127.0.0.1", port: proxy.address().port,
+            path: "/" + role + "/dashboard", method: "GET", rejectUnauthorized: false,
+            headers: { host: new URL(current).host, cookie: cookieName + "=" + value },
+          }, res => { res.resume(); res.on("end", () => resolve(res.statusCode)); });
+          req.on("error", reject); req.end();
+        });
+      }
+      assert.equal(await replay(prior.value), 307, "old session replay denied after switch");
+      fs.writeFileSync(trace, "");
+      await p.goto(current + "/" + role + "/dashboard");
+      assert.equal(new URL(p.url()).pathname, "/" + role + "/dashboard");
+      assert.ok(fs.readFileSync(trace, "utf8").includes(role + " A"), "server authorizes switched account");
+      const logoutResponse = p.waitForResponse(r => r.request().method() === "POST" && new URL(r.url()).pathname === "/logout");
+      await p.getByRole("button", { name: "Logout" }).click();
+      const logoutResult = await logoutResponse;
+      assert.equal(logoutResult.status(), 303);
+      const deletionHeaders = (await logoutResult.headersArray())
+        .filter(h => h.name.toLowerCase() === "set-cookie").map(h => h.value);
+      const legacyDeletes = deletionHeaders.filter(h => h.startsWith("pg_finder_session="));
+      assert.equal(legacyDeletes.length, host.endsWith("cribly.in") ? 2 : 1, "both eligible legacy cookie scopes are sent");
+      assert.ok(legacyDeletes.every(h => /path=\//i.test(h) && /max-age=0/i.test(h)));
+      await p.waitForURL(url => url.pathname === "/" + role + "/login");
+      assert.equal(await replay(active.value), 307, "logged-out session replay denied");
+      const other = role === "owner" ? "admin" : "owner";
+      assert.ok((await session.cookies(current)).some(c => c.name === "__Host-cribly_" + other + "_session"));
+      await p.locator('input[name="email"]').fill("b@example.invalid");
+      await p.locator('input[name="password"]').fill(password);
+      await p.locator('form button[type="submit"]').click();
+      await p.waitForURL(url => url.pathname === "/" + role + "/dashboard");
+    }
+    console.log("SESSION-01 PASS account switching, logout, replay rejection and role isolation on " + host);
     await p.goto(current + "/owner/dashboard"); assert.equal(new URL(p.url()).pathname, "/owner/dashboard");
     await p.goto(current + "/admin/dashboard"); assert.equal(new URL(p.url()).pathname, "/admin/dashboard");
     await p.goto(current + "/account");
     await p.waitForURL(url => url.pathname === "/");
     for (const role of ["owner", "admin"]) {
-      assert.ok((await session.cookies(current)).some(c => c.name === "cribly_" + role + "_session"));
+      assert.ok((await session.cookies(current)).some(c => c.name === "__Host-cribly_" + role + "_session"));
     }
     console.log("ROLE-01 PASS genuine cookies, dashboards, refresh, role isolation and customer denial on " + host);
     await p.goto(current + "/");
@@ -204,7 +250,7 @@ async function start(dir, p, env) {
     await session.close();
   }
   await ctx.close();
-})().catch(error => { console.error(error.message); process.exitCode = 1; }).finally(async () => {
+})().catch(error => { console.error(error.stack); process.exitCode = 1; }).finally(async () => {
   if (browser) await browser.close();
   if (proxy) await new Promise(resolve => proxy.close(resolve));
   for (const child of children) {

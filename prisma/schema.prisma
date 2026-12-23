@@ -298,6 +298,34 @@ enum LegalPolicyStatus {
   INACTIVE
 }
 
+enum AuthSessionRole {
+  owner
+  admin
+}
+
+model AuthSession {
+  tokenHash String          @id
+  role      AuthSessionRole
+  subjectId String
+  createdAt DateTime        @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  credentialTag String?
+
+  @@index([role, subjectId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model AuthLoginAttempt {
+  key         String   @id
+  windowStart DateTime
+  attempts    Int
+
+  @@index([windowStart])
+  @@map("auth_login_attempts")
+}
+
 model User {
   id                     String                            @id @default(cuid())
   name                   String?

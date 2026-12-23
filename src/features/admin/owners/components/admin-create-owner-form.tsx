@@ -145,7 +145,7 @@ export function AdminCreateOwnerForm() {
                     name="password"
                     type="password"
                     required
-                    minLength={8}
+                    minLength={16}
                     className="h-10 rounded-md border bg-background px-3 text-sm"
                     placeholder="Minimum 8 characters"
                   />
@@ -157,7 +157,7 @@ export function AdminCreateOwnerForm() {
                     name="confirmPassword"
                     type="password"
                     required
-                    minLength={8}
+                    minLength={16}
                     className="h-10 rounded-md border bg-background px-3 text-sm"
                     placeholder="Repeat password"
                   />

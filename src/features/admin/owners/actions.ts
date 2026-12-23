@@ -157,6 +157,13 @@ export async function updateAdminOwnerControls(
       },
     });
 
+    if (parsed.data.verificationStatus === "SUSPENDED") {
+      await tx.authSession.updateMany({
+        where: { role: "owner", subjectId: existingOwner.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+
     await tx.auditLog.create({
       data: {
         actorType: "ADMIN",
@@ -248,13 +255,14 @@ export async function createAdminOwner(
     };
   }
 
+  const passwordHash = await hashPassword(parsed.data.password);
   const createdOwner = await db.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
         name: parsed.data.name,
         email: parsed.data.email,
         phone: parsed.data.phone,
-        passwordHash: hashPassword(parsed.data.password),
+        passwordHash,
         role: "OWNER",
         status: parsed.data.verificationStatus === "SUSPENDED" ? "SUSPENDED" : "ACTIVE",
         ownerProfile: {

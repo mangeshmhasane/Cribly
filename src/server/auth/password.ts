@@ -1,21 +1,41 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, scrypt as nodeScrypt, timingSafeEqual } from "node:crypto";
+const OPTIONS = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
+const PREFIX = "scrypt-v1";
+const LEGACY_SALT = "pg-finder-dev-salt";
+const LEGACY_MINIMUM_LENGTH = 16;
 
-const PASSWORD_SALT = "pg-finder-dev-salt";
-const LEGACY_SEED_PASSWORD_HASH = "dev-only-placeholder-password-hash";
-
-export function hashPassword(password: string) {
-  return createHash("sha256").update(`${PASSWORD_SALT}:${password}`).digest("hex");
+function scrypt(password: string, salt: Buffer) {
+  return new Promise<Buffer>((resolve, reject) => {
+    nodeScrypt(password, salt, 32, OPTIONS, (error, key) => error ? reject(error) : resolve(key));
+  });
 }
 
-export function verifyPassword(password: string, passwordHash: string | null | undefined) {
-  if (!passwordHash) {
-    return false;
-  }
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16);
+  const digest = await scrypt(password, salt);
+  return [PREFIX, salt.toString("base64url"), digest.toString("base64url")].join("$");
+}
 
-  if (passwordHash === LEGACY_SEED_PASSWORD_HASH) {
-    return password === "password123";
-  }
+export function needsPasswordUpgrade(hash: string | null | undefined) {
+  return !!hash && /^[0-9a-f]{64}$/.test(hash);
+}
 
-  return hashPassword(password) === passwordHash;
+export async function verifyPassword(password: string, hash: string | null | undefined) {
+  if (!hash || Buffer.byteLength(password, "utf8") > 320) return false;
+  if (needsPasswordUpgrade(hash)) {
+    // Short legacy credentials, including the shipped development credentials,
+    // require an independently verified reset instead of automatic migration.
+    if (password.length < LEGACY_MINIMUM_LENGTH) return false;
+    const actual = createHash("sha256").update(`${LEGACY_SALT}:${password}`).digest();
+    return timingSafeEqual(actual, Buffer.from(hash, "hex"));
+  }
+  const parts = hash.split("$");
+  if (parts.length !== 3 || parts[0] !== PREFIX ||
+      !/^[A-Za-z0-9_-]{22}$/.test(parts[1]) || !/^[A-Za-z0-9_-]{43}$/.test(parts[2])) return false;
+  const salt = Buffer.from(parts[1], "base64url");
+  const expected = Buffer.from(parts[2], "base64url");
+  if (salt.length !== 16 || expected.length !== 32) return false;
+  const actual = await scrypt(password, salt);
+  return timingSafeEqual(actual, expected);
 }

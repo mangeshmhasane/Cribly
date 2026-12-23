@@ -25,8 +25,8 @@ export default async function AdminLoginPage({ searchParams }: AdminLoginPagePro
     <LoginForm
       title="Admin login"
       description="Sign in to review properties and monitor leads."
-      emailHint="admin@cribly.in"
-      passwordHint="empire@123"
+      emailHint="Enter your email"
+      passwordHint="Enter your password"
       initialMessage={error ? errorMessages[error] : undefined}
       submitPath="/admin/login/submit"
     />

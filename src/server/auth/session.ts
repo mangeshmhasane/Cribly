@@ -1,226 +1,161 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { createHmac, randomBytes } from "node:crypto";
+import { cookies, headers } from "next/headers";
+import { db } from "@/server/db";
 
 export type SessionRole = "user" | "owner" | "admin";
+type PortalRole = Exclude<SessionRole, "user">;
+type SessionPayload = { role: SessionRole; subjectId: string };
 
-type SessionPayload = {
-  role: SessionRole;
-  subjectId: string;
-};
-
-const SESSION_COOKIE_NAME = "pg_finder_session";
-const ROLE_SESSION_COOKIE_NAMES: Record<SessionRole, string> = {
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+const LEGACY_NAMES = {
   user: "cribly_user_session",
   owner: "cribly_owner_session",
   admin: "cribly_admin_session",
-};
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+} as const;
 
-type SessionCookieOptions = {
-  domain?: string;
-  expires?: Date;
-  httpOnly: true;
-  maxAge: number;
-  path: "/";
-  sameSite: "lax";
-  secure: boolean;
-};
-
-function getSecret() {
-  return process.env.AUTH_SECRET || "pg-finder-local-dev-secret";
+function cookieName(role: PortalRole) {
+  return process.env.NODE_ENV === "production"
+    ? `__Host-cribly_${role}_session`
+    : `cribly_${role}_session_v2`;
 }
 
-function encode(value: string) {
-  return Buffer.from(value, "utf8").toString("base64url");
+function secret() {
+  const value = process.env.AUTH_SECRET;
+  if (!value && process.env.NODE_ENV === "production") {
+    throw new Error("AUTH_SECRET is required in production");
+  }
+  return value || "pg-finder-local-dev-secret";
 }
 
-function decode(value: string) {
-  return Buffer.from(value, "base64url").toString("utf8");
+function tokenHash(token: string) {
+  return createHmac("sha256", secret()).update(token).digest("hex");
 }
 
-function sign(value: string) {
-  return createHmac("sha256", getSecret()).update(value).digest("base64url");
+function credentialTag(passwordHash: string) {
+  return createHmac("sha256", secret()).update("credential:").update(passwordHash).digest("hex");
 }
 
-function isValidSignature(value: string, signature: string) {
-  const expected = sign(value);
-  const expectedBuffer = Buffer.from(expected);
-  const actualBuffer = Buffer.from(signature);
-
-  return (
-    expectedBuffer.length === actualBuffer.length &&
-    timingSafeEqual(expectedBuffer, actualBuffer)
-  );
+function tokensForRole(cookieHeader: string | null, role: PortalRole) {
+  const prefix = cookieName(role) + "=";
+  return (cookieHeader ?? "").split(";")
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith(prefix))
+    .map((part) => part.slice(prefix.length))
+    .filter((token) => /^[A-Za-z0-9_-]{43}$/.test(token))
+    .slice(0, 20);
 }
 
-export function createSessionToken(payload: SessionPayload) {
-  const value = encode(JSON.stringify(payload));
-
-  return `${value}.${sign(value)}`;
+export async function createSession(role: PortalRole, subjectId: string, cookieHeader: string | null, expectedPasswordHash?: string) {
+  // Check configuration before changing session state.
+  secret();
+  const token = randomBytes(32).toString("base64url");
+  const oldHashes = tokensForRole(cookieHeader, role).map(tokenHash);
+  const now = new Date();
+  await db.$transaction(async (tx) => {
+    const credential = role === "admin"
+      ? await tx.adminUser.findUnique({ where: { id: subjectId }, select: { passwordHash: true, status: true } })
+      : (await tx.ownerProfile.findUnique({
+        where: { id: subjectId },
+        select: { user: { select: { passwordHash: true, status: true, role: true } } },
+      }))?.user;
+    if (!credential || credential.status !== "ACTIVE" ||
+        (role === "owner" && (!("role" in credential) || credential.role !== "OWNER")) || !credential.passwordHash ||
+        (expectedPasswordHash !== undefined && credential.passwordHash !== expectedPasswordHash)) {
+      throw new Error("Session account is unavailable");
+    }
+    if (oldHashes.length) {
+      await tx.authSession.updateMany({
+        where: { role, tokenHash: { in: oldHashes }, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    }
+    await tx.authSession.create({
+      data: {
+        role,
+        subjectId,
+        tokenHash: tokenHash(token),
+        credentialTag: credentialTag(credential.passwordHash),
+        expiresAt: new Date(now.getTime() + SESSION_MAX_AGE_SECONDS * 1000),
+      },
+    });
+  });
+  return token;
 }
 
-function getActiveCookieOptions(): SessionCookieOptions {
-  return {
-    domain: getAuthCookieDomain(),
+export function setSessionOnResponse(response: Response, role: PortalRole, token: string) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  response.headers.append("Set-Cookie",
+    `${cookieName(role)}=${token}; Path=/; Max-Age=${SESSION_MAX_AGE_SECONDS}; HttpOnly; SameSite=Lax${secure}`);
+}
+
+export async function setSessionCookie(role: PortalRole, subjectId: string, expectedPasswordHash?: string) {
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+  const token = await createSession(role, subjectId, requestHeaders.get("cookie"), expectedPasswordHash);
+  cookieStore.set(cookieName(role), token, {
     httpOnly: true,
     maxAge: SESSION_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-  };
-}
-
-function getClearedCookieOptions(): SessionCookieOptions {
-  return {
-    domain: getAuthCookieDomain(),
-    expires: new Date(0),
-    httpOnly: true,
-    maxAge: 0,
-    path: "/",
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  };
-}
-
-function withoutDomain(options: SessionCookieOptions): SessionCookieOptions {
-  const rest = { ...options };
-  delete rest.domain;
-
-  return rest;
-}
-
-function getAuthCookieDomain() {
-  return process.env.AUTH_COOKIE_DOMAIN || (process.env.NODE_ENV === "production" ? ".cribly.in" : undefined);
-}
-
-export function getSessionCookieUpdates(role: SessionRole, subjectId: string) {
-  const token = createSessionToken({ role, subjectId });
-  const options = getActiveCookieOptions();
-
-  return [
-    {
-      name: ROLE_SESSION_COOKIE_NAMES[role],
-      value: token,
-      options,
-    },
-    {
-      name: SESSION_COOKIE_NAME,
-      value: token,
-      options,
-    },
-  ];
-}
-
-export function getClearedSessionCookieUpdates(role?: SessionRole) {
-  const cookieNames = role
-    ? [ROLE_SESSION_COOKIE_NAMES[role], SESSION_COOKIE_NAME]
-    : [SESSION_COOKIE_NAME, ...Object.values(ROLE_SESSION_COOKIE_NAMES)];
-  const options = getClearedCookieOptions();
-
-  return cookieNames.map((name) => ({
-    name,
-    value: "",
-    options,
-  }));
-}
-
-function parseSessionToken(token: string | undefined): SessionPayload | null {
-  if (!token) {
-    return null;
-  }
-
-  const [value, signature] = token.split(".");
-
-  if (!value || !signature || !isValidSignature(value, signature)) {
-    return null;
-  }
-
-  try {
-    const payload = JSON.parse(decode(value)) as SessionPayload;
-
-    if (!["user", "owner", "admin"].includes(payload.role) || !payload.subjectId) {
-      return null;
-    }
-
-    return payload;
-  } catch {
-    return null;
-  }
+  });
 }
 
 export async function readSession(role?: SessionRole): Promise<SessionPayload | null> {
   if (role === "user") return null;
-
-  const cookieStore = await cookies();
-
-  if (role) {
-    const roleSessions = cookieStore
-      .getAll(ROLE_SESSION_COOKIE_NAMES[role])
-      .map((cookie) => parseSessionToken(cookie.value));
-    const roleSession = roleSessions.find((session) => session?.role === role);
-
-    if (roleSession?.role === role) {
-      return roleSession;
-    }
-
-    const legacySessions = cookieStore
-      .getAll(SESSION_COOKIE_NAME)
-      .map((cookie) => parseSessionToken(cookie.value));
-    const legacySession = legacySessions.find((session) => session?.role === role);
-
-    return legacySession?.role === role ? legacySession : null;
-  }
-
-  for (const sessionRole of ["admin", "owner"] as const) {
-    const session = cookieStore
-      .getAll(ROLE_SESSION_COOKIE_NAMES[sessionRole])
-      .map((cookie) => parseSessionToken(cookie.value))
-      .find((payload) => payload?.role === sessionRole);
-
-    if (session?.role === sessionRole) {
-      return session;
+  const requestHeaders = await headers();
+  const roles: PortalRole[] = role ? [role] : ["admin", "owner"];
+  for (const sessionRole of roles) {
+    const tokens = tokensForRole(requestHeaders.get("cookie"), sessionRole);
+    // Ambiguous duplicate credentials fail closed.
+    if (new Set(tokens).size > 1) return null;
+    if (!tokens.length) continue;
+    const session = await db.authSession.findUnique({
+      where: { tokenHash: tokenHash(tokens[0]) },
+    });
+    if (session && session.role === sessionRole && !session.revokedAt &&
+        session.expiresAt.getTime() > Date.now() && session.credentialTag) {
+      const credential = sessionRole === "admin"
+        ? await db.adminUser.findUnique({ where: { id: session.subjectId }, select: { passwordHash: true, status: true } })
+        : (await db.ownerProfile.findUnique({
+          where: { id: session.subjectId },
+          select: { user: { select: { passwordHash: true, status: true, role: true } } },
+        }))?.user;
+      if (!credential || credential.status !== "ACTIVE" ||
+          (sessionRole === "owner" && (!("role" in credential) || credential.role !== "OWNER")) || !credential.passwordHash ||
+          credentialTag(credential.passwordHash) !== session.credentialTag) return null;
+      return { role: sessionRole, subjectId: session.subjectId };
     }
   }
-
-  return (
-    cookieStore
-      .getAll(SESSION_COOKIE_NAME)
-      .map((cookie) => parseSessionToken(cookie.value))
-      .find((session) => session && session.role !== "user") ?? null
-  );
+  return null;
 }
 
-export async function setSessionCookie(role: SessionRole, subjectId: string) {
-  const cookieStore = await cookies();
-
-  for (const cookieUpdate of getSessionCookieUpdates(role, subjectId)) {
-    cookieStore.set(cookieUpdate.name, cookieUpdate.value, cookieUpdate.options);
-  }
+function allowedLegacyDomain(host: string | null) {
+  const hostname = host?.toLowerCase().match(/^([a-z0-9.-]+)(?::[0-9]+)?$/)?.[1];
+  const configured = (process.env.AUTH_COOKIE_DOMAIN ||
+    (process.env.NODE_ENV === "production" ? ".cribly.in" : "")).toLowerCase().replace(/^\./, "");
+  if (!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*cribly\.in$/.test(configured)) return undefined;
+  return hostname === configured || hostname?.endsWith(`.${configured}`) ? configured : undefined;
 }
 
-function clearCookie(cookieStore: Awaited<ReturnType<typeof cookies>>, name: string) {
-  const options = getClearedCookieOptions();
-
-  cookieStore.set(name, "", options);
-
-  if (options.domain) {
-    cookieStore.set(name, "", withoutDomain(options));
+export async function revokeSessionCookies(response: Response, request: Request, role: SessionRole) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  if (role !== "user") {
+    const hashes = tokensForRole(request.headers.get("cookie"), role).map(tokenHash);
+    if (hashes.length) {
+      await db.authSession.updateMany({
+        where: { role, tokenHash: { in: hashes }, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    response.headers.append("Set-Cookie",
+      `${cookieName(role)}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}`);
   }
-}
-
-export async function clearSessionCookie(role?: SessionRole) {
-  const cookieStore = await cookies();
-
-  if (role) {
-    clearCookie(cookieStore, ROLE_SESSION_COOKIE_NAMES[role]);
-    clearCookie(cookieStore, SESSION_COOKIE_NAME);
-    return;
-  }
-
-  clearCookie(cookieStore, SESSION_COOKIE_NAME);
-
-  for (const cookieName of Object.values(ROLE_SESSION_COOKIE_NAMES)) {
-    clearCookie(cookieStore, cookieName);
+  const host = request.headers.get("host") ?? new URL(request.url).host;
+  const domain = allowedLegacyDomain(host);
+  for (const name of [LEGACY_NAMES[role], "pg_finder_session"]) {
+    const expired = `${name}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}`;
+    response.headers.append("Set-Cookie", expired);
+    if (domain) response.headers.append("Set-Cookie", `${expired}; Domain=${domain}`);
   }
 }

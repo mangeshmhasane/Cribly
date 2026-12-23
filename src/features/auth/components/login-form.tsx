@@ -40,11 +40,6 @@ export function LoginForm({
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const message = state.message ?? initialMessage;
 
-  function fillDemoLogin() {
-    setEmail(emailHint);
-    setPassword(passwordHint);
-  }
-
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 px-4 py-10">
       <div className="mx-auto grid min-h-[calc(100vh-5rem)] w-full max-w-5xl items-center gap-8 lg:grid-cols-[1fr_420px]">
@@ -150,22 +145,6 @@ export function LoginForm({
               {isPending ? "Signing in..." : "Sign in"}
             </Button>
           </form>
-
-          <div className="mt-4 grid gap-3 rounded-md border bg-muted/40 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">Local test credentials available.</p>
-              <button
-                type="button"
-                onClick={fillDemoLogin}
-                className="text-xs font-medium text-primary hover:underline"
-              >
-                Fill test login
-              </button>
-            </div>
-            <p className="break-all text-xs text-muted-foreground">
-              {emailHint} / {passwordHint}
-            </p>
-          </div>
 
           {secondaryLink ? (
             <p className="mt-4 text-sm text-muted-foreground">

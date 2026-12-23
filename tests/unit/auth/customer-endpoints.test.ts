@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { createSessionToken } from "@/server/auth/session";
+import { randomBytes } from "node:crypto";
 import AccountPage from "@/app/(public)/account/page";
 import SavedPage from "@/app/(public)/account/saved/page";
 import RequestsPage from "@/app/(public)/account/requests/page";
@@ -17,7 +17,7 @@ import { getUserSupportTicketsData, getUserSupportTicketDetail } from "@/feature
 import { getUserNotificationCenterData } from "@/features/notifications/queries";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error("redirect " + path); } }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/server/db", () => ({ db: database }));
@@ -29,20 +29,19 @@ const { database, databaseCalls, external } = vi.hoisted(() => {
   const model = new Proxy({}, { get: () => databaseCalls });
   return { database: new Proxy({}, { get: () => model }), databaseCalls, external: vi.fn() };
 });
-const cookieStore = { getAll: vi.fn() };
+let requestHeaders = new Headers();
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("AUTH_SECRET", randomUUID());
-  cookieStore.getAll.mockReturnValue([]);
+  requestHeaders = new Headers();
 });
 
 describe.each(["anonymous", "user", "owner", "admin"] as const)("customer authorization as %s", (role) => {
   beforeEach(() => {
     if (role !== "anonymous") {
-      const token = createSessionToken({ role, subjectId: "synthetic" });
-      cookieStore.getAll.mockImplementation((name) =>
-        name === `cribly_${role}_session` || name === "pg_finder_session" ? [{ value: token }] : []);
+      const token = randomBytes(32).toString("base64url");
+      requestHeaders = new Headers({ cookie: `cribly_${role}_session_v2=${token}` });
     }
   });
 

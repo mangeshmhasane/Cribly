@@ -79,12 +79,14 @@ export function DashboardShell({
                     label: item.label,
                   }))}
                 />
-                <Link
-                  href={logoutHref}
-                  className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
-                >
-                  Logout
-                </Link>
+                <form action={logoutHref} method="post">
+                  <button
+                    type="submit"
+                    className="inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-accent"
+                  >
+                    Logout
+                  </button>
+                </form>
               </div>
             </div>
           </header>

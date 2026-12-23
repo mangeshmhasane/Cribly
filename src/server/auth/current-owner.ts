@@ -7,9 +7,10 @@ export async function getCurrentOwnerProfile() {
   const session = await readSession("owner");
 
   if (session?.role === "owner") {
-    return db.ownerProfile.findUnique({
+    return db.ownerProfile.findFirst({
       where: {
         id: session.subjectId,
+        user: { role: "OWNER", status: "ACTIVE" },
       },
     });
   }

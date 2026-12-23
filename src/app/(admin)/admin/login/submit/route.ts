@@ -1,49 +1,21 @@
-import { NextResponse } from "next/server";
-import { verifyPassword } from "@/server/auth/password";
-import { getSessionCookieUpdates } from "@/server/auth/session";
-import { db } from "@/server/db";
+import { hasSameOrigin } from "@/server/auth/request-origin";
+import { authenticate } from "@/server/auth/credentials";
+import { createSession, setSessionOnResponse } from "@/server/auth/session";
 
-function redirectTo(request: Request, path: string) {
-  return NextResponse.redirect(new URL(path, request.url), 303);
+function redirectTo(path: string) {
+  return new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return new Response(null, { status: 403 });
   const formData = await request.formData();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
-
-  if (!email || !password) {
-    return redirectTo(request, "/admin/login?error=missing");
-  }
-
-  const admin = await db.adminUser.findUnique({
-    where: {
-      email,
-    },
-  });
-
-  if (
-    !admin ||
-    admin.status !== "ACTIVE" ||
-    !verifyPassword(password, admin.passwordHash)
-  ) {
-    return redirectTo(request, "/admin/login?error=invalid");
-  }
-
-  await db.adminUser.update({
-    where: {
-      id: admin.id,
-    },
-    data: {
-      lastLoginAt: new Date(),
-    },
-  });
-
-  const response = redirectTo(request, "/admin/dashboard");
-
-  for (const cookieUpdate of getSessionCookieUpdates("admin", admin.id)) {
-    response.cookies.set(cookieUpdate.name, cookieUpdate.value, cookieUpdate.options);
-  }
-
+  if (!email || !password) return redirectTo("/admin/login?error=missing");
+  const login = await authenticate("admin", email, password);
+  if (!login) return redirectTo("/admin/login?error=invalid");
+  const token = await createSession("admin", login.subjectId, request.headers.get("cookie"), login.passwordHash);
+  const response = redirectTo("/admin/dashboard");
+  setSessionOnResponse(response, "admin", token);
   return response;
 }

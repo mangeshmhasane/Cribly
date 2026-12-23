@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { clearSessionCookie, setSessionCookie } from "@/server/auth/session";
+import { hashPassword } from "@/server/auth/password";
+import { authenticate } from "@/server/auth/credentials";
+import { setSessionCookie } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { ownerSignupSchema } from "./owner-signup-validation";
 
@@ -28,35 +29,9 @@ export async function loginOwnerAction(
     return { message: "Enter email and password." };
   }
 
-  const user = await db.user.findUnique({
-    where: {
-      email,
-    },
-    include: {
-      ownerProfile: true,
-    },
-  });
-
-  if (
-    !user ||
-    user.role !== "OWNER" ||
-    user.status !== "ACTIVE" ||
-    !user.ownerProfile ||
-    !verifyPassword(password, user.passwordHash)
-  ) {
-    return { message: "Invalid owner email or password." };
-  }
-
-  await db.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      lastLoginAt: new Date(),
-    },
-  });
-  await clearSessionCookie("owner");
-  await setSessionCookie("owner", user.ownerProfile.id);
+  const login = await authenticate("owner", email, password);
+  if (!login) return { message: "Invalid owner email or password." };
+  await setSessionCookie("owner", login.subjectId, login.passwordHash);
 
   redirect("/owner/dashboard");
 }
@@ -120,7 +95,7 @@ export async function signupOwnerAction(
       name: parsed.data.name,
       email: parsed.data.email,
       phone: parsed.data.phone,
-      passwordHash: hashPassword(parsed.data.password),
+      passwordHash: await hashPassword(parsed.data.password),
       role: "OWNER",
       status: "ACTIVE",
       ownerProfile: {
@@ -145,7 +120,6 @@ export async function signupOwnerAction(
     };
   }
 
-  await clearSessionCookie("owner");
   await setSessionCookie("owner", owner.ownerProfile.id);
 
   redirect("/owner/dashboard");
@@ -161,30 +135,9 @@ export async function loginAdminAction(
     return { message: "Enter email and password." };
   }
 
-  const admin = await db.adminUser.findUnique({
-    where: {
-      email,
-    },
-  });
-
-  if (
-    !admin ||
-    admin.status !== "ACTIVE" ||
-    !verifyPassword(password, admin.passwordHash)
-  ) {
-    return { message: "Invalid admin email or password." };
-  }
-
-  await db.adminUser.update({
-    where: {
-      id: admin.id,
-    },
-    data: {
-      lastLoginAt: new Date(),
-    },
-  });
-  await clearSessionCookie("admin");
-  await setSessionCookie("admin", admin.id);
+  const login = await authenticate("admin", email, password);
+  if (!login) return { message: "Invalid admin email or password." };
+  await setSessionCookie("admin", login.subjectId, login.passwordHash);
 
   redirect("/admin/dashboard");
 }

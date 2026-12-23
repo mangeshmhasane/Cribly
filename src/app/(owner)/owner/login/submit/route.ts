@@ -1,54 +1,21 @@
-import { NextResponse } from "next/server";
-import { verifyPassword } from "@/server/auth/password";
-import { getSessionCookieUpdates } from "@/server/auth/session";
-import { db } from "@/server/db";
+import { hasSameOrigin } from "@/server/auth/request-origin";
+import { authenticate } from "@/server/auth/credentials";
+import { createSession, setSessionOnResponse } from "@/server/auth/session";
 
-function redirectTo(request: Request, path: string) {
-  return NextResponse.redirect(new URL(path, request.url), 303);
+function redirectTo(path: string) {
+  return new Response(null, { status: 303, headers: { Location: path, "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return new Response(null, { status: 403 });
   const formData = await request.formData();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
-
-  if (!email || !password) {
-    return redirectTo(request, "/owner/login?error=missing");
-  }
-
-  const user = await db.user.findUnique({
-    where: {
-      email,
-    },
-    include: {
-      ownerProfile: true,
-    },
-  });
-
-  if (
-    !user ||
-    user.role !== "OWNER" ||
-    user.status !== "ACTIVE" ||
-    !user.ownerProfile ||
-    !verifyPassword(password, user.passwordHash)
-  ) {
-    return redirectTo(request, "/owner/login?error=invalid");
-  }
-
-  await db.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      lastLoginAt: new Date(),
-    },
-  });
-
-  const response = redirectTo(request, "/owner/dashboard");
-
-  for (const cookieUpdate of getSessionCookieUpdates("owner", user.ownerProfile.id)) {
-    response.cookies.set(cookieUpdate.name, cookieUpdate.value, cookieUpdate.options);
-  }
-
+  if (!email || !password) return redirectTo("/owner/login?error=missing");
+  const login = await authenticate("owner", email, password);
+  if (!login) return redirectTo("/owner/login?error=invalid");
+  const token = await createSession("owner", login.subjectId, request.headers.get("cookie"), login.passwordHash);
+  const response = redirectTo("/owner/dashboard");
+  setSessionOnResponse(response, "owner", token);
   return response;
 }
