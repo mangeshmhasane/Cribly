@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+
+  outputFileTracingIncludes: {
+    "/*": ["./prisma/certificates/cribly-preview-ca.crt"],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "35mb",

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const DEV_USER_OTP = "123456";
 
 export function normalizeIndianMobile(value: string) {
   return value.trim();

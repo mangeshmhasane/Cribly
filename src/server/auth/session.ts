@@ -150,6 +150,8 @@ function parseSessionToken(token: string | undefined): SessionPayload | null {
 }
 
 export async function readSession(role?: SessionRole): Promise<SessionPayload | null> {
+  if (role === "user") return null;
+
   const cookieStore = await cookies();
 
   if (role) {
@@ -170,7 +172,7 @@ export async function readSession(role?: SessionRole): Promise<SessionPayload | 
     return legacySession?.role === role ? legacySession : null;
   }
 
-  for (const sessionRole of ["admin", "owner", "user"] as const) {
+  for (const sessionRole of ["admin", "owner"] as const) {
     const session = cookieStore
       .getAll(ROLE_SESSION_COOKIE_NAMES[sessionRole])
       .map((cookie) => parseSessionToken(cookie.value))
@@ -185,7 +187,7 @@ export async function readSession(role?: SessionRole): Promise<SessionPayload | 
     cookieStore
       .getAll(SESSION_COOKIE_NAME)
       .map((cookie) => parseSessionToken(cookie.value))
-      .find(Boolean) ?? null
+      .find((session) => session && session.role !== "user") ?? null
   );
 }
 
